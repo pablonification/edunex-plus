@@ -21,7 +21,7 @@ describe("why a download failed", () => {
   });
 });
 
-const signed = "https://edunexfixture.blob.core.windows.net/edunex/fixture-5/Network%20Security%20W3.pdf?sv=2024-01-01&se=2026-12-01&sig=fixture";
+const signed = "https://edunexfixture.blob.core.windows.net/edunex/fixture-5/Network%20Security%20W3.pdf?sv=2024-01-01&se=2026-12-01";
 
 describe("a file's trouble in the app's log", () => {
   it("says the status the storage answered, and whether that ends the link", () => {
@@ -39,7 +39,7 @@ describe("a file's trouble in the app's log", () => {
   it("never carries the link Android's message held, nor anything a report would be refused for", () => {
     const line = fileTroubleLine("download", { ext: ".pdf" }, downloadTrouble(`Unable to download ${signed}: EOF`));
     expect(line).toBe("download .pdf: no connection");
-    expect(line).not.toMatch(/blob|Network|sig=/);
+    expect(line).not.toMatch(/blob|Network|se=/);
     expect(personalHits(line)).toEqual([]);
   });
 
