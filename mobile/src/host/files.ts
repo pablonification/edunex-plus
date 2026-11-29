@@ -14,7 +14,7 @@ import { type FetchFile, readFile } from "../../../src/desktop/remote-files";
 import type { AreaLog } from "../../../src/engine/app-log";
 import type { Engine } from "../../../src/engine/engine";
 import { EngineError } from "../../../src/engine/errors";
-import { codeOf, downloadTrouble, fileTroubleLine, linkGone, siteOf, statusIn } from "./download-errors";
+import { codeOf, downloadTrouble, type FileStep, fileTroubleLine, linkGone, siteOf, statusIn, withoutLinks } from "./download-errors";
 import { downloadName, extensionOf, typeOf } from "./file-kind";
 import type { Handlers } from "./handlers";
 import { saveOffline, saveProgress } from "./save-offline";
@@ -110,8 +110,9 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
   const downloads = new Downloads();
   const fetchFile = context.fetchFile ?? phoneFetch;
   /** Writes why a file failed, then fails with it: the screens say it on the row, the log keeps it for a report. */
-  const trouble = (step: "download" | "open" | "share", name: string | null, why: string, error: EngineError): EngineError => {
-    context.log?.("warn", fileTroubleLine(step, name === null ? null : { ext: extensionOf(name) }, why));
+  /** `level`: "error" when Android itself failed (usage data counts those), "warn" for a cause the Student can meet. */
+  const trouble = (step: FileStep, name: string | null, why: string, error: EngineError, level: "warn" | "error" = "warn"): EngineError => {
+    context.log?.(level, fileTroubleLine(step, name === null ? null : { ext: extensionOf(name) }, why));
     return error;
   };
 
@@ -158,7 +159,7 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
       if (error instanceof EngineError) throw error;
       const message = error instanceof Error ? error.message : String(error);
       // Refused: the link expired or the file is gone. Anything else is the connection.
-      const status = statusIn(message);
+      const status = statusIn(withoutLinks(message));
       throw trouble(
         "download",
         name,
@@ -167,11 +168,14 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
         new EngineError(status !== null && linkGone(status) ? "Rejected" : "Failed", `The download failed: ${message}`),
       );
     } finally {
-      if (incoming.exists) incoming.delete();
+      // A folder left in the cache is no reason to fail a download, or to say a second thing went wrong.
+      try {
+        if (incoming.exists) incoming.delete();
+      } catch {}
     }
   };
 
-  const local = (url: string, step: "open" | "share"): File => {
+  const local = (url: string, step: FileStep): File => {
     const file = isDownloadable(url) ? downloads.find(url) : null;
     if (!file) throw trouble(step, null, "it isn't on this phone any more", new EngineError("Rejected", "That file isn't on this phone"));
     return file;
@@ -217,7 +221,7 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
       // Android failing to hand it over is said as the row's "didn't open" ("Failed"), and logged here by its code:
       // its message names the file.
       await file.preview({ title: file.name, mimeType }).catch((error: unknown) => {
-        throw trouble("open", file.name, `Android couldn't hand it to an app (${codeOf(error)})`, new EngineError("Failed", "The file didn't open"));
+        throw trouble("open", file.name, `Android couldn't hand it to an app (${codeOf(error)})`, new EngineError("Failed", "The file didn't open"), "error");
       });
       return {};
     },
@@ -227,7 +231,7 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
       if (!(await Sharing.isAvailableAsync()))
         throw trouble("share", file.name, "this phone can't share files", new EngineError("Rejected", "This phone can't share files"));
       await Sharing.shareAsync(file.uri, { dialogTitle: file.name }).catch((error: unknown) => {
-        throw trouble("share", file.name, `Android couldn't share it (${codeOf(error)})`, new EngineError("Failed", "The file didn't share"));
+        throw trouble("share", file.name, `Android couldn't share it (${codeOf(error)})`, new EngineError("Failed", "The file didn't share"), "error");
       });
       return {};
     },

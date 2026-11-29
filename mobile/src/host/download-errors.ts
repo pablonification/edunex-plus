@@ -17,13 +17,21 @@ export function statusIn(message: string): number | null {
 /** Links and file paths in a message: read past, never into the log (Android's messages can hold the file's signed link). */
 const LINKS = /\b(?:https?|file|content):\/\/\S+/gi;
 
+/** Android's message with its links taken out: what the cause is read from, for the row and the log alike. */
+export function withoutLinks(message: string): string {
+  return message.replace(LINKS, "");
+}
+
+/** The steps a file goes through on the phone, as the log names them. */
+export type FileStep = "download" | "open" | "share";
+
 /**
  * Why a download that didn't arrive failed, in a few words for the app's log (ADR 0014): the status the storage
  * answered, else whether it looks like the connection. Android's own message is read with its links taken out (a
  * file called "Network Security.pdf" isn't a dropped connection) and never copied: it can hold the file's link.
  */
 export function downloadTrouble(message: string): string {
-  const bare = message.replace(LINKS, "");
+  const bare = withoutLinks(message);
   const status = statusIn(bare);
   if (status !== null) return linkGone(status) ? `the storage refused it (HTTP ${status})` : `the storage answered HTTP ${status}`;
   // Android writes the bytes to the phone as they arrive: a full phone fails the download itself.
@@ -37,7 +45,7 @@ export function downloadTrouble(message: string): string {
  * class, and only when it's a short name. Never its message, which can name the file and its folder.
  */
 export function codeOf(error: unknown): string {
-  const named = (value: unknown) => (typeof value === "string" && /^[\w.-]{1,40}$/.test(value) ? value : null);
+  const named = (value: unknown) => (typeof value === "string" && /^[A-Za-z_]\w{0,39}$/.test(value) ? value : null);
   if (typeof error !== "object" || error === null) return "unknown error";
   return named((error as { code?: unknown }).code) ?? named((error as { name?: unknown }).name) ?? "unknown error";
 }
@@ -68,7 +76,7 @@ export function siteOf(url: string): string {
  * never its name or link: a report carries the log. `file`: null when the phone doesn't have it to look at; its
  * `ext` (from ./file-kind.ts) null when its name has no extension the phone knows.
  */
-export function fileTroubleLine(step: "download" | "open" | "share", file: { ext: string | null } | null, why: string): string {
+export function fileTroubleLine(step: FileStep, file: { ext: string | null } | null, why: string): string {
   // Before it's downloaded, a file is only its lecturer's title, which often has no extension ("Slide Pengantar").
   const kind = file?.ext ?? (file === null || step === "download" ? "a file" : "a file with no extension the phone knows");
   return `${step} ${kind}: ${why}`;
