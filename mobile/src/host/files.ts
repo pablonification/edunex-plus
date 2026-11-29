@@ -209,13 +209,13 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
       // Android not answering which app opens it is said apart from no app: the student sees "no app" for both.
       const openable = await file.canPreview({ mimeType }).then(
         (yes) => (yes ? "yes" : "no"),
-        () => "unasked",
+        (error: unknown) => `Android didn't say which app opens ${mimeType ?? "it"} (${codeOf(error)})`,
       );
       if (openable !== "yes")
         throw trouble(
           "open",
           file.name,
-          openable === "no" ? `no app on this phone opens ${mimeType ?? "it"}` : `Android didn't say which app opens ${mimeType ?? "it"}`,
+          openable === "no" ? `no app on this phone opens ${mimeType ?? "it"}` : openable,
           new EngineError("Rejected", `No app on this phone opens ${file.name}`),
         );
       // Android failing to hand it over is said as the row's "didn't open" ("Failed"), and logged here by its code:
