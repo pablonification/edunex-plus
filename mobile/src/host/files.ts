@@ -11,10 +11,11 @@ import * as Sharing from "expo-sharing";
 import { planOfflineFiles } from "../../../src/core/course-materials";
 import type { DatasetName, DatasetValue } from "../../../src/core/models";
 import { type FetchFile, readFile } from "../../../src/desktop/remote-files";
+import type { AreaLog } from "../../../src/engine/app-log";
 import type { Engine } from "../../../src/engine/engine";
 import { EngineError } from "../../../src/engine/errors";
-import { linkGone, statusIn } from "./download-errors";
-import { downloadName, typeOf } from "./file-kind";
+import { codeOf, downloadTrouble, type FileStep, fileTroubleLine, linkGone, siteOf, statusIn, withoutLinks } from "./download-errors";
+import { downloadName, extensionOf, typeOf } from "./file-kind";
 import type { Handlers } from "./handlers";
 import { saveOffline, saveProgress } from "./save-offline";
 
@@ -25,6 +26,8 @@ export interface FileContext {
   engine: Engine;
   /** Fetches a file from Edunex's storage; the demo gives the pretend storage's. The phone's own network by default. */
   fetchFile?: FetchFile;
+  /** The app's log, "files": why a file didn't download, open or share, so a report from the phone says (issue #398). */
+  log?: AreaLog;
 }
 
 /** Where Edunex keeps files: its storage on Azure, its API, ITB's own sites (src/desktop/downloads.ts's isDownloadable). */
@@ -106,6 +109,12 @@ class Downloads {
 export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileAction> {
   const downloads = new Downloads();
   const fetchFile = context.fetchFile ?? phoneFetch;
+  /** Writes why a file failed, then fails with it: the screens say it on the row, the log keeps it for a report. */
+  /** `level`: "error" when Android itself failed (usage data counts those), "warn" for a cause the Student can meet. */
+  const trouble = (step: FileStep, name: string | null, why: string, error: EngineError, level: "warn" | "error" = "warn"): EngineError => {
+    context.log?.(level, fileTroubleLine(step, name === null ? null : { ext: extensionOf(name) }, why));
+    return error;
+  };
 
   /**
    * Downloads `url` and keeps it as `name` with the extension the file really has (./file-kind.ts: the server's name
@@ -114,6 +123,8 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
   const download = async (url: string, name: string): Promise<File> => {
     // A folder of its own for each download: Android names the file there from the server's answer.
     const incoming = new Directory(Paths.cache, "incoming", Math.random().toString(36).slice(2, 10));
+    // Past this, the bytes are on the phone: what fails then is keeping them (a full phone), not the download.
+    let arrived = false;
     try {
       incoming.create({ intermediates: true });
       let got: File;
@@ -121,7 +132,13 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
       if (context.fetchFile) {
         // The demo's pretend storage answers in memory.
         const response = await fetchFile(url, { signal: new AbortController().signal, credentials: "omit", redirect: "error" });
-        if (!response.ok) throw new EngineError(linkGone(response.status) ? "Rejected" : "Failed", `The storage answered ${response.status}`);
+        if (!response.ok)
+          throw trouble(
+            "download",
+            name,
+            downloadTrouble(`HTTP ${response.status}`),
+            new EngineError(linkGone(response.status) ? "Rejected" : "Failed", `The storage answered ${response.status}`),
+          );
         contentType = response.headers.get("content-type");
         got = new File(incoming, attachmentName(response.headers.get("content-disposition")) ?? "download");
         got.create();
@@ -130,6 +147,7 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
         // Straight to the file, however big: Android's own download, not through the app's memory.
         got = await File.downloadFileAsync(url, incoming);
       }
+      arrived = true;
       const handle = got.open();
       const head = handle.readBytesSync(4096);
       handle.close();
@@ -141,22 +159,37 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
       if (error instanceof EngineError) throw error;
       const message = error instanceof Error ? error.message : String(error);
       // Refused: the link expired or the file is gone. Anything else is the connection.
-      const status = statusIn(message);
-      throw new EngineError(status !== null && linkGone(status) ? "Rejected" : "Failed", `The download failed: ${message}`);
+      const status = statusIn(withoutLinks(message));
+      throw trouble(
+        "download",
+        name,
+        // The error's class only once it arrived: its message names the file's folder and name.
+        arrived ? `it arrived but couldn't be kept on the phone (${codeOf(error)})` : downloadTrouble(message),
+        new EngineError(status !== null && linkGone(status) ? "Rejected" : "Failed", `The download failed: ${message}`),
+      );
     } finally {
-      if (incoming.exists) incoming.delete();
+      // A folder left in the cache is no reason to fail a download, or to say a second thing went wrong.
+      try {
+        if (incoming.exists) incoming.delete();
+      } catch {}
     }
   };
 
-  const local = (url: string): File => {
+  const local = (url: string, step: FileStep): File => {
     const file = isDownloadable(url) ? downloads.find(url) : null;
-    if (!file) throw new EngineError("Rejected", "That file isn't on this phone");
+    if (!file) throw trouble(step, null, "it isn't on this phone any more", new EngineError("Rejected", "That file isn't on this phone"));
     return file;
   };
 
   return {
     "files.download": async ({ url, name }) => {
-      if (!isDownloadable(url)) throw new EngineError("Rejected", "Only Edunex's files download from the app");
+      if (!isDownloadable(url))
+        throw trouble(
+          "download",
+          name,
+          url.startsWith("http://") ? "its link isn't https" : `not on Edunex's storage (${siteOf(url)})`,
+          new EngineError("Rejected", "Only Edunex's files download from the app"),
+        );
       // Already on the phone: that copy is the one, rather than another "Notes (2).docx" next to it.
       const existing = downloads.find(url);
       if (existing) return { path: existing.name, existing: true };
@@ -170,18 +203,36 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
       return file ? { name: file.name, apps: [], preferred: null, chooser: true } : null;
     },
     "files.open": async ({ url }) => {
-      const file = local(url);
+      const file = local(url, "open");
       // The type by the file's extension (./file-kind.ts), not the system's guess, which knows fewer.
       const mimeType = typeOf(file.name) ?? undefined;
-      if (!(await file.canPreview({ mimeType }).catch(() => false))) throw new EngineError("Rejected", `No app on this phone opens ${file.name}`);
-      await file.preview({ title: file.name, mimeType });
+      // Android not answering which app opens it is said apart from no app: the student sees "no app" for both.
+      const openable = await file.canPreview({ mimeType }).then(
+        (yes) => (yes ? "yes" : "no"),
+        (error: unknown) => `Android didn't say which app opens ${mimeType ?? "it"} (${codeOf(error)})`,
+      );
+      if (openable !== "yes")
+        throw trouble(
+          "open",
+          file.name,
+          openable === "no" ? `no app on this phone opens ${mimeType ?? "it"}` : openable,
+          new EngineError("Rejected", `No app on this phone opens ${file.name}`),
+        );
+      // Android failing to hand it over is said as the row's "didn't open" ("Failed"), and logged here by its code:
+      // its message names the file.
+      await file.preview({ title: file.name, mimeType }).catch((error: unknown) => {
+        throw trouble("open", file.name, `Android couldn't hand it to an app (${codeOf(error)})`, new EngineError("Failed", "The file didn't open"), "error");
+      });
       return {};
     },
     // A phone has no folder to show the file in: the share sheet is where it goes from here (Drive, chat, another app).
     "files.reveal": async ({ url }) => {
-      const file = local(url);
-      if (!(await Sharing.isAvailableAsync())) throw new EngineError("Rejected", "This phone can't share files");
-      await Sharing.shareAsync(file.uri, { dialogTitle: file.name });
+      const file = local(url, "share");
+      if (!(await Sharing.isAvailableAsync()))
+        throw trouble("share", file.name, "this phone can't share files", new EngineError("Rejected", "This phone can't share files"));
+      await Sharing.shareAsync(file.uri, { dialogTitle: file.name }).catch((error: unknown) => {
+        throw trouble("share", file.name, `Android couldn't share it (${codeOf(error)})`, new EngineError("Failed", "The file didn't share"), "error");
+      });
       return {};
     },
     "files.read": ({ url, as }) => readFile({ fetch: fetchFile }, url, as),

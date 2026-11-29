@@ -151,7 +151,14 @@ export async function answer(
   const handler = handlers[action] as ((input: unknown) => Promise<unknown>) | undefined;
   if (!handler) return failure("Rejected", `${action} isn't on the phone`);
   const parsed = Actions[action].input.safeParse(input ?? {});
-  if (!parsed.success) return failure("Rejected", `Bad input for ${action}`);
+  if (!parsed.success) {
+    // The fields that didn't fit, by the input's own field names only: never their values, nor a key deeper in
+    // (Settings keys a course's target by its code). A file Edunex links oddly is refused here, and the row says
+    // only that it couldn't be had (issue #398).
+    const fields = [...new Set(parsed.error.issues.map((issue) => (typeof issue.path[0] === "string" ? issue.path[0] : "input")))].join(", ");
+    log.for("app")("warn", `${action} refused: bad input (${fields})`);
+    return failure("Rejected", `Bad input for ${action}`);
+  }
   if (!UNCOUNTED_ACTIONS.has(action)) counted?.(action);
   try {
     return { ok: true, value: await handler(parsed.data) };
