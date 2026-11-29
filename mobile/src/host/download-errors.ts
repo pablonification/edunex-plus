@@ -26,8 +26,20 @@ export function downloadTrouble(message: string): string {
   const bare = message.replace(LINKS, "");
   const status = statusIn(bare);
   if (status !== null) return linkGone(status) ? `the storage refused it (HTTP ${status})` : `the storage answered HTTP ${status}`;
-  if (/resolve host|timed? ?out|network|connect|reset|abort|ssl|socket|eof/i.test(bare)) return "no connection";
+  // Android writes the bytes to the phone as they arrive: a full phone fails the download itself.
+  if (/no space|\benospc\b|disk full/i.test(bare)) return "the phone is out of space";
+  if (/resolve host|\btimed? ?out\b|\bnetwork\b|\bconnect|\breset\b|\babort|\bssl\b|\bsocket\b|\beof\b/i.test(bare)) return "no connection";
   return "it failed with no status";
+}
+
+/**
+ * What an error from Android is, for the log: its code (Expo's native errors carry one, "ERR_FILE_PREVIEW"), else its
+ * class, and only when it's a short name. Never its message, which can name the file and its folder.
+ */
+export function codeOf(error: unknown): string {
+  const named = (value: unknown) => (typeof value === "string" && /^[\w.-]{1,40}$/.test(value) ? value : null);
+  if (typeof error !== "object" || error === null) return "unknown error";
+  return named((error as { code?: unknown }).code) ?? named((error as { name?: unknown }).name) ?? "unknown error";
 }
 
 /** The sites lecturers link files on, by name; any other is "another site", since a domain can be a person's name. */
@@ -57,6 +69,7 @@ export function siteOf(url: string): string {
  * `ext` (from ./file-kind.ts) null when its name has no extension the phone knows.
  */
 export function fileTroubleLine(step: "download" | "open" | "share", file: { ext: string | null } | null, why: string): string {
-  const kind = file === null ? "a file" : (file.ext ?? "a file with no extension the phone knows");
+  // Before it's downloaded, a file is only its lecturer's title, which often has no extension ("Slide Pengantar").
+  const kind = file?.ext ?? (file === null || step === "download" ? "a file" : "a file with no extension the phone knows");
   return `${step} ${kind}: ${why}`;
 }

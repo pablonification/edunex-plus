@@ -14,7 +14,7 @@ import { type FetchFile, readFile } from "../../../src/desktop/remote-files";
 import type { AreaLog } from "../../../src/engine/app-log";
 import type { Engine } from "../../../src/engine/engine";
 import { EngineError } from "../../../src/engine/errors";
-import { downloadTrouble, fileTroubleLine, linkGone, siteOf, statusIn } from "./download-errors";
+import { codeOf, downloadTrouble, fileTroubleLine, linkGone, siteOf, statusIn } from "./download-errors";
 import { downloadName, extensionOf, typeOf } from "./file-kind";
 import type { Handlers } from "./handlers";
 import { saveOffline, saveProgress } from "./save-offline";
@@ -163,7 +163,7 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
         "download",
         name,
         // The error's class only once it arrived: its message names the file's folder and name.
-        arrived ? `it arrived but couldn't be kept on the phone (${error instanceof Error ? error.name : "unknown error"})` : downloadTrouble(message),
+        arrived ? `it arrived but couldn't be kept on the phone (${codeOf(error)})` : downloadTrouble(message),
         new EngineError(status !== null && linkGone(status) ? "Rejected" : "Failed", `The download failed: ${message}`),
       );
     } finally {
@@ -180,7 +180,12 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
   return {
     "files.download": async ({ url, name }) => {
       if (!isDownloadable(url))
-        throw trouble("download", name, `not on Edunex's storage (${siteOf(url)})`, new EngineError("Rejected", "Only Edunex's files download from the app"));
+        throw trouble(
+          "download",
+          name,
+          url.startsWith("http://") ? "its link isn't https" : `not on Edunex's storage (${siteOf(url)})`,
+          new EngineError("Rejected", "Only Edunex's files download from the app"),
+        );
       // Already on the phone: that copy is the one, rather than another "Notes (2).docx" next to it.
       const existing = downloads.find(url);
       if (existing) return { path: existing.name, existing: true };
@@ -209,7 +214,11 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
           openable === "no" ? `no app on this phone opens ${mimeType ?? "it"}` : `Android didn't say which app opens ${mimeType ?? "it"}`,
           new EngineError("Rejected", `No app on this phone opens ${file.name}`),
         );
-      await file.preview({ title: file.name, mimeType });
+      // Android failing to hand it over is said as the row's "didn't open" ("Failed"), and logged here by its code:
+      // its message names the file.
+      await file.preview({ title: file.name, mimeType }).catch((error: unknown) => {
+        throw trouble("open", file.name, `Android couldn't hand it to an app (${codeOf(error)})`, new EngineError("Failed", "The file didn't open"));
+      });
       return {};
     },
     // A phone has no folder to show the file in: the share sheet is where it goes from here (Drive, chat, another app).
@@ -217,7 +226,9 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
       const file = local(url, "share");
       if (!(await Sharing.isAvailableAsync()))
         throw trouble("share", file.name, "this phone can't share files", new EngineError("Rejected", "This phone can't share files"));
-      await Sharing.shareAsync(file.uri, { dialogTitle: file.name });
+      await Sharing.shareAsync(file.uri, { dialogTitle: file.name }).catch((error: unknown) => {
+        throw trouble("share", file.name, `Android couldn't share it (${codeOf(error)})`, new EngineError("Failed", "The file didn't share"));
+      });
       return {};
     },
     "files.read": ({ url, as }) => readFile({ fetch: fetchFile }, url, as),

@@ -4,7 +4,7 @@
 // says which step failed and why (issue #398: a PDF that didn't open, with nothing in its log to say
 // why). A report carries the log, so the line never holds the file's link or name.
 import { describe, expect, it } from "vitest";
-import { downloadTrouble, fileTroubleLine, linkGone, siteOf, statusIn } from "../../mobile/src/host/download-errors";
+import { codeOf, downloadTrouble, fileTroubleLine, linkGone, siteOf, statusIn } from "../../mobile/src/host/download-errors";
 import { personalHits } from "../kit/privacy-rules";
 
 describe("why a download failed", () => {
@@ -34,6 +34,16 @@ describe("a file's trouble in the app's log", () => {
     expect(downloadTrouble("timeout after 30000 ms")).toBe("no connection");
     // "Network" is in the file's link, not in what went wrong.
     expect(downloadTrouble(`Unable to download ${signed}: Permission denied`)).toBe("it failed with no status");
+    expect(downloadTrouble("write failed: ENOSPC (No space left on device)")).toBe("the phone is out of space");
+    // A bare folder isn't stripped like a link: "reconnect" or "geofence" in it isn't the connection.
+    expect(downloadTrouble("Unable to write /data/user/0/app/cache/reconnect-geofence.pdf")).toBe("it failed with no status");
+  });
+
+  it("names an error from Android by its code or class, never by its message", () => {
+    expect(codeOf(Object.assign(new Error("No Activity found for /downloads/Slide.pdf"), { code: "ERR_FILE_PREVIEW" }))).toBe("ERR_FILE_PREVIEW");
+    expect(codeOf(new TypeError("cannot read /downloads/Slide.pdf"))).toBe("TypeError");
+    expect(codeOf(Object.assign(new Error("x"), { code: "a code with spaces and /downloads/Slide.pdf" }))).toBe("Error");
+    expect(codeOf("just a string")).toBe("unknown error");
   });
 
   it("never carries the link Android's message held, nor anything a report would be refused for", () => {
@@ -51,6 +61,8 @@ describe("a file's trouble in the app's log", () => {
       "open a file with no extension the phone knows: no app on this phone opens it",
     );
     expect(fileTroubleLine("share", null, "it isn't on this phone any more")).toBe("share a file: it isn't on this phone any more");
+    // Before it's downloaded, the file is only its title: no extension there says nothing yet.
+    expect(fileTroubleLine("download", { ext: null }, "no connection")).toBe("download a file: no connection");
   });
 
   it("names a site files are linked on, never another site's domain, which can be a person's name", () => {
