@@ -1,0 +1,298 @@
+{
+  "actions": [
+    {
+      "name": "signIn edunex",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "name": "signIn six",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    }
+  ],
+  "datasets": {
+    "edunex.account": {
+      "fetchedAt": 0,
+      "hash": "15-1c8sbvg292u"
+    },
+    "edunex.announcements": {
+      "fetchedAt": 0,
+      "hash": "8h-10omkugjbkn"
+    },
+    "edunex.courses": {
+      "fetchedAt": 0,
+      "hash": "m2-3jlk2f7yry"
+    },
+    "edunex.exams": {
+      "fetchedAt": 0,
+      "hash": "1p-6dxze98o68"
+    },
+    "edunex.materials": {
+      "fetchedAt": 0,
+      "hash": "3to-1wcqti1qemj"
+    },
+    "edunex.notifications": {
+      "fetchedAt": 0,
+      "hash": "29j-1y5upalb3dp"
+    },
+    "edunex.outline": {
+      "fetchedAt": 0,
+      "hash": "485-1103nrqlm2d"
+    },
+    "edunex.presence": {
+      "fetchedAt": 0,
+      "hash": "475-uz2cpee6w8"
+    },
+    "edunex.taskThreads": {
+      "fetchedAt": 0,
+      "hash": "j2-1fc2cthiocd"
+    },
+    "edunex.tasks": {
+      "fetchedAt": 0,
+      "hash": "7sr-6uyrj3wttt"
+    },
+    "itb.calendar": {
+      "fetchedAt": 0,
+      "hash": "lw2-hhsbzacw1a"
+    },
+    "itb.catalog": {
+      "fetchedAt": 38000,
+      "hash": "1uzh-12zl9zs4y87"
+    },
+    "local.owner": {
+      "fetchedAt": 0,
+      "hash": "i-7jnl7xdwfk"
+    },
+    "six.bills": {
+      "fetchedAt": 21500,
+      "hash": "1eh-2cdnckf73w",
+      "value": [
+        {
+          "amount": 10500000,
+          "dueAt": 1692550799999,
+          "dueDate": "2023-08-20",
+          "instalments": [],
+          "nextDueAt": null,
+          "paid": 10500000,
+          "status": "paid",
+          "term": "2023-1"
+        },
+        {
+          "amount": 10500000,
+          "dueAt": 1711299599999,
+          "dueDate": "2024-03-24",
+          "instalments": [{"amount":5250000,"dueAt":1707065999999,"dueDate":"2024-02-04","number":1},{"amount":5250000,"dueAt":1711299599999,"dueDate":"2024-03-24","number":2}],
+          "nextDueAt": null,
+          "paid": 10500000,
+          "status": "paid",
+          "term": "2023-2"
+        },
+        {
+          "amount": null,
+          "dueAt": null,
+          "dueDate": null,
+          "instalments": [],
+          "nextDueAt": null,
+          "paid": null,
+          "status": "not-billed",
+          "term": "2023-3"
+        },
+        {
+          "amount": 6000000,
+          "dueAt": 1725814799999,
+          "dueDate": "2024-09-08",
+          "instalments": [],
+          "nextDueAt": null,
+          "paid": 6000000,
+          "status": "paid",
+          "term": "2024-1"
+        },
+        {
+          "amount": 6000000,
+          "dueAt": 1739725199999,
+          "dueDate": "2025-02-16",
+          "instalments": [],
+          "nextDueAt": null,
+          "paid": 6000000,
+          "status": "paid",
+          "term": "2024-2"
+        },
+        {
+          "amount": null,
+          "dueAt": null,
+          "dueDate": null,
+          "instalments": [],
+          "nextDueAt": null,
+          "paid": null,
+          "status": "not-billed",
+          "term": "2024-3"
+        },
+        {
+          "amount": 5400000,
+          "dueAt": 1756745999999,
+          "dueDate": "2025-09-01",
+          "instalments": [],
+          "nextDueAt": null,
+          "paid": 5400000,
+          "status": "paid",
+          "term": "2025-1"
+        },
+        {
+          "amount": 5400000,
+          "dueAt": 1770569999999,
+          "dueDate": "2026-02-08",
+          "instalments": [],
+          "nextDueAt": null,
+          "paid": 5400000,
+          "status": "paid",
+          "term": "2025-2"
+        },
+        {
+          "amount": null,
+          "dueAt": null,
+          "dueDate": null,
+          "instalments": [],
+          "nextDueAt": null,
+          "paid": null,
+          "status": "not-billed",
+          "term": "2025-3"
+        },
+        {
+          "amount": 5400000,
+          "dueAt": 1787590799999,
+          "dueDate": "2026-08-24",
+          "instalments": [],
+          "nextDueAt": 1787590799999,
+          "paid": null,
+          "status": "unpaid",
+          "term": "2026-1"
+        },
+        {
+          "amount": null,
+          "dueAt": null,
+          "dueDate": null,
+          "instalments": [],
+          "nextDueAt": null,
+          "paid": null,
+          "status": "not-billed",
+          "term": "2026-2"
+        },
+        {
+          "amount": null,
+          "dueAt": null,
+          "dueDate": null,
+          "instalments": [],
+          "nextDueAt": null,
+          "paid": null,
+          "status": "not-billed",
+          "term": "2026-3"
+        }
+      ]
+    },
+    "six.checkIn": {
+      "fetchedAt": 10000,
+      "hash": "1h-22giuw1tqao"
+    },
+    "six.classResults": {
+      "fetchedAt": 4000,
+      "hash": "2-24xpth6jso7"
+    },
+    "six.countLog": {
+      "fetchedAt": 4000,
+      "hash": "7j-1a831vrcpx2"
+    },
+    "six.courses": {
+      "fetchedAt": 4000,
+      "hash": "gj-l78v9gfhew"
+    },
+    "six.curriculum": {
+      "fetchedAt": 34500,
+      "hash": "1rk4-1j924qrmfja"
+    },
+    "six.krs": {
+      "fetchedAt": 19500,
+      "hash": "mo-114sca90ohe"
+    },
+    "six.progress": {
+      "fetchedAt": 27000,
+      "hash": "7s0-nqr13xqg58"
+    },
+    "six.schedule": {
+      "fetchedAt": 8000,
+      "hash": "2ue-1m17hsh0pu3"
+    },
+    "six.scheduleMonths": {
+      "fetchedAt": 8000,
+      "hash": "l-24kxxbrxcay"
+    },
+    "six.scheduleUnread": {
+      "fetchedAt": 8000,
+      "hash": "2-1mjsfpb3rfi"
+    },
+    "six.student": {
+      "fetchedAt": 4000,
+      "hash": "41-1z7b5nd7fr3"
+    },
+    "six.transcript": {
+      "fetchedAt": 27000,
+      "hash": "76u-24awk3sb20r"
+    }
+  },
+  "endsAt": 40000,
+  "scenario": "six-bills",
+  "settings": {
+    "attendanceTarget": 80,
+    "attendanceTargets": {},
+    "autoUpdate": true,
+    "budgetExplained": false,
+    "classSoonAlerts": false,
+    "closeToTray": true,
+    "deadlineReminders": [
+      48,
+      24,
+      3
+    ],
+    "firstScanDone": false,
+    "guideDone": false,
+    "hideGrades": false,
+    "lang": "id",
+    "mutedAlerts": [],
+    "needsAhead": 7,
+    "openWith": {},
+    "phoneQuietHours": {
+      "end": 6,
+      "start": 22
+    },
+    "reportAsked": false,
+    "reportSending": "ask",
+    "theme": "system",
+    "trayExplained": false,
+    "usageData": true
+  },
+  "statuses": [
+    {
+      "detail": null,
+      "source": "edunex",
+      "state": "live",
+      "updatedAt": 0
+    },
+    {
+      "detail": null,
+      "source": "itb",
+      "state": "live",
+      "updatedAt": 0
+    },
+    {
+      "detail": null,
+      "source": "six",
+      "state": "live",
+      "updatedAt": 34500
+    }
+  ],
+  "t0": "2026-10-08T08:12:00+07:00"
+}

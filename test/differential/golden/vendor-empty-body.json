@@ -1,0 +1,228 @@
+{
+  "actions": [
+    {
+      "name": "signIn edunex",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "name": "signIn six",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    }
+  ],
+  "datasets": {
+    "edunex.account": {
+      "fetchedAt": 0,
+      "hash": "15-1c8sbvg292u"
+    },
+    "edunex.announcements": {
+      "fetchedAt": 0,
+      "hash": "8h-10omkugjbkn"
+    },
+    "edunex.courses": {
+      "fetchedAt": 0,
+      "hash": "m2-3jlk2f7yry"
+    },
+    "edunex.exams": {
+      "fetchedAt": 0,
+      "hash": "1p-6dxze98o68"
+    },
+    "edunex.notifications": {
+      "fetchedAt": 0,
+      "hash": "29j-1y5upalb3dp"
+    },
+    "edunex.presence": {
+      "fetchedAt": 0,
+      "hash": "475-uz2cpee6w8"
+    },
+    "edunex.taskThreads": {
+      "fetchedAt": 0,
+      "hash": "j2-1fc2cthiocd"
+    },
+    "edunex.tasks": {
+      "fetchedAt": 0,
+      "hash": "7sr-6uyrj3wttt"
+    },
+    "itb.calendar": {
+      "fetchedAt": 0,
+      "hash": "lw2-hhsbzacw1a"
+    },
+    "itb.catalog": {
+      "fetchedAt": 0,
+      "hash": "8ei-1zo8ilrh9a",
+      "value": {
+        "checkedAt": 1791421920000,
+        "courses": [],
+        "minors": [],
+        "programs": [
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FMIPA","id":"101","minors":[],"multidisciplinary":[],"name":"Matematika","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FMIPA","id":"102","minors":[],"multidisciplinary":[],"name":"Fisika","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FMIPA","id":"103","minors":[],"multidisciplinary":[],"name":"Astronomi","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FMIPA","id":"105","minors":[],"multidisciplinary":[],"name":"Kimia","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FMIPA","id":"108","minors":[],"multidisciplinary":[],"name":"Aktuaria","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"SITH","id":"104","minors":[],"multidisciplinary":[],"name":"Mikrobiologi","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"SITH","id":"106","minors":[],"multidisciplinary":[],"name":"Biologi","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"SITH","id":"112","minors":[],"multidisciplinary":[],"name":"Rekayasa Hayati","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"SITH","id":"114","minors":[],"multidisciplinary":[],"name":"Rekayasa Pertanian","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"SITH","id":"115","minors":[],"multidisciplinary":[],"name":"Rekayasa Kehutanan","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"SITH","id":"119","minors":[],"multidisciplinary":[],"name":"Teknologi Pasca Panen","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"SF","id":"107","minors":[],"multidisciplinary":[],"name":"Sains dan Teknologi Farmasi","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"SF","id":"116","minors":[],"multidisciplinary":[],"name":"Farmasi Klinik dan Komunitas","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTTM","id":"121","minors":[],"multidisciplinary":[],"name":"Teknik Pertambangan","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTTM","id":"122","minors":[],"multidisciplinary":[],"name":"Teknik Perminyakan","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTTM","id":"123","minors":[],"multidisciplinary":[],"name":"Teknik Geofisika","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTTM","id":"125","minors":[],"multidisciplinary":[],"name":"Teknik Metalurgi","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FITB","id":"120","minors":[],"multidisciplinary":[],"name":"Teknik Geologi","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FITB","id":"128","minors":[],"multidisciplinary":[],"name":"Meteorologi","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FITB","id":"129","minors":[],"multidisciplinary":[],"name":"Oseanografi","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FITB","id":"151","minors":[],"multidisciplinary":[],"name":"Teknik Geodesi dan Geomatika","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTI","id":"130","minors":[],"multidisciplinary":[],"name":"Teknik Kimia","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTI","id":"133","minors":[],"multidisciplinary":[],"name":"Teknik Fisika","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTI","id":"134","minors":[],"multidisciplinary":[],"name":"Teknik Industri","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTI","id":"143","minors":[],"multidisciplinary":[],"name":"Teknik Pangan","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTI","id":"144","minors":[],"multidisciplinary":[],"name":"Manajemen Rekayasa","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTI","id":"145","minors":[],"multidisciplinary":[],"name":"Teknik Bioenergi dan Kemurgi","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTI","id":"194","minors":[],"multidisciplinary":[],"name":"Teknik Industri (Kampus Cirebon)","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"STEI","id":"132","minors":[],"multidisciplinary":[],"name":"Teknik Elektro","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"STEI","id":"135","minors":[],"multidisciplinary":[],"name":"Teknik Informatika","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"STEI","id":"180","minors":[],"multidisciplinary":[],"name":"Teknik Tenaga Listrik","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"STEI","id":"181","minors":[],"multidisciplinary":[],"name":"Teknik Telekomunikasi","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"STEI","id":"182","minors":[],"multidisciplinary":[],"name":"Sistem dan Teknologi Informasi","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"STEI","id":"183","minors":[],"multidisciplinary":[],"name":"Teknik Biomedis","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTMD","id":"131","minors":[],"multidisciplinary":[],"name":"Teknik Mesin","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTMD","id":"136","minors":[],"multidisciplinary":[],"name":"Teknik Dirgantara","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTMD","id":"137","minors":[],"multidisciplinary":[],"name":"Teknik Material","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTSL","id":"150","minors":[],"multidisciplinary":[],"name":"Teknik Sipil","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTSL","id":"153","minors":[],"multidisciplinary":[],"name":"Teknik Lingkungan","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTSL","id":"155","minors":[],"multidisciplinary":[],"name":"Teknik Kelautan","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTSL","id":"157","minors":[],"multidisciplinary":[],"name":"Rekayasa Infrastruktur Lingkungan","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FTSL","id":"158","minors":[],"multidisciplinary":[],"name":"Teknik dan Pengelolaan Sumber Daya Air","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"SAPPK","id":"152","minors":[],"multidisciplinary":[],"name":"Arsitektur","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"SAPPK","id":"154","minors":[],"multidisciplinary":[],"name":"Perencanaan Wilayah dan Kota","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"SAPPK","id":"156","minors":[],"multidisciplinary":[],"name":"Perencanaan Wilayah dan Kota (Kampus Cirebon)","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FSRD","id":"170","minors":[],"multidisciplinary":[],"name":"Seni Rupa","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FSRD","id":"171","minors":[],"multidisciplinary":[],"name":"Kriya (Kampus Cirebon)","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FSRD","id":"172","minors":[],"multidisciplinary":[],"name":"Kriya","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FSRD","id":"173","minors":[],"multidisciplinary":[],"name":"Desain Interior","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FSRD","id":"174","minors":[],"multidisciplinary":[],"name":"Desain Komunikasi Visual","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"FSRD","id":"175","minors":[],"multidisciplinary":[],"name":"Desain Produk","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"SBM","id":"190","minors":[],"multidisciplinary":[],"name":"Manajemen","prefix":null,"required":[],"specializations":[],"state":"pending"},
+          {"catalog":[],"checkedAt":null,"electives":[],"faculty":"SBM","id":"192","minors":[],"multidisciplinary":[],"name":"Kewirausahaan","prefix":null,"required":[],"specializations":[],"state":"pending"}
+        ]
+      }
+    },
+    "local.owner": {
+      "fetchedAt": 0,
+      "hash": "i-7jnl7xdwfk"
+    },
+    "six.bills": {
+      "fetchedAt": 18000,
+      "hash": "1e9-1ntzuwoo317"
+    },
+    "six.checkIn": {
+      "fetchedAt": 10000,
+      "hash": "1h-22giuw1tqao"
+    },
+    "six.classResults": {
+      "fetchedAt": 4000,
+      "hash": "2-24xpth6jso7"
+    },
+    "six.countLog": {
+      "fetchedAt": 4000,
+      "hash": "7j-1a831vrcpx2"
+    },
+    "six.courses": {
+      "fetchedAt": 4000,
+      "hash": "gj-l78v9gfhew"
+    },
+    "six.curriculum": {
+      "fetchedAt": 24000,
+      "hash": "1rk4-1j924qrmfja"
+    },
+    "six.krs": {
+      "fetchedAt": 16000,
+      "hash": "mo-114sca90ohe"
+    },
+    "six.progress": {
+      "fetchedAt": 20000,
+      "hash": "7s0-nqr13xqg58"
+    },
+    "six.schedule": {
+      "fetchedAt": 8000,
+      "hash": "2ue-1m17hsh0pu3"
+    },
+    "six.scheduleMonths": {
+      "fetchedAt": 8000,
+      "hash": "l-24kxxbrxcay"
+    },
+    "six.scheduleUnread": {
+      "fetchedAt": 8000,
+      "hash": "2-1mjsfpb3rfi"
+    },
+    "six.student": {
+      "fetchedAt": 4000,
+      "hash": "41-1z7b5nd7fr3"
+    },
+    "six.transcript": {
+      "fetchedAt": 20000,
+      "hash": "76u-24awk3sb20r"
+    }
+  },
+  "endsAt": 29000,
+  "scenario": "vendor-empty-body",
+  "settings": {
+    "attendanceTarget": 80,
+    "attendanceTargets": {},
+    "autoUpdate": true,
+    "budgetExplained": false,
+    "classSoonAlerts": false,
+    "closeToTray": true,
+    "deadlineReminders": [
+      48,
+      24,
+      3
+    ],
+    "firstScanDone": false,
+    "guideDone": false,
+    "hideGrades": false,
+    "lang": "id",
+    "mutedAlerts": [],
+    "needsAhead": 7,
+    "openWith": {},
+    "phoneQuietHours": {
+      "end": 6,
+      "start": 22
+    },
+    "reportAsked": false,
+    "reportSending": "ask",
+    "theme": "system",
+    "trayExplained": false,
+    "usageData": true
+  },
+  "statuses": [
+    {
+      "detail": "Edunex's answer for /course/contents/ came empty",
+      "source": "edunex",
+      "state": "offline",
+      "updatedAt": 0
+    },
+    {
+      "detail": null,
+      "source": "itb",
+      "state": "live",
+      "updatedAt": 0
+    },
+    {
+      "detail": null,
+      "source": "six",
+      "state": "live",
+      "updatedAt": 24000
+    }
+  ],
+  "t0": "2026-10-08T08:12:00+07:00"
+}

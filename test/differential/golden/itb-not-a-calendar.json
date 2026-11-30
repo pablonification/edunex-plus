@@ -1,0 +1,172 @@
+{
+  "actions": [
+    {
+      "name": "signIn edunex",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "name": "signIn six",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    }
+  ],
+  "datasets": {
+    "edunex.account": {
+      "fetchedAt": 0,
+      "hash": "15-1c8sbvg292u"
+    },
+    "edunex.announcements": {
+      "fetchedAt": 0,
+      "hash": "8h-10omkugjbkn"
+    },
+    "edunex.courses": {
+      "fetchedAt": 0,
+      "hash": "m2-3jlk2f7yry"
+    },
+    "edunex.exams": {
+      "fetchedAt": 0,
+      "hash": "1p-6dxze98o68"
+    },
+    "edunex.materials": {
+      "fetchedAt": 0,
+      "hash": "3to-1wcqti1qemj"
+    },
+    "edunex.notifications": {
+      "fetchedAt": 0,
+      "hash": "29j-1y5upalb3dp"
+    },
+    "edunex.outline": {
+      "fetchedAt": 0,
+      "hash": "485-1103nrqlm2d"
+    },
+    "edunex.presence": {
+      "fetchedAt": 0,
+      "hash": "475-uz2cpee6w8"
+    },
+    "edunex.taskThreads": {
+      "fetchedAt": 0,
+      "hash": "j2-1fc2cthiocd"
+    },
+    "edunex.tasks": {
+      "fetchedAt": 0,
+      "hash": "7sr-6uyrj3wttt"
+    },
+    "itb.catalog": {
+      "fetchedAt": 38000,
+      "hash": "1uzh-12zl9zs4y87"
+    },
+    "local.owner": {
+      "fetchedAt": 0,
+      "hash": "i-7jnl7xdwfk"
+    },
+    "six.bills": {
+      "fetchedAt": 21500,
+      "hash": "1e9-1ntzuwoo317"
+    },
+    "six.checkIn": {
+      "fetchedAt": 10000,
+      "hash": "1h-22giuw1tqao"
+    },
+    "six.classResults": {
+      "fetchedAt": 4000,
+      "hash": "2-24xpth6jso7"
+    },
+    "six.countLog": {
+      "fetchedAt": 4000,
+      "hash": "7j-1a831vrcpx2"
+    },
+    "six.courses": {
+      "fetchedAt": 4000,
+      "hash": "gj-l78v9gfhew"
+    },
+    "six.curriculum": {
+      "fetchedAt": 34500,
+      "hash": "1rk4-1j924qrmfja"
+    },
+    "six.krs": {
+      "fetchedAt": 19500,
+      "hash": "mo-114sca90ohe"
+    },
+    "six.progress": {
+      "fetchedAt": 27000,
+      "hash": "7s0-nqr13xqg58"
+    },
+    "six.schedule": {
+      "fetchedAt": 8000,
+      "hash": "2ue-1m17hsh0pu3"
+    },
+    "six.scheduleMonths": {
+      "fetchedAt": 8000,
+      "hash": "l-24kxxbrxcay"
+    },
+    "six.scheduleUnread": {
+      "fetchedAt": 8000,
+      "hash": "2-1mjsfpb3rfi"
+    },
+    "six.student": {
+      "fetchedAt": 4000,
+      "hash": "41-1z7b5nd7fr3"
+    },
+    "six.transcript": {
+      "fetchedAt": 27000,
+      "hash": "76u-24awk3sb20r"
+    }
+  },
+  "endsAt": 40000,
+  "scenario": "itb-not-a-calendar",
+  "settings": {
+    "attendanceTarget": 80,
+    "attendanceTargets": {},
+    "autoUpdate": true,
+    "budgetExplained": false,
+    "classSoonAlerts": false,
+    "closeToTray": true,
+    "deadlineReminders": [
+      48,
+      24,
+      3
+    ],
+    "firstScanDone": false,
+    "guideDone": false,
+    "hideGrades": false,
+    "lang": "id",
+    "mutedAlerts": [],
+    "needsAhead": 7,
+    "openWith": {},
+    "phoneQuietHours": {
+      "end": 6,
+      "start": 22
+    },
+    "reportAsked": false,
+    "reportSending": "ask",
+    "theme": "system",
+    "trayExplained": false,
+    "usageData": true
+  },
+  "statuses": [
+    {
+      "detail": null,
+      "source": "edunex",
+      "state": "live",
+      "updatedAt": 0
+    },
+    {
+      "detail": "ITB's calendar: Not a calendar",
+      "source": "itb",
+      "state": "changed",
+      "updatedAt": null
+    },
+    {
+      "detail": null,
+      "source": "six",
+      "state": "live",
+      "updatedAt": 34500
+    }
+  ],
+  "t0": "2026-10-08T08:12:00+07:00"
+}

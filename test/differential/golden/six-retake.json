@@ -1,0 +1,211 @@
+{
+  "actions": [
+    {
+      "name": "signIn edunex",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "name": "signIn six",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    }
+  ],
+  "datasets": {
+    "edunex.account": {
+      "fetchedAt": 0,
+      "hash": "15-1c8sbvg292u"
+    },
+    "edunex.announcements": {
+      "fetchedAt": 0,
+      "hash": "8h-10omkugjbkn"
+    },
+    "edunex.courses": {
+      "fetchedAt": 0,
+      "hash": "m2-3jlk2f7yry"
+    },
+    "edunex.exams": {
+      "fetchedAt": 0,
+      "hash": "1p-6dxze98o68"
+    },
+    "edunex.materials": {
+      "fetchedAt": 0,
+      "hash": "3to-1wcqti1qemj"
+    },
+    "edunex.notifications": {
+      "fetchedAt": 0,
+      "hash": "29j-1y5upalb3dp"
+    },
+    "edunex.outline": {
+      "fetchedAt": 0,
+      "hash": "485-1103nrqlm2d"
+    },
+    "edunex.presence": {
+      "fetchedAt": 0,
+      "hash": "475-uz2cpee6w8"
+    },
+    "edunex.taskThreads": {
+      "fetchedAt": 0,
+      "hash": "j2-1fc2cthiocd"
+    },
+    "edunex.tasks": {
+      "fetchedAt": 0,
+      "hash": "7sr-6uyrj3wttt"
+    },
+    "itb.calendar": {
+      "fetchedAt": 0,
+      "hash": "lw2-hhsbzacw1a"
+    },
+    "itb.catalog": {
+      "fetchedAt": 38000,
+      "hash": "1uzh-12zl9zs4y87"
+    },
+    "local.owner": {
+      "fetchedAt": 0,
+      "hash": "i-7jnl7xdwfk"
+    },
+    "six.bills": {
+      "fetchedAt": 21500,
+      "hash": "1e9-1ntzuwoo317"
+    },
+    "six.checkIn": {
+      "fetchedAt": 10000,
+      "hash": "1h-22giuw1tqao"
+    },
+    "six.classResults": {
+      "fetchedAt": 4000,
+      "hash": "2-24xpth6jso7"
+    },
+    "six.countLog": {
+      "fetchedAt": 4000,
+      "hash": "7j-1a831vrcpx2"
+    },
+    "six.courses": {
+      "fetchedAt": 4000,
+      "hash": "gj-l78v9gfhew"
+    },
+    "six.curriculum": {
+      "fetchedAt": 34500,
+      "hash": "1rk4-1j924qrmfja"
+    },
+    "six.krs": {
+      "fetchedAt": 19500,
+      "hash": "mo-114sca90ohe"
+    },
+    "six.progress": {
+      "fetchedAt": 27000,
+      "hash": "7s1-2ahb8vrv9jy",
+      "value": {
+        "entryTerm": "2023-1",
+        "ipk": 3.26,
+        "sksByKind": [
+          {"kind":"required","label":"Wajib","sks":108},
+          {"kind":"program-elective","label":"Pilihan Dalam Prodi","sks":6},
+          {"kind":"outside-elective","label":"Pilihan Luar Prodi","sks":25}
+        ],
+        "sksIncomplete": 0,
+        "sksPassed": 125,
+        "stages": [
+          {"ip":{"agrees":true,"computed":3.81,"points":61,"six":3.81,"sixSks":null,"sks":16},"name":"Tahap Persiapan Bersama","semesters":[{"courses":[{"code":"MA1101","curriculumYear":2019,"grade":"AB","kind":"required","kindCode":"W","name":"Matematika IA","note":null,"sks":4,"status":"graded","term":"2023-1"},{"code":"FI1101","curriculumYear":2019,"grade":"A","kind":"required","kindCode":"W","name":"Fisika Dasar IA","note":null,"sks":4,"status":"graded","term":"2023-1"},{"code":"KI1002","curriculumYear":2019,"grade":"A","kind":"required","kindCode":"W","name":"Kimia Dasar B","note":null,"sks":4,"status":"graded","term":"2023-2"},{"code":"KU2071","curriculumYear":2019,"grade":"AB","kind":"required","kindCode":"W","name":"Pancasila dan Kewarganegaraan","note":null,"sks":2,"status":"graded","term":"2024-1"},{"code":"WI1103","curriculumYear":2024,"grade":null,"kind":"required","kindCode":"W","name":"Pengantar Prinsip Keberlanjutan","note":"Transfer","sks":2,"status":"exempt","term":null},{"code":"II1101","curriculumYear":2019,"grade":"A","kind":"required","kindCode":"W","name":"Komputasi dan Masyarakat","note":null,"sks":2,"status":"graded","term":"2023-2"}],"semester":1}],"sksPassed":18},
+          {"ip":{"agrees":false,"computed":3.21,"points":350,"six":3.18,"sixSks":null,"sks":109},"name":"Tahap Sarjana","semesters":[{"courses":[{"code":"II1200","curriculumYear":2024,"grade":null,"kind":"required","kindCode":"W","name":"Pengantar Sistem dan Teknologi Informasi","note":"Transfer","sks":3,"status":"exempt","term":null},{"code":"IF1210","curriculumYear":2019,"grade":"A","kind":"required","kindCode":"W","name":"Dasar Pemrograman","note":null,"sks":2,"status":"graded","term":"2023-2"},{"code":"IF2111","curriculumYear":2019,"grade":"B","kind":"required","kindCode":"W","name":"Algoritma dan Struktur Data STI","note":null,"sks":3,"status":"graded","term":"2024-1"},{"code":"KU1202","curriculumYear":2019,"grade":"A","kind":"required","kindCode":"W","name":"Pengantar Rekayasa dan Desain","note":null,"sks":3,"status":"graded","term":"2023-1"},{"code":"KU1011","curriculumYear":2019,"grade":"AB","kind":"required","kindCode":"W","name":"Tata Tulis Karya Ilmiah","note":null,"sks":2,"status":"graded","term":"2023-1"},{"code":"WI2011","curriculumYear":2024,"grade":"BC","kind":"required","kindCode":"W","name":"Agama Islam","note":null,"sks":2,"status":"graded","term":"2024-1"},{"code":"KU1102","curriculumYear":2019,"grade":"AB","kind":"required","kindCode":"W","name":"Pengenalan Komputasi","note":null,"sks":3,"status":"graded","term":"2023-1"},{"code":"KU1001","curriculumYear":2019,"grade":"BC","kind":"required","kindCode":"W","name":"Olah Raga","note":null,"sks":2,"status":"graded","term":"2023-2"},{"code":"FI1201","curriculumYear":2019,"grade":"BC","kind":"outside-elective","kindCode":"PL","name":"Fisika Dasar IIA","note":null,"sks":4,"status":"graded","term":"2023-2"},{"code":"MA1201","curriculumYear":2019,"grade":"BC","kind":"outside-elective","kindCode":"PL","name":"Matematika IIA","note":null,"sks":4,"status":"graded","term":"2023-2"}],"semester":2},{"courses":[{"code":"II2100","curriculumYear":2024,"grade":"C","kind":"required","kindCode":"W","name":"Komunikasi Interpersonal dan Publik","note":null,"sks":2,"status":"graded","term":"2024-1"},{"code":"II2110","curriculumYear":2024,"grade":"AB","kind":"required","kindCode":"W","name":"Matematika Diskret","note":null,"sks":3,"status":"graded","term":"2024-1"},{"code":"II2120","curriculumYear":2024,"grade":"A","kind":"required","kindCode":"W","name":"Jaringan Komputer","note":null,"sks":3,"status":"graded","term":"2024-1"},{"code":"II2130","curriculumYear":2024,"grade":"B","kind":"required","kindCode":"W","name":"Sistem dan Arsitektur Komputer","note":null,"sks":3,"status":"graded","term":"2024-1"},{"code":"IF2040","curriculumYear":2024,"grade":"B","kind":"required","kindCode":"W","name":"Pemodelan Basis Data","note":null,"sks":3,"status":"graded","term":"2024-1"},{"code":"IF2010","curriculumYear":2024,"grade":"AB","kind":"required","kindCode":"W","name":"Pemrograman Berorientasi Objek","note":null,"sks":3,"status":"graded","term":"2024-2"},{"code":"KU1024","curriculumYear":2019,"grade":"AB","kind":"required","kindCode":"W","name":"Bahasa Inggris","note":null,"sks":2,"status":"graded","term":"2023-1"}],"semester":3},{"courses":[{"code":"II2210","curriculumYear":2024,"grade":"AB","kind":"required","kindCode":"W","name":"Teknologi Platform","note":null,"sks":3,"status":"graded","term":"2024-2"},{"code":"II2211","curriculumYear":2024,"grade":"AB","kind":"required","kindCode":"W","name":"Probabilitas dan Statistik","note":null,"sks":3,"status":"graded","term":"2024-2"},{"code":"II2221","curriculumYear":2024,"grade":"B","kind":"required","kindCode":"W","name":"Analisis Kebutuhan Enterprise","note":null,"sks":3,"status":"graded","term":"2024-2"},{"code":"II2240","curriculumYear":2024,"grade":"B","kind":"required","kindCode":"W","name":"Sistem Multimedia","note":null,"sks":3,"status":"graded","term":"2024-2"},{"code":"II2250","curriculumYear":2024,"grade":"AB","kind":"required","kindCode":"W","name":"Manajemen Basis Data","note":null,"sks":2,"status":"graded","term":"2024-2"},{"code":"II2260","curriculumYear":2024,"grade":"C","kind":"required","kindCode":"W","name":"Internet of Things","note":null,"sks":3,"status":"graded","term":"2024-2"},{"code":"IF2050","curriculumYear":2024,"grade":"A","kind":"required","kindCode":"W","name":"Dasar Rekayasa Perangkat Lunak","note":null,"sks":3,"status":"graded","term":"2024-2"}],"semester":4},{"courses":[{"code":"II3120","curriculumYear":2024,"grade":"A","kind":"required","kindCode":"W","name":"Layanan Sistem dan Teknologi Informasi","note":null,"sks":3,"status":"graded","term":"2025-1"},{"code":"II3130","curriculumYear":2024,"grade":"B","kind":"required","kindCode":"W","name":"Arsitektur Enterprise","note":null,"sks":3,"status":"graded","term":"2026-1"},{"code":"II3131","curriculumYear":2024,"grade":"A","kind":"required","kindCode":"W","name":"Interaksi Manusia Komputer","note":null,"sks":3,"status":"graded","term":"2025-1"},{"code":"II3140","curriculumYear":2024,"grade":"BC","kind":"required","kindCode":"W","name":"Pengembangan Aplikasi Web dan Mobile","note":null,"sks":3,"status":"graded","term":"2025-1"},{"code":"II3160","curriculumYear":2024,"grade":"BC","kind":"required","kindCode":"W","name":"Teknologi Sistem Terintegrasi","note":null,"sks":3,"status":"graded","term":"2025-1"},{"code":"II3170","curriculumYear":2024,"grade":"BC","kind":"required","kindCode":"W","name":"Hukum dan Etika Teknologi Informasi","note":null,"sks":2,"status":"graded","term":"2025-1"},{"code":"IF3070","curriculumYear":2024,"grade":"A","kind":"required","kindCode":"W","name":"Dasar Inteligensi Artifisial","note":null,"sks":3,"status":"graded","term":"2025-1"},{"code":"DK3071","curriculumYear":2024,"grade":"AB","kind":"outside-elective","kindCode":"PL","name":"Persuasi Media Sosial","note":null,"sks":3,"status":"graded","term":"2024-1"},{"code":"PL3002","curriculumYear":2024,"grade":null,"kind":"outside-elective","kindCode":"PL","name":"Ekonomi dan Inovasi dalam Perencanaan","note":null,"sks":3,"status":"in-progress","term":"2026-1"},{"code":"PL3032","curriculumYear":2024,"grade":null,"kind":"outside-elective","kindCode":"PL","name":"Ekonomi Infrastruktur dan Transportasi","note":null,"sks":3,"status":"in-progress","term":"2026-1"}],"semester":5},{"courses":[{"code":"II3220","curriculumYear":2024,"grade":"A","kind":"required","kindCode":"W","name":"Tata Kelola Teknologi Informasi","note":null,"sks":3,"status":"graded","term":"2025-2"},{"code":"II3230","curriculumYear":2024,"grade":"AB","kind":"required","kindCode":"W","name":"Keamanan Informasi","note":null,"sks":3,"status":"graded","term":"2025-2"},{"code":"II3240","curriculumYear":2024,"grade":"A","kind":"required","kindCode":"W","name":"Rekayasa Sistem dan Teknologi Informasi","note":null,"sks":4,"status":"graded","term":"2025-2"},{"code":"IF3211","curriculumYear":2024,"grade":"AB","kind":"required","kindCode":"W","name":"Komputasi Domain Spesifik","note":null,"sks":2,"status":"graded","term":"2025-2"},{"code":"WI2022","curriculumYear":2024,"grade":"C","kind":"required","kindCode":"W","name":"Manajemen Proyek","note":null,"sks":2,"status":"graded","term":"2025-2"},{"code":"FK3057","curriculumYear":2024,"grade":"B","kind":"outside-elective","kindCode":"PL","name":"Sains Sepak Bola","note":null,"sks":2,"status":"graded","term":"2025-2"}],"semester":6},{"courses":[{"code":"II4091","curriculumYear":2024,"grade":null,"kind":"required","kindCode":"W","name":"Proposal Tugas Akhir","note":null,"sks":2,"status":"in-progress","term":"2026-1"},{"code":"II4090","curriculumYear":2024,"grade":null,"kind":"required","kindCode":"W","name":"Kerja Praktik","note":null,"sks":2,"status":"not-taken","term":null},{"code":"DK4073","curriculumYear":2024,"grade":null,"kind":"outside-elective","kindCode":"PL","name":"Komunikasi Pemasaran","note":null,"sks":3,"status":"in-progress","term":"2026-1"}],"semester":7},{"courses":[{"code":"II4092","curriculumYear":2024,"grade":null,"kind":"required","kindCode":"W","name":"Tugas Akhir","note":null,"sks":4,"status":"not-taken","term":null},{"code":"II4012","curriculumYear":2024,"grade":"C","kind":"program-elective","kindCode":"PD","name":"Inteligensi Artifisial untuk Bisnis","note":null,"sks":3,"status":"graded","term":"2025-2"},{"code":"II4013","curriculumYear":2024,"grade":"AB","kind":"program-elective","kindCode":"PD","name":"Data Analytics","note":null,"sks":3,"status":"graded","term":"2025-2"},{"code":"KU5014","curriculumYear":2024,"grade":null,"kind":"outside-elective","kindCode":"PL","name":"Teknik Penyelesaian Masalah Terstruktur","note":null,"sks":3,"status":"in-progress","term":"2026-1"}],"semester":8}],"sksPassed":107}
+        ]
+      }
+    },
+    "six.schedule": {
+      "fetchedAt": 8000,
+      "hash": "2ue-1m17hsh0pu3"
+    },
+    "six.scheduleMonths": {
+      "fetchedAt": 8000,
+      "hash": "l-24kxxbrxcay"
+    },
+    "six.scheduleUnread": {
+      "fetchedAt": 8000,
+      "hash": "2-1mjsfpb3rfi"
+    },
+    "six.student": {
+      "fetchedAt": 4000,
+      "hash": "41-1z7b5nd7fr3"
+    },
+    "six.transcript": {
+      "fetchedAt": 27000,
+      "hash": "7bp-1p2f4j988t2",
+      "value": {
+        "ipk": {
+          "agrees": false,
+          "computed": 3.3,
+          "points": 402,
+          "six": 3.26,
+          "sixSks": 125,
+          "sks": 122
+        },
+        "sksTaken": 142,
+        "terms": [
+          {"courses":[{"attempt":1,"code":"FI1101","curriculumSemester":1,"curriculumYear":2019,"grade":"A","name":"Fisika Dasar IA","onTranscript":true,"sks":4,"standing":"counted"},{"attempt":1,"code":"KU1011","curriculumSemester":1,"curriculumYear":2019,"grade":"AB","name":"Tata Tulis Karya Ilmiah","onTranscript":true,"sks":2,"standing":"counted"},{"attempt":1,"code":"KU1024","curriculumSemester":1,"curriculumYear":2019,"grade":"AB","name":"Bahasa Inggris","onTranscript":true,"sks":2,"standing":"counted"},{"attempt":1,"code":"KU1102","curriculumSemester":1,"curriculumYear":2019,"grade":"AB","name":"Pengenalan Komputasi","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"KU1202","curriculumSemester":1,"curriculumYear":2019,"grade":"A","name":"Pengantar Rekayasa dan Desain","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"MA1101","curriculumSemester":1,"curriculumYear":2019,"grade":"AB","name":"Matematika IA","onTranscript":true,"sks":4,"standing":"counted"}],"ip":{"agrees":true,"computed":3.69,"points":66.5,"six":3.69,"sixSks":null,"sks":18},"sks":18,"term":"2023-1"},
+          {"courses":[{"attempt":1,"code":"FI1201","curriculumSemester":2,"curriculumYear":2019,"grade":"BC","name":"Fisika Dasar IIA","onTranscript":true,"sks":4,"standing":"counted"},{"attempt":1,"code":"IF1210","curriculumSemester":2,"curriculumYear":2019,"grade":"A","name":"Dasar Pemrograman","onTranscript":true,"sks":2,"standing":"counted"},{"attempt":1,"code":"II1101","curriculumSemester":2,"curriculumYear":2019,"grade":"A","name":"Komputasi dan Masyarakat","onTranscript":true,"sks":2,"standing":"counted"},{"attempt":1,"code":"KI1002","curriculumSemester":2,"curriculumYear":2019,"grade":"A","name":"Kimia Dasar B","onTranscript":true,"sks":4,"standing":"counted"},{"attempt":1,"code":"KU1001","curriculumSemester":2,"curriculumYear":2019,"grade":"BC","name":"Olah Raga","onTranscript":true,"sks":2,"standing":"counted"},{"attempt":1,"code":"MA1201","curriculumSemester":2,"curriculumYear":2019,"grade":"BC","name":"Matematika IIA","onTranscript":true,"sks":4,"standing":"counted"}],"ip":{"agrees":true,"computed":3.17,"points":57,"six":3.17,"sixSks":null,"sks":18},"sks":18,"term":"2023-2"},
+          {"courses":[{"attempt":1,"code":"DK3071","curriculumSemester":5,"curriculumYear":2024,"grade":"AB","name":"Persuasi Media Sosial","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"IF2040","curriculumSemester":3,"curriculumYear":2024,"grade":"B","name":"Pemodelan Basis Data","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"IF2111","curriculumSemester":3,"curriculumYear":2019,"grade":"B","name":"Algoritma dan Struktur Data STI","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"II2100","curriculumSemester":3,"curriculumYear":2024,"grade":"C","name":"Komunikasi Interpersonal dan Publik","onTranscript":true,"sks":2,"standing":"counted"},{"attempt":1,"code":"II2110","curriculumSemester":3,"curriculumYear":2024,"grade":"AB","name":"Matematika Diskret","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"II2120","curriculumSemester":3,"curriculumYear":2024,"grade":"A","name":"Jaringan Komputer","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"II2130","curriculumSemester":3,"curriculumYear":2024,"grade":"B","name":"Sistem dan Arsitektur Komputer","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"KU2071","curriculumSemester":8,"curriculumYear":2019,"grade":"AB","name":"Pancasila dan Kewarganegaraan","onTranscript":true,"sks":2,"standing":"counted"},{"attempt":1,"code":"WI2011","curriculumSemester":3,"curriculumYear":2024,"grade":"BC","name":"Agama Islam","onTranscript":true,"sks":2,"standing":"counted"}],"ip":{"agrees":true,"computed":3.17,"points":76,"six":3.17,"sixSks":null,"sks":24},"sks":24,"term":"2024-1"},
+          {"courses":[{"attempt":1,"code":"IF2010","curriculumSemester":4,"curriculumYear":2024,"grade":"AB","name":"Pemrograman Berorientasi Objek","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"IF2050","curriculumSemester":4,"curriculumYear":2024,"grade":"A","name":"Dasar Rekayasa Perangkat Lunak","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"II2210","curriculumSemester":4,"curriculumYear":2024,"grade":"AB","name":"Teknologi Platform","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"II2211","curriculumSemester":4,"curriculumYear":2024,"grade":"AB","name":"Probabilitas dan Statistik","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"II2221","curriculumSemester":4,"curriculumYear":2024,"grade":"B","name":"Analisis Kebutuhan Enterprise","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"II2240","curriculumSemester":4,"curriculumYear":2024,"grade":"B","name":"Sistem Multimedia","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"II2250","curriculumSemester":4,"curriculumYear":2024,"grade":"AB","name":"Manajemen Basis Data","onTranscript":true,"sks":2,"standing":"counted"},{"attempt":1,"code":"II2260","curriculumSemester":4,"curriculumYear":2024,"grade":"C","name":"Internet of Things","onTranscript":true,"sks":3,"standing":"counted"}],"ip":{"agrees":true,"computed":3.24,"points":74.5,"six":3.24,"sixSks":null,"sks":23},"sks":23,"term":"2024-2"},
+          {"courses":[{"attempt":1,"code":"IF3070","curriculumSemester":5,"curriculumYear":2024,"grade":"A","name":"Dasar Inteligensi Artifisial","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"II3120","curriculumSemester":5,"curriculumYear":2024,"grade":"A","name":"Layanan Sistem dan Teknologi Informasi","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"II3130","curriculumSemester":5,"curriculumYear":2024,"grade":"C","name":"Arsitektur Enterprise","onTranscript":false,"sks":3,"standing":"replaced"},{"attempt":1,"code":"II3131","curriculumSemester":5,"curriculumYear":2024,"grade":"A","name":"Interaksi Manusia Komputer","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"II3140","curriculumSemester":5,"curriculumYear":2024,"grade":"BC","name":"Pengembangan Aplikasi Web dan Mobile","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"II3160","curriculumSemester":5,"curriculumYear":2024,"grade":"BC","name":"Teknologi Sistem Terintegrasi","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"II3170","curriculumSemester":5,"curriculumYear":2024,"grade":"BC","name":"Hukum dan Etika Teknologi Informasi","onTranscript":true,"sks":2,"standing":"counted"}],"ip":{"agrees":true,"computed":3.1,"points":62,"six":3.1,"sixSks":null,"sks":20},"sks":20,"term":"2025-1"},
+          {"courses":[{"attempt":1,"code":"FK3057","curriculumSemester":6,"curriculumYear":2024,"grade":"B","name":"Sains Sepak Bola","onTranscript":true,"sks":2,"standing":"counted"},{"attempt":1,"code":"IF3211","curriculumSemester":6,"curriculumYear":2024,"grade":"AB","name":"Komputasi Domain Spesifik","onTranscript":true,"sks":2,"standing":"counted"},{"attempt":1,"code":"II3220","curriculumSemester":6,"curriculumYear":2024,"grade":"A","name":"Tata Kelola Teknologi Informasi","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"II3230","curriculumSemester":6,"curriculumYear":2024,"grade":"AB","name":"Keamanan Informasi","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"II3240","curriculumSemester":6,"curriculumYear":2024,"grade":"A","name":"Rekayasa Sistem dan Teknologi Informasi","onTranscript":true,"sks":4,"standing":"counted"},{"attempt":1,"code":"II4012","curriculumSemester":8,"curriculumYear":2024,"grade":"C","name":"Inteligensi Artifisial untuk Bisnis","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"II4013","curriculumSemester":8,"curriculumYear":2024,"grade":"AB","name":"Data Analytics","onTranscript":true,"sks":3,"standing":"counted"},{"attempt":1,"code":"WI2022","curriculumSemester":4,"curriculumYear":2024,"grade":"C","name":"Manajemen Proyek","onTranscript":true,"sks":2,"standing":"counted"}],"ip":{"agrees":true,"computed":3.27,"points":72,"six":3.27,"sixSks":null,"sks":22},"sks":22,"term":"2025-2"},
+          {"courses":[{"attempt":1,"code":"DK4073","curriculumSemester":7,"curriculumYear":2024,"grade":null,"name":"Komunikasi Pemasaran","onTranscript":false,"sks":3,"standing":"pending"},{"attempt":1,"code":"II4091","curriculumSemester":7,"curriculumYear":2024,"grade":null,"name":"Proposal Tugas Akhir","onTranscript":false,"sks":2,"standing":"pending"},{"attempt":1,"code":"KU5014","curriculumSemester":8,"curriculumYear":2024,"grade":null,"name":"Teknik Penyelesaian Masalah Terstruktur","onTranscript":false,"sks":3,"standing":"pending"},{"attempt":1,"code":"PL3002","curriculumSemester":5,"curriculumYear":2024,"grade":null,"name":"Ekonomi dan Inovasi dalam Perencanaan","onTranscript":false,"sks":3,"standing":"pending"},{"attempt":1,"code":"PL3032","curriculumSemester":5,"curriculumYear":2024,"grade":null,"name":"Ekonomi Infrastruktur dan Transportasi","onTranscript":false,"sks":3,"standing":"pending"},{"attempt":2,"code":"II3130","curriculumSemester":5,"curriculumYear":2024,"grade":"B","name":"Arsitektur Enterprise","onTranscript":false,"sks":3,"standing":"off-transcript"}],"ip":{"agrees":false,"computed":3,"points":9,"six":null,"sixSks":null,"sks":3},"sks":17,"term":"2026-1"}
+        ]
+      }
+    }
+  },
+  "endsAt": 40000,
+  "scenario": "six-retake",
+  "settings": {
+    "attendanceTarget": 80,
+    "attendanceTargets": {},
+    "autoUpdate": true,
+    "budgetExplained": false,
+    "classSoonAlerts": false,
+    "closeToTray": true,
+    "deadlineReminders": [
+      48,
+      24,
+      3
+    ],
+    "firstScanDone": false,
+    "guideDone": false,
+    "hideGrades": false,
+    "lang": "id",
+    "mutedAlerts": [],
+    "needsAhead": 7,
+    "openWith": {},
+    "phoneQuietHours": {
+      "end": 6,
+      "start": 22
+    },
+    "reportAsked": false,
+    "reportSending": "ask",
+    "theme": "system",
+    "trayExplained": false,
+    "usageData": true
+  },
+  "statuses": [
+    {
+      "detail": null,
+      "source": "edunex",
+      "state": "live",
+      "updatedAt": 0
+    },
+    {
+      "detail": null,
+      "source": "itb",
+      "state": "live",
+      "updatedAt": 0
+    },
+    {
+      "detail": null,
+      "source": "six",
+      "state": "live",
+      "updatedAt": 34500
+    }
+  ],
+  "t0": "2026-10-08T08:12:00+07:00"
+}

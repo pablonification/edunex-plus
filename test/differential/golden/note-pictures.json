@@ -1,0 +1,322 @@
+{
+  "actions": [
+    {
+      "name": "signIn edunex",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "name": "signIn six",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    }
+  ],
+  "datasets": {
+    "edunex.account": {
+      "fetchedAt": 0,
+      "hash": "15-1c8sbvg292u"
+    },
+    "edunex.announcements": {
+      "fetchedAt": 0,
+      "hash": "8h-10omkugjbkn"
+    },
+    "edunex.courses": {
+      "fetchedAt": 0,
+      "hash": "m2-3jlk2f7yry"
+    },
+    "edunex.exams": {
+      "fetchedAt": 0,
+      "hash": "1p-6dxze98o68"
+    },
+    "edunex.materials": {
+      "fetchedAt": 0,
+      "hash": "46s-1hk1nwlquyx",
+      "value": {
+        "DK4073": [],
+        "II4091": [
+          {"content":"<p><strong>Pertemuan 02:</strong><span style=\"background-color:rgb(255,255,255);color:rgb(22,22,22);\"> Jumat, 11 September 2026 Pkl. 15:00 - 17:00 WIB (Online - Link meeting menyusul)</span></p>","courseId":95326,"createdBy":"Dr. Hadi Halim, S.T., M.T.","id":858709,"moduleId":null,"postedAt":1787900577000,"sizeBytes":null,"title":"Jadwal Kuliah TA & Mekanisme Pelaksanaan","type":"text","updatedAt":1787900583000,"updatedBy":"Dr. Hadi Halim, S.T., M.T."},
+          {"content":"<figure class=\"image\"><img src=\"https://edunexfixture.blob.core.windows.net/edunex/fixture-2\"></figure>","courseId":95326,"createdBy":"Dr. Hadi Halim, S.T., M.T.","id":851324,"moduleId":null,"postedAt":1787662364000,"sizeBytes":null,"title":"Course Tokens : FIXTUR","type":"text","updatedAt":1787900583000,"updatedBy":"Dr. Hadi Halim, S.T., M.T."},
+          {"content":"<p><strong>Pertemuan 02:</strong> Jumat, 11 September 2026 Pkl. 15:00 - 17:00 WIB (Online - Link meeting menyusul)</p><p><strong>Pertemuan 03:</strong> Jumat, 09 Oktober 2026 Pkl. 15:00 - 17:00 WIB (Online - Link meeting teams)</p><p>&nbsp;</p>","courseId":97602,"createdBy":"Dr. Hadi Halim, S.T., M.T.","id":858708,"moduleId":null,"postedAt":1787900491000,"sizeBytes":null,"title":"Jadwal Kuliah TA & Mekanisme Pelaksanaan","type":"text","updatedAt":1791194015000,"updatedBy":"Dr. Oki Susanto, S.T., M.T."},
+          {"content":"https://teams.microsoft.com/meet/000000000000?p=fixture","courseId":97602,"createdBy":"Dr. Hadi Halim, S.T., M.T.","id":874303,"moduleId":null,"postedAt":1789018159000,"sizeBytes":null,"title":"Link Teams Pertemuan 02, Jumat 11 September 2026","type":"ms-teams","updatedAt":1789018159000,"updatedBy":"Dr. Hadi Halim, S.T., M.T."},
+          {"content":"https://teams.microsoft.com/meet/000000000000?p=fixture","courseId":97602,"createdBy":"Dr. Oki Susanto, S.T., M.T.","id":889385,"moduleId":null,"postedAt":1791193964000,"sizeBytes":null,"title":"Link Teams Pertemuan 03: Jumat, 9 Oktober 2026","type":"ms-teams","updatedAt":1791193983000,"updatedBy":"Dr. Oki Susanto, S.T., M.T."},
+          {"content":"<p><a href=\"https://docs.google.com/spreadsheets/d/fixture-topik-ta/edit\">Penawaran topik TA 2026-2027</a></p>","courseId":95326,"createdBy":"Dr. Hadi Halim, S.T., M.T.","id":880001,"moduleId":450218,"postedAt":1787901000000,"sizeBytes":null,"title":"Link Penawaran Topik TA","type":"text","updatedAt":1787901000000,"updatedBy":"Dr. Hadi Halim, S.T., M.T."},
+          {"content":"https://edunexfixture.blob.core.windows.net/edunex/fixture-template-proposal","courseId":95326,"createdBy":"Dr. Hadi Halim, S.T., M.T.","id":880002,"moduleId":450220,"postedAt":1787901120000,"sizeBytes":8402113,"title":"Template Proposal TA - LaTeX","type":"zip","updatedAt":1787901120000,"updatedBy":"Dr. Hadi Halim, S.T., M.T."},
+          {"content":"https://edunexfixture.blob.core.windows.net/edunex/fixture-template-laporan","courseId":95326,"createdBy":"Dr. Hadi Halim, S.T., M.T.","id":880003,"moduleId":450220,"postedAt":1787901150000,"sizeBytes":1004200,"title":"Template Laporan TA - LaTeX","type":"zip","updatedAt":1787901150000,"updatedBy":"Dr. Hadi Halim, S.T., M.T."},
+          {"content":"https://edunexfixture.blob.core.windows.net/edunex/fixture-slide-pengantar","courseId":95326,"createdBy":"Dr. Hadi Halim, S.T., M.T.","id":880004,"moduleId":450219,"postedAt":1788488400000,"sizeBytes":2310544,"title":"Slide Pengantar Proposal TA","type":"pdf","updatedAt":1788488400000,"updatedBy":"Dr. Hadi Halim, S.T., M.T."},
+          {"content":"<p><strong>Daftar topik dari dosen:</strong> <a href=\"https://docs.google.com/spreadsheets/d/fixture-topik-dosen/edit\">Topik TA Dosen 2026</a></p>","courseId":97602,"createdBy":"Dr. Hadi Halim, S.T., M.T.","id":880005,"moduleId":460708,"postedAt":1787901300000,"sizeBytes":null,"title":"Topik TA dari Dosen","type":"text","updatedAt":1787901300000,"updatedBy":"Dr. Hadi Halim, S.T., M.T."},
+          {"content":"https://edunexfixture.blob.core.windows.net/edunex/fixture-template-proposal-gabungan","courseId":97602,"createdBy":"Dr. Hadi Halim, S.T., M.T.","id":880006,"moduleId":460710,"postedAt":1787901360000,"sizeBytes":8402113,"title":"Template Proposal TA - LaTeX","type":"zip","updatedAt":1787901360000,"updatedBy":"Dr. Hadi Halim, S.T., M.T."},
+          {"content":"https://edunexfixture.blob.core.windows.net/edunex/fixture-slide-pengantar-gabungan","courseId":97602,"createdBy":"Dr. Hadi Halim, S.T., M.T.","id":880007,"moduleId":460709,"postedAt":1788488520000,"sizeBytes":2310544,"title":"Slide Pengantar Proposal TA","type":"pdf","updatedAt":1788488520000,"updatedBy":"Dr. Hadi Halim, S.T., M.T."}
+        ],
+        "KU5014": [],
+        "PL3002": [
+          {"content":"<p>Papan:</p><img src=\"https://pretendstorage.blob.core.windows.net/edunex/notes/papan.png\"><img src=\"https://pretendstorage.blob.core.windows.net/edunex/notes/lama.png\"><img src=\"https://example.org/bukan-gambar.txt\">","courseId":95001,"createdBy":"Dr. Hadi Halim, S.T., M.T.","id":9000000,"moduleId":null,"postedAt":1791421920000,"sizeBytes":null,"title":"Catatan papan","type":"text","updatedAt":1791421920000,"updatedBy":"Dr. Hadi Halim, S.T., M.T."}
+        ],
+        "PL3032": [
+          {"content":"https://edunexfixture.blob.core.windows.net/edunex/fixture-1","courseId":95059,"createdBy":"Dr. Utami Siregar, S.E, MM, M.Si.","id":864414,"moduleId":null,"postedAt":1788237600000,"sizeBytes":1947726,"title":"K1. SAP Ekonomi Infrastruktur dan Transportasi","type":"pdf","updatedAt":1788237600000,"updatedBy":"Dr. Utami Siregar, S.E, MM, M.Si."}
+        ]
+      }
+    },
+    "edunex.notifications": {
+      "fetchedAt": 0,
+      "hash": "2ei-x37fditjn7",
+      "value": [
+        {
+          "at": 1791451292000,
+          "courseName": "Infrastructure and Transportation Economics",
+          "key": "CONTENT:95059:2026-10-08T09:21:32.000Z",
+          "objectId": 95059,
+          "title": "K5. Permintaan infrastruktur (Model. Perm. Kontinu & Diskrit)",
+          "type": "material"
+        },
+        {
+          "at": 1791421920000,
+          "courseName": "Economics and Innovation in Planning",
+          "key": "CONTENT:95001:2026-10-08T01:12:00.000Z",
+          "objectId": 95001,
+          "title": "Catatan papan",
+          "type": "material"
+        },
+        {
+          "at": 1791414956000,
+          "courseName": "Infrastructure and Transportation Economics",
+          "key": "CONTENT:95059:2026-10-07T23:15:56.000Z",
+          "objectId": 95059,
+          "title": "K5. Permintaan infrastruktur (Model. Perm. Kontinu & Diskrit)",
+          "type": "material"
+        },
+        {
+          "at": 1791412516000,
+          "courseName": "Economics and Innovation in Planning",
+          "key": "CONTENT:95001:2026-10-07T22:35:16.000Z",
+          "objectId": 95001,
+          "title": "Inovasi Pelayanan Publik",
+          "type": "material"
+        },
+        {
+          "at": 1791193964000,
+          "courseName": "Final Project Proposal [Parent Class]",
+          "key": "CONTENT:97602:2026-10-05T09:52:44.000Z",
+          "objectId": 97602,
+          "title": "Pertemuan 03: Jumat, 9 Oktober 2026",
+          "type": "material"
+        },
+        {
+          "at": 1790789189000,
+          "courseName": "Economics and Innovation in Planning",
+          "key": "CONTENT:95001:2026-09-30T17:26:29.000Z",
+          "objectId": 95001,
+          "title": "Inovasi Keuangan dan Pembayaran",
+          "type": "material"
+        },
+        {
+          "at": 1790686616000,
+          "courseName": "Economics and Innovation in Planning",
+          "key": "CONTENT:95001:2026-09-29T12:56:56.000Z",
+          "objectId": 95001,
+          "title": "Inovasi Kelembagaan Pasar",
+          "type": "material"
+        },
+        {
+          "at": 1790243676000,
+          "courseName": "Teknik Penyelesaian Masalah Terstruktur",
+          "key": "CONTENT:92948:2026-09-24T09:54:36.000Z",
+          "objectId": 92948,
+          "title": "Managing The problem Proccess",
+          "type": "material"
+        },
+        {
+          "at": 1790240591000,
+          "courseName": "Teknik Penyelesaian Masalah Terstruktur",
+          "key": "ASSIGNMENT:118842:2026-09-24T09:03:11.000Z",
+          "objectId": 118842,
+          "title": "Tugas Problem Soving",
+          "type": "task"
+        },
+        {
+          "at": 1789658071000,
+          "courseName": "Economics and Innovation in Planning",
+          "key": "ASSIGNMENT:117873:2026-09-17T15:14:31.000Z",
+          "objectId": 117873,
+          "title": "Tugas Mandiri Individu tentang Projek Penciptaan/Pengembangan Inovasi Kampus Ganesha",
+          "type": "task"
+        },
+        {
+          "at": 1789654500000,
+          "courseName": "Economics and Innovation in Planning",
+          "key": "CONTENT:95001:2026-09-17T14:15:00.000Z",
+          "objectId": 95001,
+          "title": "Tugas Mandiri Individu Projek Penciptaan/Pengembangan Inovasi",
+          "type": "material"
+        },
+        {
+          "at": 1789609535000,
+          "courseName": "Marketing Communication",
+          "key": "ASSIGNMENT:117764:2026-09-17T01:45:35.000Z",
+          "objectId": 117764,
+          "title": "UTS Markom",
+          "type": "task"
+        },
+        {
+          "at": 1789606557000,
+          "courseName": "Infrastructure and Transportation Economics",
+          "key": "CONTENT:95059:2026-09-17T00:55:57.000Z",
+          "objectId": 95059,
+          "title": "K4. Model & Aplikasi Keterkaitan antara Infr. & Eko. (Model Makro, Mikro..)",
+          "type": "material"
+        },
+        {
+          "at": 1789570133000,
+          "courseName": "Economics and Innovation in Planning",
+          "key": "CONTENT:95001:2026-09-16T14:48:53.000Z",
+          "objectId": 95001,
+          "title": "Production Process Innovation",
+          "type": "material"
+        },
+        {
+          "at": 1789444484000,
+          "courseName": "Economics and Innovation in Planning",
+          "key": "ASSIGNMENT:117432:2026-09-15T03:54:44.000Z",
+          "objectId": 117432,
+          "title": "Tugas tentang Imfact on Innovation The Economy",
+          "type": "task"
+        }
+      ]
+    },
+    "edunex.outline": {
+      "fetchedAt": 0,
+      "hash": "485-1103nrqlm2d"
+    },
+    "edunex.presence": {
+      "fetchedAt": 0,
+      "hash": "475-uz2cpee6w8"
+    },
+    "edunex.taskThreads": {
+      "fetchedAt": 0,
+      "hash": "j2-1fc2cthiocd"
+    },
+    "edunex.tasks": {
+      "fetchedAt": 0,
+      "hash": "7sr-6uyrj3wttt"
+    },
+    "itb.calendar": {
+      "fetchedAt": 0,
+      "hash": "lw2-hhsbzacw1a"
+    },
+    "itb.catalog": {
+      "fetchedAt": 38000,
+      "hash": "1uzh-12zl9zs4y87"
+    },
+    "local.owner": {
+      "fetchedAt": 0,
+      "hash": "i-7jnl7xdwfk"
+    },
+    "six.bills": {
+      "fetchedAt": 21500,
+      "hash": "1e9-1ntzuwoo317"
+    },
+    "six.checkIn": {
+      "fetchedAt": 10000,
+      "hash": "1h-22giuw1tqao"
+    },
+    "six.classResults": {
+      "fetchedAt": 4000,
+      "hash": "2-24xpth6jso7"
+    },
+    "six.countLog": {
+      "fetchedAt": 4000,
+      "hash": "7j-1a831vrcpx2"
+    },
+    "six.courses": {
+      "fetchedAt": 4000,
+      "hash": "gj-l78v9gfhew"
+    },
+    "six.curriculum": {
+      "fetchedAt": 34500,
+      "hash": "1rk4-1j924qrmfja"
+    },
+    "six.krs": {
+      "fetchedAt": 19500,
+      "hash": "mo-114sca90ohe"
+    },
+    "six.progress": {
+      "fetchedAt": 27000,
+      "hash": "7s0-nqr13xqg58"
+    },
+    "six.schedule": {
+      "fetchedAt": 8000,
+      "hash": "2ue-1m17hsh0pu3"
+    },
+    "six.scheduleMonths": {
+      "fetchedAt": 8000,
+      "hash": "l-24kxxbrxcay"
+    },
+    "six.scheduleUnread": {
+      "fetchedAt": 8000,
+      "hash": "2-1mjsfpb3rfi"
+    },
+    "six.student": {
+      "fetchedAt": 4000,
+      "hash": "41-1z7b5nd7fr3"
+    },
+    "six.transcript": {
+      "fetchedAt": 27000,
+      "hash": "76u-24awk3sb20r"
+    }
+  },
+  "endsAt": 40000,
+  "scenario": "note-pictures",
+  "settings": {
+    "attendanceTarget": 80,
+    "attendanceTargets": {},
+    "autoUpdate": true,
+    "budgetExplained": false,
+    "classSoonAlerts": false,
+    "closeToTray": true,
+    "deadlineReminders": [
+      48,
+      24,
+      3
+    ],
+    "firstScanDone": false,
+    "guideDone": false,
+    "hideGrades": false,
+    "lang": "id",
+    "mutedAlerts": [],
+    "needsAhead": 7,
+    "openWith": {},
+    "phoneQuietHours": {
+      "end": 6,
+      "start": 22
+    },
+    "reportAsked": false,
+    "reportSending": "ask",
+    "theme": "system",
+    "trayExplained": false,
+    "usageData": true
+  },
+  "statuses": [
+    {
+      "detail": null,
+      "source": "edunex",
+      "state": "live",
+      "updatedAt": 0
+    },
+    {
+      "detail": null,
+      "source": "itb",
+      "state": "live",
+      "updatedAt": 0
+    },
+    {
+      "detail": null,
+      "source": "six",
+      "state": "live",
+      "updatedAt": 34500
+    }
+  ],
+  "t0": "2026-10-08T08:12:00+07:00"
+}

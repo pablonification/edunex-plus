@@ -1,0 +1,71 @@
+{
+  "actions": [
+    {
+      "name": "signIn edunex",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "name": "signIn six",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    }
+  ],
+  "datasets": {},
+  "endsAt": 9000,
+  "scenario": "offline-from-start",
+  "settings": {
+    "attendanceTarget": 80,
+    "attendanceTargets": {},
+    "autoUpdate": true,
+    "budgetExplained": false,
+    "classSoonAlerts": false,
+    "closeToTray": true,
+    "deadlineReminders": [
+      48,
+      24,
+      3
+    ],
+    "firstScanDone": false,
+    "guideDone": false,
+    "hideGrades": false,
+    "lang": "id",
+    "mutedAlerts": [],
+    "needsAhead": 7,
+    "openWith": {},
+    "phoneQuietHours": {
+      "end": 6,
+      "start": 22
+    },
+    "reportAsked": false,
+    "reportSending": "ask",
+    "theme": "system",
+    "trayExplained": false,
+    "usageData": true
+  },
+  "statuses": [
+    {
+      "detail": "Edunex is unreachable",
+      "source": "edunex",
+      "state": "offline",
+      "updatedAt": null
+    },
+    {
+      "detail": "ITB's calendar is unreachable",
+      "source": "itb",
+      "state": "offline",
+      "updatedAt": 0
+    },
+    {
+      "detail": "SIX is unreachable",
+      "source": "six",
+      "state": "offline",
+      "updatedAt": null
+    }
+  ],
+  "t0": "2026-10-08T08:12:00+07:00"
+}

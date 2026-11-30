@@ -1,0 +1,9 @@
+[package]
+name = "ledger"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Test-only: every bug ever fixed has a row in docs/rust/bugs.toml, and every row's test exists (ADR 0019, Hill 8)."
+
+[dependencies]

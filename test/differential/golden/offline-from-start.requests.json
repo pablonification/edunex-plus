@@ -1,0 +1,10 @@
+[
+  {"at":0,"host":"api-edunex.cognisia.id","method":"GET","path":"/course/presences/list","status":"network-error"},
+  {"at":0,"host":"api-edunex.cognisia.id","method":"GET","path":"/course/presences/list","status":"network-error"},
+  {"at":0,"host":"api-edunex.cognisia.id","method":"GET","path":"/course/presences/list","status":"network-error"},
+  {"at":0,"host":"api-edunex.cognisia.id","method":"GET","path":"/login/me","status":"network-error"},
+  {"at":0,"host":"goitb.id","method":"GET","path":"/KalenderPendidikan-ics","status":"network-error"},
+  {"at":0,"host":"six.itb.ac.id","method":"GET","path":"/pub/kur2024","status":"network-error"},
+  {"at":2000,"host":"six.itb.ac.id","method":"GET","path":"/home","status":"network-error"},
+  {"at":4000,"host":"six.itb.ac.id","method":"GET","path":"/home","status":"network-error"}
+]

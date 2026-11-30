@@ -1,0 +1,559 @@
+{
+  "actions": [
+    {
+      "name": "signIn edunex",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "name": "signIn six",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "name": "refresh edunex",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    }
+  ],
+  "datasets": {
+    "app.alerts": {
+      "fetchedAt": 40000,
+      "hash": "9b-18yrza6qv34",
+      "value": {
+        "items": [
+          {"at":1791421960000,"body":{"key":"alert.newTask.body","vars":{"dateEn":"Thu, 15 Oct","dateId":"Kam, 15 Okt","time":"08:12","title":"Tugas 9000000"}},"id":"task.new:9000000","kind":"newTask","source":"edunex","target":{"screen":"task","taskId":9000000},"title":{"key":"alert.newTask","vars":{"course":"DK4073"}}}
+        ],
+        "readAt": 0
+      }
+    },
+    "edunex.account": {
+      "fetchedAt": 40000,
+      "hash": "15-1c8sbvg292u"
+    },
+    "edunex.announcements": {
+      "fetchedAt": 40000,
+      "hash": "8h-10omkugjbkn"
+    },
+    "edunex.courses": {
+      "fetchedAt": 40000,
+      "hash": "m2-3jlk2f7yry"
+    },
+    "edunex.exams": {
+      "fetchedAt": 40000,
+      "hash": "1p-6dxze98o68"
+    },
+    "edunex.materials": {
+      "fetchedAt": 40000,
+      "hash": "3to-1wcqti1qemj"
+    },
+    "edunex.notifications": {
+      "fetchedAt": 40000,
+      "hash": "2e8-17z9wwa47ww",
+      "value": [
+        {
+          "at": 1791451292000,
+          "courseName": "Infrastructure and Transportation Economics",
+          "key": "CONTENT:95059:2026-10-08T09:21:32.000Z",
+          "objectId": 95059,
+          "title": "K5. Permintaan infrastruktur (Model. Perm. Kontinu & Diskrit)",
+          "type": "material"
+        },
+        {
+          "at": 1791421960000,
+          "courseName": "Marketing Communication",
+          "key": "ASSIGNMENT:9000000:2026-10-08T01:12:40.000Z",
+          "objectId": 9000000,
+          "title": "Tugas 9000000",
+          "type": "task"
+        },
+        {
+          "at": 1791414956000,
+          "courseName": "Infrastructure and Transportation Economics",
+          "key": "CONTENT:95059:2026-10-07T23:15:56.000Z",
+          "objectId": 95059,
+          "title": "K5. Permintaan infrastruktur (Model. Perm. Kontinu & Diskrit)",
+          "type": "material"
+        },
+        {
+          "at": 1791412516000,
+          "courseName": "Economics and Innovation in Planning",
+          "key": "CONTENT:95001:2026-10-07T22:35:16.000Z",
+          "objectId": 95001,
+          "title": "Inovasi Pelayanan Publik",
+          "type": "material"
+        },
+        {
+          "at": 1791193964000,
+          "courseName": "Final Project Proposal [Parent Class]",
+          "key": "CONTENT:97602:2026-10-05T09:52:44.000Z",
+          "objectId": 97602,
+          "title": "Pertemuan 03: Jumat, 9 Oktober 2026",
+          "type": "material"
+        },
+        {
+          "at": 1790789189000,
+          "courseName": "Economics and Innovation in Planning",
+          "key": "CONTENT:95001:2026-09-30T17:26:29.000Z",
+          "objectId": 95001,
+          "title": "Inovasi Keuangan dan Pembayaran",
+          "type": "material"
+        },
+        {
+          "at": 1790686616000,
+          "courseName": "Economics and Innovation in Planning",
+          "key": "CONTENT:95001:2026-09-29T12:56:56.000Z",
+          "objectId": 95001,
+          "title": "Inovasi Kelembagaan Pasar",
+          "type": "material"
+        },
+        {
+          "at": 1790243676000,
+          "courseName": "Teknik Penyelesaian Masalah Terstruktur",
+          "key": "CONTENT:92948:2026-09-24T09:54:36.000Z",
+          "objectId": 92948,
+          "title": "Managing The problem Proccess",
+          "type": "material"
+        },
+        {
+          "at": 1790240591000,
+          "courseName": "Teknik Penyelesaian Masalah Terstruktur",
+          "key": "ASSIGNMENT:118842:2026-09-24T09:03:11.000Z",
+          "objectId": 118842,
+          "title": "Tugas Problem Soving",
+          "type": "task"
+        },
+        {
+          "at": 1789658071000,
+          "courseName": "Economics and Innovation in Planning",
+          "key": "ASSIGNMENT:117873:2026-09-17T15:14:31.000Z",
+          "objectId": 117873,
+          "title": "Tugas Mandiri Individu tentang Projek Penciptaan/Pengembangan Inovasi Kampus Ganesha",
+          "type": "task"
+        },
+        {
+          "at": 1789654500000,
+          "courseName": "Economics and Innovation in Planning",
+          "key": "CONTENT:95001:2026-09-17T14:15:00.000Z",
+          "objectId": 95001,
+          "title": "Tugas Mandiri Individu Projek Penciptaan/Pengembangan Inovasi",
+          "type": "material"
+        },
+        {
+          "at": 1789609535000,
+          "courseName": "Marketing Communication",
+          "key": "ASSIGNMENT:117764:2026-09-17T01:45:35.000Z",
+          "objectId": 117764,
+          "title": "UTS Markom",
+          "type": "task"
+        },
+        {
+          "at": 1789606557000,
+          "courseName": "Infrastructure and Transportation Economics",
+          "key": "CONTENT:95059:2026-09-17T00:55:57.000Z",
+          "objectId": 95059,
+          "title": "K4. Model & Aplikasi Keterkaitan antara Infr. & Eko. (Model Makro, Mikro..)",
+          "type": "material"
+        },
+        {
+          "at": 1789570133000,
+          "courseName": "Economics and Innovation in Planning",
+          "key": "CONTENT:95001:2026-09-16T14:48:53.000Z",
+          "objectId": 95001,
+          "title": "Production Process Innovation",
+          "type": "material"
+        },
+        {
+          "at": 1789444484000,
+          "courseName": "Economics and Innovation in Planning",
+          "key": "ASSIGNMENT:117432:2026-09-15T03:54:44.000Z",
+          "objectId": 117432,
+          "title": "Tugas tentang Imfact on Innovation The Economy",
+          "type": "task"
+        }
+      ]
+    },
+    "edunex.outline": {
+      "fetchedAt": 40000,
+      "hash": "485-1103nrqlm2d"
+    },
+    "edunex.presence": {
+      "fetchedAt": 40000,
+      "hash": "475-uz2cpee6w8"
+    },
+    "edunex.taskThreads": {
+      "fetchedAt": 40000,
+      "hash": "j2-1fc2cthiocd"
+    },
+    "edunex.tasks": {
+      "fetchedAt": 40000,
+      "hash": "842-2cde3jpahjo",
+      "value": [
+        {
+          "answer": {"createdAt":1789550105000,"files":[{"name":"Tugas Ringkasan_18223901_Dimas Pratama.pdf","url":"https://edunexfixture.blob.core.windows.net/edunex/fixture-6"}],"handedBack":null,"id":2690141,"note":null,"reviewedAt":null,"sent":true,"sentAt":1789550133000,"text":"<p>Jawaban.</p>","updatedAt":1789550133000},
+          "closed": true,
+          "courseCode": "KU5014",
+          "courseId": 92948,
+          "dueAt": 1789621200000,
+          "editedAt": null,
+          "fileRequired": true,
+          "files": [],
+          "group": false,
+          "id": 117044,
+          "instructions": "<p>Mahasiswa diminta untuk mencari buku: Critical Thinking Logic, Problem Solving. Oleh Neuronswaves Lab</p><p>Tugas membuat ringkasan dari:<br>1. Part 2 section 1: 5W2H (Analysis, The Art of&nbsp;Detailing a Problem).</p><p>2. Part 2 section 2: Leveraging The SCQH Framework for Problem Structuring.</p><p>dibuat dalam 4 halaman A4 degan Font 11</p><p>&nbsp;</p><p>Dikumpulkan pada:<br>17 September 2026</p><p>Sebelum Jam 12.00 WIB</p>",
+          "kind": "task",
+          "lateAllowed": false,
+          "module": {"index":3,"name":"Tugas"},
+          "moduleId": 470899,
+          "opensAt": 1789121520000,
+          "postedAt": 1789121699000,
+          "score": null,
+          "status": "submitted",
+          "title": "TUGAS 1"
+        },
+        {
+          "answer": {"createdAt":1790244551000,"files":[{"name":"Tugas 5W2H_18223901_18223902_18223903.pdf","url":"https://edunexfixture.blob.core.windows.net/edunex/fixture-7"}],"handedBack":null,"id":2723631,"note":null,"reviewedAt":null,"sent":true,"sentAt":1790244557000,"text":"<p>Jawaban.</p>","updatedAt":1790244557000},
+          "closed": true,
+          "courseCode": "KU5014",
+          "courseId": 92948,
+          "dueAt": 1790251260000,
+          "editedAt": null,
+          "fileRequired": true,
+          "files": [],
+          "group": false,
+          "id": 118842,
+          "instructions": "<p>Mahasiswa diminta untuk mengumpulkn Tugas kelompok:<br>Part Problem Solving: 5W2H (Analysis, The Art of&nbsp;Detailing a Problem).</p><p>Dikumpulkan pada:<br>24 September 2026</p><p>Sebelum Jam 19.00 WIB</p>",
+          "kind": "task",
+          "lateAllowed": false,
+          "module": {"index":4,"name":"Tugas Problem Solving 5w +2H"},
+          "moduleId": 475745,
+          "opensAt": 1790240460000,
+          "postedAt": 1790240591000,
+          "score": null,
+          "status": "submitted",
+          "title": "Tugas Problem Soving"
+        },
+        {
+          "answer": {"createdAt":1789726526000,"files":[{"name":"18223901 Dimas Pratama - Tugas 01.pdf","url":"https://edunexfixture.blob.core.windows.net/edunex/fixture-11"}],"handedBack":null,"id":2698258,"note":null,"reviewedAt":null,"sent":true,"sentAt":1789733542000,"text":"<p>Jawaban.</p>","updatedAt":1789733542000},
+          "closed": false,
+          "courseCode": "II4091",
+          "courseId": 95326,
+          "dueAt": 1790355540000,
+          "editedAt": 1790082511000,
+          "fileRequired": true,
+          "files": [],
+          "group": false,
+          "id": 117001,
+          "instructions": "<p>Kerjakan Bab I dari template proposal TA.</p><p>Ketentuan Pengumpulan:</p><ol><li>File diunggah dengan format .pdf dan sertakan juga link drive file.</li><li>Penamaan file ‘NIM Nama - Tugas 01.pdf’.</li></ol>",
+          "kind": "task",
+          "lateAllowed": true,
+          "module": {"index":5,"name":"Tugas"},
+          "moduleId": 450222,
+          "opensAt": 1789113600000,
+          "postedAt": 1789095599000,
+          "score": null,
+          "status": "submitted",
+          "title": "Tugas 01 Bab I"
+        },
+        {
+          "answer": {"createdAt":1788616847000,"files":[{"name":"18223901.jpg","url":"https://edunexfixture.blob.core.windows.net/edunex/fixture-10"}],"handedBack":null,"id":2644208,"note":null,"reviewedAt":null,"sent":true,"sentAt":1789297198000,"text":"<p>Jawaban.</p>","updatedAt":1789297198000},
+          "closed": false,
+          "courseCode": "II4091",
+          "courseId": 95326,
+          "dueAt": 1790960340000,
+          "editedAt": 1789900988000,
+          "fileRequired": true,
+          "files": [],
+          "group": false,
+          "id": 113986,
+          "instructions": "<ol><li>Lakukan eksplorasi topik TA yang Anda minati, kemudian carilah dosen pembimbing. Kemudian, diskusikan topik dengan calon dosen pembimbing.</li><li><span style=\"background-color:transparent;color:#000000;\">Terkait usulan topik &amp; dosen pembimbing TA langkah selanjutnya bagi mahasiswa yang telah mendapatkan topik &amp; persetujuan dari calon dosen pembimbing secara lisan/tertulis, sbb:</span><ol><li><span style=\"background-color:transparent;color:#000000;\">Melengkapi form usulan TA (untuk TA Berkelompok, form usulan TA tetap dikirimkan oleh setiap anggota) pada link berikut: </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://forms.gle/voVWYwE9Npoz1LJ16\"><span style=\"background-color:transparent;color:#000000;\">https://forms.gle/voVWYwE9Npoz1LJ16</span></a><span style=\"background-color:transparent;color:#000000;\">, paling lambat </span><span style=\"background-color:hsl(0, 75%, 60%);color:#000000;\"><strong>batch 1: Rabu, 14 September 2026 Pkl 23:59 WIB (closed)</strong></span><span style=\"background-color:transparent;color:#000000;\"><strong>. Batch 2: Jumat, 2 Oktober 2026 Pkl. 23:59 WIB.</strong></span></li><li><span style=\"background-color:transparent;color:#000000;\">Melampirkan form dokumen usulan TA yang telah disetujui oleh kandidat dosen pembimbing: </span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://bit.ly/FormUsulanTA-STI.\"><span style=\"background-color:transparent;color:#000000;\">https://bit.ly/FormUsulanTA-STI.</span></a></li><li><span style=\"background-color:transparent;color:#000000;\">Penamaan file: \"NIM.pdf\". Adapun, bagian <strong>\"Tanda tangan koordinator TA I\" dikosongkan saja.</strong></span></li></ol></li><li><span style=\"background-color:transparent;color:#000000;\"><strong>Lampirkan bukti screenshot submit poin 2.2 pada tugas ini (NIM.jpeg/jpg)</strong></span></li></ol><p>&nbsp;</p>",
+          "kind": "task",
+          "lateAllowed": true,
+          "module": {"index":3,"name":"01 Pengantar Proposal TA"},
+          "moduleId": 450219,
+          "opensAt": 1787755800000,
+          "postedAt": 1787756098000,
+          "score": null,
+          "status": "submitted",
+          "title": "Tugas 01 Submit Usulan Dosen Pembimbing dan Topik"
+        },
+        {
+          "answer": {"createdAt":1789547322000,"files":[{"name":"TUGAS IMPACT ON INNOVATION THE ECONOMY - 18223901.pdf","url":"https://edunexfixture.blob.core.windows.net/edunex/fixture-9"}],"handedBack":null,"id":2689938,"note":null,"reviewedAt":null,"sent":true,"sentAt":1789547346000,"text":"<p>Jawaban.</p>","updatedAt":1789547346000},
+          "closed": false,
+          "courseCode": "PL3002",
+          "courseId": 95001,
+          "dueAt": 1791478740000,
+          "editedAt": 1791427897000,
+          "fileRequired": true,
+          "files": [],
+          "group": false,
+          "id": 117432,
+          "instructions": "<p>Mohon upload ulang tugas tentang Imfact on Innovation The Economy melalui Edunex paling lambat tgl 23 September 2026, pukul 23.59 WIB</p>",
+          "kind": "task",
+          "lateAllowed": false,
+          "module": {"index":2,"name":"Impact of Innovation on the Economy"},
+          "moduleId": 470022,
+          "opensAt": 1789444020000,
+          "postedAt": 1789444484000,
+          "score": null,
+          "status": "submitted",
+          "title": "Tugas tentang Imfact on Innovation The Economy  Kampus Ganesha"
+        },
+        {
+          "answer": null,
+          "closed": false,
+          "courseCode": "DK4073",
+          "courseId": 93409,
+          "dueAt": 1792026760000,
+          "editedAt": null,
+          "fileRequired": true,
+          "files": [],
+          "group": false,
+          "id": 9000000,
+          "instructions": "<p>Soal lihat .pdf</p>",
+          "kind": "uts",
+          "lateAllowed": false,
+          "module": {"index":1,"name":"UTS Markom"},
+          "moduleId": 473251,
+          "opensAt": 1791421960000,
+          "postedAt": 1791421960000,
+          "score": null,
+          "status": "not_started",
+          "title": "Tugas 9000000"
+        },
+        {
+          "answer": null,
+          "closed": false,
+          "courseCode": "II4091",
+          "courseId": 95326,
+          "dueAt": 1792169940000,
+          "editedAt": 1789720899000,
+          "fileRequired": true,
+          "files": [],
+          "group": false,
+          "id": 117003,
+          "instructions": "<p>Kerjakan Bab II dari template proposal TA.</p><p>Ketentuan Pengumpulan:</p><ol><li>File diunggah dengan format .pdf dan sertakan juga link drive file.</li><li>Penamaan file ‘NIM Nama - Tugas 02.pdf’.</li></ol>",
+          "kind": "task",
+          "lateAllowed": true,
+          "module": {"index":5,"name":"Tugas"},
+          "moduleId": 450222,
+          "opensAt": 1789718400000,
+          "postedAt": 1789095653000,
+          "score": null,
+          "status": "not_started",
+          "title": "Tugas 02 Bab II"
+        },
+        {
+          "answer": null,
+          "closed": false,
+          "courseCode": "DK4073",
+          "courseId": 93409,
+          "dueAt": 1792687800000,
+          "editedAt": 1790223119000,
+          "fileRequired": true,
+          "files": [{"name":"UTS MARKOM SEM 1 2026 2027.pdf","url":"https://edunexfixture.blob.core.windows.net/edunex/fixture-8"}],
+          "group": false,
+          "id": 117764,
+          "instructions": "<p>Soal lihat .pdf</p>",
+          "kind": "uts",
+          "lateAllowed": false,
+          "module": {"index":1,"name":"UTS Markom"},
+          "moduleId": 473251,
+          "opensAt": 1789609380000,
+          "postedAt": 1789609535000,
+          "score": null,
+          "status": "not_started",
+          "title": "UTS Markom"
+        },
+        {
+          "answer": null,
+          "closed": false,
+          "courseCode": "II4091",
+          "courseId": 95326,
+          "dueAt": 1793379540000,
+          "editedAt": 1789720899000,
+          "fileRequired": true,
+          "files": [],
+          "group": false,
+          "id": 117010,
+          "instructions": "<p>Kerjakan Bab III dari template proposal TA.</p><p>Ketentuan Pengumpulan:</p><ol><li>File diunggah dengan format .pdf dan sertakan juga link drive file.</li><li>Penamaan file ‘NIM Nama - Tugas 03.pdf’.</li></ol>",
+          "kind": "task",
+          "lateAllowed": true,
+          "module": {"index":5,"name":"Tugas"},
+          "moduleId": 450222,
+          "opensAt": 1790323200000,
+          "postedAt": 1789098648000,
+          "score": null,
+          "status": "not_started",
+          "title": "Tugas 03 Bab III"
+        },
+        {
+          "answer": null,
+          "closed": false,
+          "courseCode": "II4091",
+          "courseId": 95326,
+          "dueAt": 1794589140000,
+          "editedAt": 1789720899000,
+          "fileRequired": true,
+          "files": [],
+          "group": false,
+          "id": 117023,
+          "instructions": "<p>Kerjakan Bab IV &amp; V dari template proposal TA.</p><p>Ketentuan Pengumpulan:</p><ol><li>File diunggah dengan format .pdf dan sertakan juga link drive file.</li><li>Penamaan file ‘NIM Nama - Tugas 04-05.pdf’.</li></ol>",
+          "kind": "task",
+          "lateAllowed": true,
+          "module": {"index":5,"name":"Tugas"},
+          "moduleId": 450222,
+          "opensAt": 1790928000000,
+          "postedAt": 1789105659000,
+          "score": null,
+          "status": "not_started",
+          "title": "Tugas 04 Bab IV & V"
+        },
+        {
+          "answer": null,
+          "closed": false,
+          "courseCode": "PL3002",
+          "courseId": 95001,
+          "dueAt": 1795712340000,
+          "editedAt": null,
+          "fileRequired": true,
+          "files": [],
+          "group": false,
+          "id": 117873,
+          "instructions": "<p><strong>Tugas Mandiri Individu</strong></p><p><strong>Projek Peciptaan/Pengembangan Inovasi</strong></p><ul><li>Tentukan Ide, Gagasan, Pemikiran dalam bentuk Inovasi sesuai dengan Keilmuan yang diampu dan yang paling dikuasai</li><li>Inovasi bisa berupa Pengembangan, Modifikasi, atau penciptaan sesuatu yang baru</li><li>Inovasi bisa dalam bentuk Inovasi Produk, Proses Produksi, Kelembagaan, Pelayanan Publik dll</li><li>Tugas ini merupakan tugas mandiri Individu (Unsur penilaian Aktivitas Individu)</li><li>Tugas dikumpulkan Maksimal pada Perkuliahan Minggu ke-14 Via Edunex</li><li>Format Penulisan Tugas harus sesuai format yang telah di tentukan, namun Jika dianggap perlu ditambahkan atau diperbolehkan&nbsp;</li><li>Tugas dikumpulkan melalui Edunex paling lambat tgl 26 Nopember 2026 Pukul 23.59 WIB</li></ul>",
+          "kind": "task",
+          "lateAllowed": false,
+          "module": {"index":4,"name":"Production Process Innovation"},
+          "moduleId": 473117,
+          "opensAt": 1789615800000,
+          "postedAt": 1789658071000,
+          "score": null,
+          "status": "not_started",
+          "title": "Tugas Mandiri Individu tentang Projek Penciptaan/Pengembangan Inovasi Kampus Ganesha"
+        }
+      ]
+    },
+    "itb.calendar": {
+      "fetchedAt": 0,
+      "hash": "lw2-hhsbzacw1a"
+    },
+    "itb.catalog": {
+      "fetchedAt": 38000,
+      "hash": "1uzh-12zl9zs4y87"
+    },
+    "local.owner": {
+      "fetchedAt": 0,
+      "hash": "i-7jnl7xdwfk"
+    },
+    "six.bills": {
+      "fetchedAt": 21500,
+      "hash": "1e9-1ntzuwoo317"
+    },
+    "six.checkIn": {
+      "fetchedAt": 10000,
+      "hash": "1h-22giuw1tqao"
+    },
+    "six.classResults": {
+      "fetchedAt": 4000,
+      "hash": "2-24xpth6jso7"
+    },
+    "six.countLog": {
+      "fetchedAt": 4000,
+      "hash": "7j-1a831vrcpx2"
+    },
+    "six.courses": {
+      "fetchedAt": 4000,
+      "hash": "gj-l78v9gfhew"
+    },
+    "six.curriculum": {
+      "fetchedAt": 34500,
+      "hash": "1rk4-1j924qrmfja"
+    },
+    "six.krs": {
+      "fetchedAt": 19500,
+      "hash": "mo-114sca90ohe"
+    },
+    "six.progress": {
+      "fetchedAt": 27000,
+      "hash": "7s0-nqr13xqg58"
+    },
+    "six.schedule": {
+      "fetchedAt": 8000,
+      "hash": "2ue-1m17hsh0pu3"
+    },
+    "six.scheduleMonths": {
+      "fetchedAt": 8000,
+      "hash": "l-24kxxbrxcay"
+    },
+    "six.scheduleUnread": {
+      "fetchedAt": 8000,
+      "hash": "2-1mjsfpb3rfi"
+    },
+    "six.student": {
+      "fetchedAt": 4000,
+      "hash": "41-1z7b5nd7fr3"
+    },
+    "six.transcript": {
+      "fetchedAt": 27000,
+      "hash": "76u-24awk3sb20r"
+    }
+  },
+  "endsAt": 46000,
+  "scenario": "task-posted",
+  "settings": {
+    "attendanceTarget": 80,
+    "attendanceTargets": {},
+    "autoUpdate": true,
+    "budgetExplained": false,
+    "classSoonAlerts": false,
+    "closeToTray": true,
+    "deadlineReminders": [
+      48,
+      24,
+      3
+    ],
+    "firstScanDone": false,
+    "guideDone": false,
+    "hideGrades": false,
+    "lang": "id",
+    "mutedAlerts": [],
+    "needsAhead": 7,
+    "openWith": {},
+    "phoneQuietHours": {
+      "end": 6,
+      "start": 22
+    },
+    "reportAsked": false,
+    "reportSending": "ask",
+    "theme": "system",
+    "trayExplained": false,
+    "usageData": true
+  },
+  "statuses": [
+    {
+      "detail": null,
+      "source": "edunex",
+      "state": "live",
+      "updatedAt": 40000
+    },
+    {
+      "detail": null,
+      "source": "itb",
+      "state": "live",
+      "updatedAt": 0
+    },
+    {
+      "detail": null,
+      "source": "six",
+      "state": "live",
+      "updatedAt": 34500
+    }
+  ],
+  "t0": "2026-10-08T08:12:00+07:00"
+}
