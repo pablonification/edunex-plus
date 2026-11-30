@@ -67,7 +67,8 @@ target was met without them), and every unmerged or dirty one.
 | RAM after opening and closing a PDF in the app's viewer | **437.5 MiB** | same (`brief-v2.pdf` on Tugas 01 Bab I, `EDUNEX_DEMO_EDIT=1`). The demo has no `.docx`; a `.docx` added through the pretend world didn't show on the Task page, so the baseline is PDF only and the Rust side is measured the same way |
 | RAM after 10 minutes idle | **264.2 MiB** (first run 343.4; Chromium trims after idle) | same |
 | Cold start, saved data → window drawn with data | median **5,732 ms** of 7 (28,467 17,308 9,867 4,640 3,749 3,628 5,732; first ones disk-cold, the box loaded by builds); best 3,628 ms | same script, fresh launch each |
-| Frame times | measuring | `bench/frames/electron.mjs`: rAF intervals per motion, p95 and frames > 50 ms, median of 3 |
+| Frame times, p95 (frames > 50 ms) | sidebar switch **16.8** (0) · Tugas scroll **18.1** (0) · Jadwal scroll **18.9** (0) · search dialog open/close **18.2** (0) · theme switch **19.2** (0) · idle with countdowns **18.9** (0) ms | `bench/frames/electron.mjs`: the renderer's rAF intervals per motion, median of 3 runs, same compositor and priority. Sign-in → finishing isn't reachable in the signed-in demo: measured on the Rust side only, judged by eye against the `first-run` demo |
+| Phone: Hermes sync cost, Redroid RAM | before the phone work starts (the desktop work doesn't change the phone) | demo release APK from CI run 46331848593, downloaded |
 | App-side sync cost, Node / Hermes | pending: `bench/sync` (harness child), Redroid + demo release APK (downloaded) | |
 
 ## Rounds
