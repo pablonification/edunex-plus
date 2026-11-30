@@ -34,4 +34,4 @@ export function treeMemory(root) {
   return { mib: Math.round(processes.reduce((s, p) => s + p.mib, 0) * 10) / 10, processes };
 }
 
-if (process.argv[2]) console.log(JSON.stringify(treeMemory(process.argv[2])));
+if (import.meta.main && process.argv[2]) console.log(JSON.stringify(treeMemory(process.argv[2])));
