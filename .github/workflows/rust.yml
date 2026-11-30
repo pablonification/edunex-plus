@@ -22,7 +22,6 @@ env:
 
 jobs:
   check:
-    if: hashFiles('Cargo.toml') != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +38,6 @@ jobs:
       - run: cargo test --workspace
 
   build:
-    if: hashFiles('Cargo.toml') != ''
     strategy:
       fail-fast: false
       matrix:
