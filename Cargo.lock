@@ -750,9 +750,11 @@ version = "0.0.0"
 dependencies = [
  "edunex-core",
  "proptest",
+ "regex",
  "serde",
  "serde_json",
  "ureq",
+ "url",
 ]
 
 [[package]]

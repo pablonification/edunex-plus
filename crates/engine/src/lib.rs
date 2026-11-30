@@ -4,7 +4,9 @@
 
 pub mod clock;
 pub mod errors;
+pub mod html;
 pub mod http;
+pub mod sources;
 pub mod store;
 pub mod sync;
 
