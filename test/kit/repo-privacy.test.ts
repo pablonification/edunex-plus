@@ -29,7 +29,7 @@ function trackedTexts(): { file: string; text: string }[] | null {
   }
   const out: { file: string; text: string }[] = [];
   for (const file of listed.split("\0")) {
-    if (!file || file.startsWith("test/fixtures/") || file === "package-lock.json") continue;
+    if (!file || file.startsWith("test/fixtures/") || file === "package-lock.json" || file === "Cargo.lock") continue;
     const stat = fs.lstatSync(path.join(ROOT, file), { throwIfNoEntry: false });
     if (!stat?.isFile()) continue;
     const bytes = fs.readFileSync(path.join(ROOT, file));

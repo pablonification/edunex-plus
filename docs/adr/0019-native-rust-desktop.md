@@ -27,10 +27,13 @@ independent feeds, per-source status, explicit-only writes, the security baselin
   - `crates/desktop`: the app (windows, tray, menus, notifications, single instance, update).
   - `crates/mobile-ffi`: the UniFFI layer the Expo app's native module loads (Android `.so`, iOS static lib).
   - `crates/pretend` (dev only): what tests need from `test/pretend` on the Rust side.
-- **Async model: threads and blocking I/O, no tokio.** Each host gets one worker thread that takes one request
-  at a time (the pace already allows nothing more); feeds are timers on one scheduler thread; HTTP is `ureq`
-  over rustls. This keeps the binary small and the pace easy to prove. Recorded size check: see the bake-off
-  table in `docs/rust/board.md` (hello-ureq vs hello-reqwest+tokio); revisited only if it's wrong by > 1 MB.
+- **Async model: threads and blocking I/O, no tokio.** Each host's pace line (`Line`) admits requests the way
+  `src/engine/http/pace.ts` does (SIX and the catalog one at a time with their gaps; Edunex's API two at once);
+  feeds are timers on one scheduler thread; HTTP is `ureq` over rustls. Measured 2026-12-01: a stripped hello
+  doing one HTTPS GET is 1.61 MB with `ureq` 3 + rustls and 2.08 MB with `reqwest` 0.12 + `tokio`, so threads +
+  `ureq` save 0.47 MB and keep the pace easy to prove.
+- **JSON is written with `edunex_core::json::to_string`**, never `serde_json::to_string`: JS writes a whole
+  number as `1`, not `1.0`, and saved hashes depend on it (serde_json's `float_roundtrip` is on).
 - **Error kinds** are the bridge's, by the same names: `Offline`, `Unauthorized`, `VendorChanged`, `Rejected`,
   `Failed`, `ActionNeeded`, `ReadOnly` (`src/core/contract.ts`).
 - **Saved data is unchanged.** Datasets keep their JSON shape and `{ name, value, fetchedAt, hash }` file
@@ -38,7 +41,8 @@ independent feeds, per-source status, explicit-only writes, the security baselin
   in the Rust app as is, and the differential harness can compare the two byte for byte after normalising.
 - **The write wall.** `crates/engine`'s transport has a cargo feature `real-writes`, off in every build but a
   CI packaging job. Without it, any request to a real host that isn't a `GET` or one of the read-only `POST`s
-  listed in `crates/engine/src/http/reads.rs` is refused before it leaves. `tests/write_wall.rs` proves it.
+  listed in `crates/engine/src/http/reads.rs` (none today: the TS engine reads with GET only) is refused before
+  it leaves; in practice every non-loopback write is refused. `tests/write_wall.rs` proves it.
 - **Strings stay single-sourced in `src/core/strings`** (the `copywriting` skill works there). A build step,
   `scripts/rust/strings.mjs`, writes them as `crates/core/strings.json` (generated, checked in, and a test
   fails when it's stale); Rust embeds that file. Placeholders and plural forms keep their meaning.
