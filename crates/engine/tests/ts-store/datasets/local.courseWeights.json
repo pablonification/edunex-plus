@@ -1,0 +1,1 @@
+{"format":1,"name":"local.courseWeights","value":{"DK4073":{"parts":[{"id":"uts","name":"UTS","weight":30,"score":81.5},{"id":"uas","name":"UAS","weight":40,"score":null},{"id":"hadir","name":"Kehadiran","weight":30,"score":null,"attendance":true}],"cutoffs":{"A":80,"AB":73,"B":65,"BC":57,"C":50,"D":40}}},"fetchedAt":1791450322000,"hash":"75-22eit3ziy2x"}
