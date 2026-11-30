@@ -62,8 +62,12 @@ target was met without them), and every unmerged or dirty one.
 | Product code (tokei "code") | **104,809** (src/core 12,581; src/engine 9,655; src/desktop 4,704; src/app 30,732; mobile/src 45,330; mobile/app 1,163; mobile/modules 267; mobile/plugins 266; native 111) | `tokei 13` per dir, tests excluded (`-e '*.test.*'`; tests live in `test/`) |
 | `npm run check` wall | 1,914 s under heavy load (3 builds + installs); 5 fails, all environmental: the distro Node 22.22.1 is built without TypeScript stripping (`drift-fix-guard` ×4) and a 60 s timeout under load (`pdf-fill`); both files pass with the official Node 22.23.5 (`~/tools/node22`) | `npm run check` in the worktree |
 | Reference screenshots | 44 light, 41 dark, from CI at 670fccaf (`mobile.yml` run 46331848593, artifacts `desktop-shots-*`) | kept in the scratchpad, demo data only |
-| Idle RAM, tour RAM, PDF/docx RAM, 10-min RAM | pending: needs a quiet machine (3 children building) | `bench/ram/` (PSS + SwapPss over the tree), headless sway on the Intel GPU |
-| Cold start, frame times | pending: same | |
+| RAM, 60 s idle on Beranda | **394.8 MiB** (first run 381.0) | `bench/ram/electron.mjs`: PSS + SwapPss over the whole Electron tree, demo data, headless sway (wlroots, GLES2 on the Intel HD 610), 1280×800, `--ozone-platform=wayland`, run at `nice -15`/`ionice -c2 -n0` (same for the Rust app) |
+| RAM after visiting the 6 sidebar screens | **419.1 MiB** (first run 404.6) | same |
+| RAM after opening and closing a PDF in the app's viewer | **437.5 MiB** | same (`brief-v2.pdf` on Tugas 01 Bab I, `EDUNEX_DEMO_EDIT=1`). The demo has no `.docx`; a `.docx` added through the pretend world didn't show on the Task page, so the baseline is PDF only and the Rust side is measured the same way |
+| RAM after 10 minutes idle | **264.2 MiB** (first run 343.4; Chromium trims after idle) | same |
+| Cold start, saved data → window drawn with data | median **5,732 ms** of 7 (28,467 17,308 9,867 4,640 3,749 3,628 5,732; first ones disk-cold, the box loaded by builds); best 3,628 ms | same script, fresh launch each |
+| Frame times | measuring | `bench/frames/electron.mjs`: rAF intervals per motion, p95 and frames > 50 ms, median of 3 |
 | App-side sync cost, Node / Hermes | pending: `bench/sync` (harness child), Redroid + demo release APK (downloaded) | |
 
 ## Rounds

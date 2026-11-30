@@ -68,11 +68,14 @@ const { app, page, pid } = await launch({ EDUNEX_DEMO_EDIT: "1" });
 await wait(60_000);
 out.idle60 = treeMemory(pid).mib;
 
+const labels = (await page.locator("aside nav button").allInnerTexts()).map((t) => t.split("\n")[0]);
+/** By position, after Escape, so a popup the demo opens by itself can't stop the tour. */
 const nav = async (label) => {
-  await page.locator("aside nav button").filter({ hasText: label }).first().click();
+  await page.keyboard.press("Escape");
+  const index = labels.findIndex((l) => l.startsWith(label));
+  await page.locator("aside nav button").nth(Math.max(0, index)).click({ timeout: 20_000 });
   await wait(2500);
 };
-const labels = (await page.locator("aside nav button").allInnerTexts()).map((t) => t.split("\n")[0]);
 for (const label of labels) await nav(label);
 await nav(labels[0]);
 out.tour = { screens: labels, mib: treeMemory(pid).mib };
