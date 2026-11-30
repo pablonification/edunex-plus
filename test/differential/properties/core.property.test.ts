@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest";
 import { unreadDaysAhead } from "../../../src/core/attendance";
 import { COURSE_PALETTE, isCourseColorId, type PaletteId, resolveCourseColors, withRemembered } from "../../../src/core/course-colors";
 import { materialKind, uploadExtension } from "../../../src/core/course-materials";
+import { firstScan } from "../../../src/core/first-scan";
 import * as desktop from "../../../src/core/intl";
 import * as phone from "../../../src/core/intl.native";
-import type { CourseColors } from "../../../src/core/models";
+import type { CourseColors, SourceState } from "../../../src/core/models";
+import type { Saved } from "../../../src/core/saved";
 import { gen, holds } from "./check";
 
 const IDS = COURSE_PALETTE.map((c) => c.id) as PaletteId[];
@@ -102,6 +104,30 @@ describe("unread SIX days (bugs.toml 11e0ed6c)", () => {
       for (const day of ahead) expect(day >= today && unread.some((u) => u.day === day)).toBe(true);
       // Every unread day after today is said: the app never calls it free.
       for (const u of unread) if (u.day > today) expect(ahead).toContain(u.day);
+    });
+  });
+});
+
+describe("the first scan's unread line (bugs.toml 57d4183452)", () => {
+  it("a changed page of SIX's public catalog is named as the catalog in the first scan, never ITB's calendar", () => {
+    const states: SourceState[] = ["live", "offline", "changed", "expired"];
+    const run = gen.tuple(gen.constantFrom(...states), gen.boolean(), gen.array(gen.constantFrom("ok", "changed", "missing"), { maxLength: 4 }));
+    holds("unread catalog", run, ([state, calendar, programs]) => {
+      const saved = {
+        ...(calendar ? { "itb.calendar": { events: [] } } : {}),
+        "itb.catalog": { programs: programs.map((p, at) => ({ code: String(at), state: p })) },
+      } as unknown as Saved;
+      const statuses = [{ source: "itb" as const, state, updatedAt: 0, detail: null }];
+      const unread = firstScan({ saved, statuses, targets: { attendanceTarget: 80, attendanceTargets: {} }, now: 0 }).find((f) => f.kind === "unread");
+      const itb = unread?.kind === "unread" ? unread.parts.find((p) => p.source === "itb") : undefined;
+      const catalogChanged = programs.includes("changed");
+      // With the calendar read, a changed catalog page is what the line names: the catalog, never the calendar.
+      if (calendar && itb) expect(itb.missing).toEqual([]);
+      if (calendar && itb && catalogChanged) expect(itb).toMatchObject({ catalog: true });
+      // Without the calendar, the calendar is what's missing, and the catalog isn't blamed for it.
+      if (!calendar && itb) expect([itb.missing, "catalog" in itb]).toEqual([["itb.calendar"], false]);
+      // A source that reads fine says nothing.
+      if (state === "live" && calendar) expect(itb).toBeUndefined();
     });
   });
 });

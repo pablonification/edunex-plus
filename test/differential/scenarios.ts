@@ -246,8 +246,8 @@ export const SCENARIOS: Scenario[] = [
     id: "note-pictures",
     rows: ["A picture in a note: shown, its storage link expired, not a picture"],
     before: (w) => {
-      const shown = "https://pretendstorage.blob.core.windows.net/edunex/notes/papan.png";
-      const expired = "https://pretendstorage.blob.core.windows.net/edunex/notes/lama.png";
+      const shown = "https://pretendstorage.blob.core.windows.net/edunex/fixture-papan.png";
+      const expired = "https://pretendstorage.blob.core.windows.net/edunex/fixture-lama.png";
       w.putFile(shown, "\x89PNG pretend");
       w.blobStatus.set(new URL(expired).pathname, 403);
       w.edunex.postMaterial(95001, {

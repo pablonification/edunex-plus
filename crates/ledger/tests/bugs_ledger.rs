@@ -27,8 +27,8 @@ fn git(args: &[&str]) -> Option<String> {
         .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
-/// Fix subjects in the history, each once.
-fn fix_subjects() -> BTreeSet<String> {
+/// Fix commits in the history: (full sha, subject).
+fn fix_commits() -> Vec<(String, String)> {
     let wanted =
         std::env::var("LEDGER_REFS").unwrap_or_else(|_| "origin/main origin/mobile".into());
     let mut refs: Vec<&str> = wanted
@@ -39,13 +39,14 @@ fn fix_subjects() -> BTreeSet<String> {
         eprintln!("ledger: none of {wanted} here; reading HEAD's history");
         refs.push("HEAD");
     }
-    let mut args = vec!["log", "--format=%s"];
+    let mut args = vec!["log", "--format=%H%x09%s"];
     args.extend(refs);
     git(&args)
         .expect("git log")
         .lines()
-        .filter(|s| s.starts_with("fix"))
-        .map(str::to_string)
+        .filter_map(|line| line.split_once('\t'))
+        .filter(|(_, s)| s.starts_with("fix"))
+        .map(|(h, s)| (h.to_string(), s.to_string()))
         .collect()
 }
 
@@ -94,9 +95,24 @@ fn every_fix_has_a_row_and_every_named_test_exists() {
         .filter(|r| !r.get("sha").is_empty())
         .map(|r| r.get("subject"))
         .collect();
-    for fix in fix_subjects() {
+    let commits = fix_commits();
+    for fix in commits.iter().map(|(_, s)| s).collect::<BTreeSet<_>>() {
         if !subjects.contains(fix.as_str()) {
             problems.push(format!("no row for `{fix}`"));
+        }
+    }
+    // A row's sha (its first characters) is a commit with that subject, when this clone has the history.
+    if !commits.is_empty() {
+        for row in rows.iter().filter(|r| !r.get("sha").is_empty()) {
+            let found = commits
+                .iter()
+                .any(|(h, s)| h.starts_with(row.get("sha")) && s == row.get("subject"));
+            if row.get("sha").len() < 7 || !found {
+                problems.push(format!(
+                    "{}: no fix commit with this sha and subject",
+                    row.label()
+                ));
+            }
         }
     }
     let mut seen = BTreeSet::new();

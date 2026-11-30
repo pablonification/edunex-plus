@@ -34,7 +34,7 @@
     },
     "edunex.materials": {
       "fetchedAt": 0,
-      "hash": "46s-1hk1nwlquyx",
+      "hash": "46w-2aqcm6ykk1b",
       "value": {
         "DK4073": [],
         "II4091": [
@@ -53,7 +53,7 @@
         ],
         "KU5014": [],
         "PL3002": [
-          {"content":"<p>Papan:</p><img src=\"https://pretendstorage.blob.core.windows.net/edunex/notes/papan.png\"><img src=\"https://pretendstorage.blob.core.windows.net/edunex/notes/lama.png\"><img src=\"https://example.org/bukan-gambar.txt\">","courseId":95001,"createdBy":"Dr. Hadi Halim, S.T., M.T.","id":9000000,"moduleId":null,"postedAt":1791421920000,"sizeBytes":null,"title":"Catatan papan","type":"text","updatedAt":1791421920000,"updatedBy":"Dr. Hadi Halim, S.T., M.T."}
+          {"content":"<p>Papan:</p><img src=\"https://pretendstorage.blob.core.windows.net/edunex/fixture-papan.png\"><img src=\"https://pretendstorage.blob.core.windows.net/edunex/fixture-lama.png\"><img src=\"https://example.org/bukan-gambar.txt\">","courseId":95001,"createdBy":"Dr. Hadi Halim, S.T., M.T.","id":9000000,"moduleId":null,"postedAt":1791421920000,"sizeBytes":null,"title":"Catatan papan","type":"text","updatedAt":1791421920000,"updatedBy":"Dr. Hadi Halim, S.T., M.T."}
         ],
         "PL3032": [
           {"content":"https://edunexfixture.blob.core.windows.net/edunex/fixture-1","courseId":95059,"createdBy":"Dr. Utami Siregar, S.E, MM, M.Si.","id":864414,"moduleId":null,"postedAt":1788237600000,"sizeBytes":1947726,"title":"K1. SAP Ekonomi Infrastruktur dan Transportasi","type":"pdf","updatedAt":1788237600000,"updatedBy":"Dr. Utami Siregar, S.E, MM, M.Si."}

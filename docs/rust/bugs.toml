@@ -1,5 +1,5 @@
 # The bug ledger (ADR 0019, Hill 8): every bug ever fixed, and the property test that holds its rule in the port.
-# One row per `fix…` subject on main and mobile (newest first), then the closed GitHub issues labelled bug.
+# One row per `fix…` subject (sha: its first 10 characters) on main and mobile (newest first), then the closed GitHub issues labelled bug.
 # kind: proptest (a Rust property, the behaviour moves to Rust), fast-check (a TS property, it stays in TS),
 # not-behavior (no behaviour changed, `reason` says why). `test` names the test once written; crates/ledger checks
 # that every fix has a row and every named test exists: `cargo test -p ledger`.
@@ -7,7 +7,7 @@
 # Rows were classified from each commit's diff and test (2026-12-01); a wrong call is fixed here, by hand.
 
 [[bug]]
-sha = "e62211b34320ae3649eb1c5bd7132fcddf11d711"
+sha = "e62211b343"
 subject = "fix(files): write down in the phone's log why a file didn't open, so a student's report says what went wrong (#409)"
 area = "phone-host"
 broke = "a file that fails to download, open or share logs its step and cause, never its link or name"
@@ -16,7 +16,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "80234f81c4853be73c69dffa594470552e3930df"
+sha = "80234f81c4"
 subject = "fix(six): stop calling a SIX page that arrived empty or cut short on a shaky signal a change in SIX, so students get no false alarm (#407)"
 area = "engine"
 broke = "a SIX page that arrived empty or cut short before </html> is offline, never 'SIX changed'"
@@ -25,7 +25,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "fe5a4a599fa95e9fb601f3d29e8055950c442ac8"
+sha = "fe5a4a599f"
 subject = "fix(network): say 'No connection' when campus Wi-Fi's sign-in answers for SIX, Edunex or ITB's calendar, instead of signing you out of SIX or reporting a change (#389)"
 area = "engine"
 broke = "a page that sends the browser to the network's own sign-in is offline, never 'changed' or a sign-out"
@@ -34,7 +34,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "0fd904be585d1bc143cdc34c9062099d5d7b6aeb"
+sha = "0fd904be58"
 subject = "fix(edunex): take an answer cut short by a shaky connection as a dropped connection, so it isn't reported as Edunex changing (#386)"
 area = "engine"
 broke = "an Edunex answer that came empty or stops partway is offline, never 'Edunex changed'"
@@ -43,7 +43,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "59a847a9963cce492e6a5d9778e642978e696b74"
+sha = "59a847a996"
 subject = "fix(six): say 'No connection' when campus Wi-Fi's sign-in answers for SIX, instead of reporting that SIX changed (#385)"
 area = "engine"
 broke = "a SIX page that only redirects to a network's own sign-in is offline, never 'SIX changed'"
@@ -52,7 +52,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "b2c8d231ccc55d2dd017d187e3ced5c2e11224e4"
+sha = "b2c8d231cc"
 subject = "fix(six): show a study plan with no course picked yet, and read course codes like MB210Y (#378)"
 area = "engine"
 broke = "a KRS with no course picked yet is an empty plan, and codes like MB210Y read, never 'SIX changed'"
@@ -61,7 +61,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "c780e77492f2448a26d1e3677af31d9d2e727d78"
+sha = "c780e77492"
 subject = "fix(sign-in): skip Microsoft's passkey page, which waited forever in the app's window (#377)"
 area = "desktop"
 broke = "on macOS and Linux the sign-in window never offers passkeys, so Microsoft's sign-in can't hang"
@@ -70,7 +70,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "e2bb3021aa1c16058426de041b0dd66aa7f6efde"
+sha = "e2bb3021aa"
 subject = "fix(six): read courses whose code has an X within, like AE40X0, and keep their grades out of reports (#370)"
 area = "engine"
 broke = "a course code with X for any of its last three digits, like AE40X0, reads as a course and its grades are scrubbed"
@@ -79,7 +79,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "6f1a7e426a57c41ab40197b9bcf04aecd6b004ce"
+sha = "6f1a7e426a"
 subject = "fix(mobile): tell a student SIX wants their details updated first, with a button to open it, instead of only 'Waiting for you' (#364)"
 area = "phone-ui"
 broke = "a source waiting on SIX's data update says so and offers to open it, not only 'Waiting for you'"
@@ -88,7 +88,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "ad5c8534772986eda3b8f93a290f0550b4251a0f"
+sha = "ad5c853477"
 subject = "fix(six): show classes SIX lists without a link, and read curricula with placeholder codes like KL4XYZ (#363)"
 area = "engine"
 broke = "a class SIX lists without a meeting link still shows on the timetable, with no check-in asked"
@@ -97,7 +97,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "a25d9e2889ce1cfd393e1194150915aafcac0af7"
+sha = "a25d9e2889"
 subject = "fix(accounts): tell someone signed in with a lecturer account to use their student one, instead of saying Edunex and SIX changed (#355)"
 area = "engine"
 broke = "a lecturer's account is asked to sign in as a student, never reported as Edunex or SIX changing"
@@ -106,7 +106,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "a4611fb3a2579cdcb499d88955895f0637121c95"
+sha = "a4611fb3a2"
 subject = "fix(six): show first-year and master's students their curriculum instead of saying SIX changed (#353)"
 area = "engine"
 broke = "a SIX program with no curriculum listed or only unread scheme panels reads as none, never 'SIX changed'"
@@ -115,7 +115,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "3189729653637fb86ffeaad6e05c9cdb07cdb103"
+sha = "3189729653"
 subject = "fix(demo): take the first run's pictures again, through Mulai, the connect step and the tour offer (#317)"
 area = "ci"
 broke = "no app behaviour changed"
@@ -125,7 +125,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "23872318894bab9c7c42ae0308e6186a603f578a"
+sha = "2387231889"
 subject = "fix(updates): keep the download bar from showing a third done, then jumping back to the start (#309)"
 area = "app-ui"
 broke = "a download of unknown size never shows a fixed share done"
@@ -134,7 +134,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "19b8dfa6f462fd569ab840a2dc29c6b5224ba698"
+sha = "19b8dfa6f4"
 subject = "fix(report): take a student's applicant number out of a report, as their student number already is (#303)"
 area = "engine"
 broke = "a report keeps no number from SIX's role menu, an applicant's number included"
@@ -143,7 +143,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "7aeb271b8dc0e41dd5b258fcec5b7a00840d7544"
+sha = "7aeb271b8d"
 subject = "fix(report): leave half a number out of a cut row, so a report still matches its page and shows the row (#301)"
 area = "engine"
 broke = "a report's cut row ends in '…' with no half word or number before it"
@@ -152,7 +152,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "81c85c3ba78f838fe88781331e62e68d52291e93"
+sha = "81c85c3ba7"
 subject = "fix(six): keep a term's UKT bill when SIX shows how it's worked out under the amount (#299)"
 area = "engine"
 broke = "a UKT bill's amount is read from its own cell text, ignoring any breakdown table under it"
@@ -161,7 +161,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "5cd450421c018fc14b99e608fd3f62d00d674678"
+sha = "5cd450421c"
 subject = "fix(six): tell a first-year student their program has no curriculum in force yet, instead of saying SIX changed (#298)"
 area = "engine"
 broke = "a program whose every curriculum is marked not in force has no curriculum, never 'SIX changed'"
@@ -170,7 +170,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "35f8fddbae241c50bfb5dfb25c6dd7236f06a787"
+sha = "35f8fddbae"
 subject = "fix(six): show a first-year student's grades page, before anything is graded, instead of saying SIX changed (#297)"
 area = "engine"
 broke = "a grades page with nothing graded yet reads with blank figures, never 'SIX changed'"
@@ -179,7 +179,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "891eb35a939fc8fd2228f13c9e70a33fca061e06"
+sha = "891eb35a93"
 subject = "fix(tasks): keep showing a course's Tasks when Edunex sends a Task's files as null (#296)"
 area = "engine"
 broke = "a Task whose files Edunex sends as null reads as a Task with no files"
@@ -188,7 +188,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "a712a209fa80cb1961659bacaaa18ab1f4c694f5"
+sha = "a712a209fa"
 subject = "fix(home): merge a past class's sheet saying whether SIX counted you, and Beranda's after-class routes (mobile-r2-checka-2a)"
 area = "phone-ui"
 broke = "a past class's sheet shows SIX's verdict (counted, absent, not counted) before any other status"
@@ -197,7 +197,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "d17886cd6d3390987119efdd75a7964e9727f815"
+sha = "d17886cd6d"
 subject = "fix(mobile): merge the demo's screens following its clock live, so Check A sees the afternoon the after-class scenarios play (mobile-r2-checka-2b)"
 area = "ci"
 broke = "the demo's screen checks follow the demo's clock live"
@@ -207,7 +207,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "1d6637c06599fb08842d9c2092f0ff13921cf91e"
+sha = "1d6637c065"
 subject = "fix(home): a class that's over says in its sheet whether SIX counted you, as Hari ini does on the desktop"
 area = "phone-ui"
 broke = "a class that's over shows in its sheet whether SIX counted the student"
@@ -216,7 +216,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "4d7a8269a5f389a60e714f9335033fa7cd1efca3"
+sha = "4d7a8269a5"
 subject = "fix(mobile): the demo's screens follow its day to 16:05, so a class on now, later edits and the afternoon's attendance show"
 area = "phone-host"
 broke = "the demo build's screens read the demo clock's offset live, so a jump shows within a second"
@@ -225,7 +225,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "f27e244c02f3f5276ee4fb7981ca96a1a04d3772"
+sha = "f27e244c02"
 subject = "fix(mobile): a course's sheet says its next class and room, and a moved class says Berubah as the desktop does"
 area = "phone-ui"
 broke = "a course's sheet names its next class and room, and a moved class is marked Berubah"
@@ -234,7 +234,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "8e8795a3750a26cb1c5ecd36b26632044f1cadb1"
+sha = "8e8795a375"
 subject = "fix(plan): a rule that wants a look says Perlu dicek to TalkBack, not only with its amber icon"
 area = "phone-ui"
 broke = "a plan rule that needs a look says so to a screen reader, not only by its icon's colour"
@@ -243,7 +243,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "e390ee29e58dfc6fc4fc899f3451a738fe597b45"
+sha = "e390ee29e5"
 subject = "fix(course): a lecturer's material says when it was posted, and when it last changed"
 area = "phone-ui"
 broke = "a material shows when it was posted, and also when it last changed if that came later"
@@ -252,7 +252,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "dd96850aa77123e8d0c24e301b66ce8de6cf9915"
+sha = "dd96850aa7"
 subject = "fix(mobile): merge the judge's round 3 fixes (mobile-r2-last-cards)"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -262,7 +262,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "bfcd18975632676ff64a15c2d4b49df125b4b978"
+sha = "bfcd189756"
 subject = "fix(mobile): merge the judge's round 3 fixes (mobile-r2-last-needs)"
 area = "phone-ui"
 broke = "a month day row's meta says time and room only, never the course code its tile already names"
@@ -271,7 +271,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "79aee3bde3f881f2585a44ff6c7baf59a89f4e91"
+sha = "79aee3bde3"
 subject = "fix(mobile): Perlu kamu urus opens on short v4 rows, each a tile, a title, one line and one pill"
 area = "phone-ui"
 broke = "each Perlu kamu urus row shows one tile, one title, one line and one pill"
@@ -280,7 +280,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "1f59dbac1f972f44bcd190fcfd8c2919df9143f9"
+sha = "1f59dbac1f"
 subject = "fix(course): attendance is one line under the course's name, so the class on now is the one card"
 area = "phone-ui"
 broke = "a course page shows attendance as one line under its name, and the class on now as its one card"
@@ -289,7 +289,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "d6733cb0c720b2577a3f709dfd4c02885f749baa"
+sha = "d6733cb0c7"
 subject = "fix(krs): the card says one status, and a clash's day and time fit on one line"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -299,7 +299,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "7c855ec87b1627cbaf6081bf870a3470f68d519f"
+sha = "7c855ec87b"
 subject = "fix(curriculum): the top card is the SKS figure and its bar, with Wajib and Pilihan as rows under it"
 area = "phone-ui"
 broke = "no app behaviour changed"
@@ -309,7 +309,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "5b73a39207ee57c8a68aa414058f30e1b5a37e8d"
+sha = "5b73a39207"
 subject = "fix(mobile): the top bar says nothing once the first read is in, and a snackbar on a tab sits above the tabs' bar"
 area = "phone-ui"
 broke = "once the first read is in the top bar is quiet, and a tab's snackbar sits above the tabs' bar"
@@ -318,7 +318,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "a2297b1635fa84d6eb79c8665c18faaecffa3700"
+sha = "a2297b1635"
 subject = "fix(tasks): the exam's date card builds with its tint, and the hand-in's old warning words go now the phone says its own"
 area = "phone-ui"
 broke = "an exam page's leading date card is drawn in its tint"
@@ -327,7 +327,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "474d552c81b7322b7d4d31a8399b8a386301838d"
+sha = "474d552c81"
 subject = "fix(mobile): merge the judge's kuliah fixes (mobile-r2-deep-kuliah)"
 area = "phone-ui"
 broke = "while a class is on the course page has Tandai Hadir as its one big button"
@@ -336,7 +336,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "14478059723c230b0b336b3a59857ee3a51e478d"
+sha = "1447805972"
 subject = "fix(mobile): merge the judge's tugas fixes (mobile-r2-deep-tugas)"
 area = "phone-ui"
 broke = "the line over Kumpulkan shows only for what blocks every hand-in, never a per-file reason"
@@ -345,7 +345,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "152417e32ab64378631c0960794eb9efc1b85e85"
+sha = "152417e32a"
 subject = "fix(mobile): merge the judge's jadwal fixes (mobile-r2-deep-jadwal)"
 area = "phone-ui"
 broke = "the snackbar's frame ref is typed for React Native's View"
@@ -355,7 +355,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "ad7677b7073d1368a436ae4ac48e209d135716e5"
+sha = "ad7677b707"
 subject = "fix(month): a picked day reads at a glance: one summary line, rows with a tile, code and time, one pill, and at most 3 dots a day"
 area = "phone-ui"
 broke = "a picked day in the month shows one summary line, one pill per row, and at most 3 dots a day"
@@ -364,7 +364,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "93c7206a79cc4505c52f0f75734bf304ac60a55f"
+sha = "93c7206a79"
 subject = "fix(snackbar): sits just above the tabs instead of on them, and the calendar's says one line: 34 acara masuk Kalender HP"
 area = "phone-ui"
 broke = "the snackbar sits above the tab bar or a screen's bar, never over it"
@@ -373,7 +373,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "ae562364b3d086bbf1726b5f675167c8efba595f"
+sha = "ae562364b3"
 subject = "fix(schedule): Jadwal opens on the now line and the class on now, with today in blue, not the error red"
 area = "phone-ui"
 broke = "Jadwal opens today an hour before the app clock's now, not the phone's own time"
@@ -382,7 +382,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "6abdb8ef2e81bdb113dadb84b527da093bd6284a"
+sha = "6abdb8ef2e"
 subject = "fix(exam): one date card and the rest as rows, so the day of an exam is said once"
 area = "phone-ui"
 broke = "an exam's page says the exam's day once"
@@ -391,7 +391,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "14ae831e731b94be45d8a27a80ee922a30cd0b00"
+sha = "14ae831e73"
 subject = "fix(hand-in): one short line per warning and no hint over Kumpulkan"
 area = "phone-ui"
 broke = "the hand-in bar shows a line only for what blocks every hand-in, each warning one short line"
@@ -400,7 +400,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "40b96f78bf91a4cc09098ac576f07568025ea0bf"
+sha = "40b96f78bf"
 subject = "fix(task): the deadline card says each thing once, and a Kumpulkan you can't press yet still reads"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -410,7 +410,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "6a74800b8e80c3255cc4522300e39e33356818c6"
+sha = "6a74800b8e"
 subject = "fix(akademik): merge Akademik's screens read at a glance: one status per row, dates in rows, the why one tap deeper (mobile-r2-deep-akademik)"
 area = "phone-ui"
 broke = "no app behaviour changed"
@@ -420,7 +420,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "5bb56cc893d01ea8425fb2c3cc3f3a55549636b7"
+sha = "5bb56cc893"
 subject = "fix(grades): the calculator leads with the score you need, one-line example note, rename and remove on long-press"
 area = "phone-ui"
 broke = "the grade calculator shows the score still needed first"
@@ -429,7 +429,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "c8fc92957c566dc7dd180b2bea9a18be626c3415"
+sha = "c8fc92957c"
 subject = "fix(course): Pertemuan rows show the time and only the exception, the rest one tap away in the meeting's sheet"
 area = "phone-ui"
 broke = "a meeting row shows its time and only the exception, the rest in the meeting's sheet"
@@ -438,7 +438,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "373c08c0bd014654d359b788e32e6e430f7baae4"
+sha = "373c08c0bd"
 subject = "fix(course): one focal action while a class is on: Tandai Hadir is the one button, Catat di Edunex moves to the menu"
 area = "phone-ui"
 broke = "while a class is on the course page has Tandai Hadir as its one big button"
@@ -447,7 +447,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "60c192899d279de65c0a6c57538bdba1f1898b9b"
+sha = "60c192899d"
 subject = "fix(kuliah): Pilih PL3032 looks like the button it is, not a status"
 area = "phone-ui"
 broke = "no app behaviour changed"
@@ -457,7 +457,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "f6d01972d523206c0b838eea9c2c1bc3e45bba59"
+sha = "f6d01972d5"
 subject = "fix(licences): the licence list in the v4 look, one tap per row"
 area = "phone-ui"
 broke = "each licence row opens with one tap"
@@ -466,7 +466,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "729e128848d0fd3b074581e41860826f5fd5c49e"
+sha = "729e128848"
 subject = "fix(plan): Rencana's card keeps its two figures, the SKS bar moves to Kurikulum, Kurikulum's note becomes one row"
 area = "phone-ui"
 broke = "Rencana's card shows its two figures only, and the SKS bar sits in Kurikulum"
@@ -475,7 +475,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "e230cffa3e8243051da9341d4b21c9cf3e509e9e"
+sha = "e230cffa3e"
 subject = "fix(calendar): rows say only their dates, what a date means is in its sheet"
 area = "phone-ui"
 broke = "the date the calendar card leads with doesn't repeat its countdown on its row"
@@ -484,7 +484,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "04b0b4da59dfc7c64990864b02e720459381dbb0"
+sha = "04b0b4da59"
 subject = "fix(ukt): a paid bill shows one due date"
 area = "phone-ui"
 broke = "a paid bill shows one due date, never the other deadline beside it"
@@ -493,7 +493,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "277b6c9ee10122a145ca889c6c96b7662b4cb7a0"
+sha = "277b6c9ee1"
 subject = "fix(krs): a clash is amber like everywhere else, and what to do about it is one tap away"
 area = "phone-ui"
 broke = "a KRS clash shows in amber, with what to do about it one tap away"
@@ -502,7 +502,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "990f26704a894a285e3f6dbac96b69b45d484eca"
+sha = "990f26704a"
 subject = "fix(akademik): the KRS row says its SKS and one status, not two"
 area = "phone-ui"
 broke = "the KRS row shows its SKS and exactly one status"
@@ -511,7 +511,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "4991fea20a47eaf6c02d2dd17f9c9b6115b9f529"
+sha = "4991fea20a"
 subject = "fix(mobile): Perlu kamu urus and Notifikasi read at a glance: v4's page, one meta line, a state as a pill, the time at the row's end"
 area = "phone-ui"
 broke = "a needs row shows a pill only for a danger or warning state, its time stays a plain word"
@@ -520,7 +520,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "da863b3c30899db1fd1ac14cde7187b820ab0f25"
+sha = "da863b3c30"
 subject = "fix(mobile): the welcome's status bar icons show on its white page, and every tab's title is in the same face"
 area = "phone-ui"
 broke = "no app behaviour changed"
@@ -530,7 +530,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "6b53178c7dcd1a2c9b9d8aa768329e923d800f2f"
+sha = "6b53178c7d"
 subject = "fix(first-run): merge the first run read at a glance: a welcome with one focal point, one-line Semua siap, findings one line each (mobile-r2-fix-first-run-2)"
 area = "phone-ui"
 broke = "the contrast test's pair names read plainly"
@@ -540,7 +540,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "f7161189b3c36d3be8b7ee2ba6bd57f70a2b37f2"
+sha = "f7161189b3"
 subject = "fix(first-scan): Lihat semua keeps every finding's specifics one tap away"
 area = "phone-ui"
 broke = "Lihat semua shows every first-scan finding with its specifics"
@@ -549,7 +549,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "7ad2b2221d2264512e15a7e82525aa9b10e0c467"
+sha = "7ad2b2221d"
 subject = "fix(first-scan): the summary is one title and one line per finding"
 area = "phone-ui"
 broke = "the first-scan summary shows its first three findings at once and the rest behind Lihat semua"
@@ -558,7 +558,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "b855c0d7f8467ff09ed0e3ab4470a7097a3ac7b3"
+sha = "b855c0d7f8"
 subject = "fix(home): \"Semua siap\" is one line that opens the summary"
 area = "phone-ui"
 broke = "no app behaviour changed"
@@ -568,7 +568,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "12c41503c9dbc2c7bed1e6142a240e6a9fa33f91"
+sha = "12c41503c9"
 subject = "fix(a11y): the sign-in button stays readable while it opens Microsoft's page"
 area = "phone-ui"
 broke = "the sign-in button's label keeps readable contrast while it opens Microsoft's page"
@@ -577,7 +577,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "7107603f7df6ada9d2f44b73a0d627aa48431461"
+sha = "7107603f7d"
 subject = "fix(schedule): merge a calm class sheet and Jadwal without SIX never cut off (mobile-r2-fix-jadwal-2)"
 area = "phone-ui"
 broke = "Jadwal's day opens at a scroll place that never cuts a class block, and the no-SIX row never moves the day"
@@ -586,7 +586,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "b29d7b946b7a93089b6a45c26af30adacaeb7664"
+sha = "b29d7b946b"
 subject = "fix(tasks): merge Tugas speaking up only when a deadline is near, and one status on a Task (mobile-r2-fix-tugas)"
 area = "phone-ui"
 broke = "a Task or exam row shows a countdown pill only within a day of its deadline or once late"
@@ -595,7 +595,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "35734067411a42ddb21053a91976bc976f02475c"
+sha = "3573406741"
 subject = "fix(home): merge Beranda read at a glance, Perlu kamu urus rows a title, a line and a status (mobile-r2-fix-beranda)"
 area = "phone-ui"
 broke = "a Task changed after its hand-in says how many things changed, in one short line on Beranda"
@@ -604,7 +604,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "3172564d56d816796a732359df1a4c9452fb44ad"
+sha = "3172564d56"
 subject = "fix(schedule): Jadwal without SIX opens on the class whole, never cut at the top"
 area = "phone-ui"
 broke = "Jadwal without SIX opens with the class whole in view, never cut at the top"
@@ -613,7 +613,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "45aaa6336d445038bd7db839235d228ccb523705"
+sha = "45aaa6336d"
 subject = "fix(class-sheet): a class's sheet says a clash or a low count calmly, one chip and one quiet line"
 area = "phone-ui"
 broke = "a class sheet shows a clash or a move as one chip and one quiet line, never a warning sentence"
@@ -622,7 +622,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "b7f83ee9fb191bfac433a4bef1b6effc0dc4bf2a"
+sha = "b7f83ee9fb"
 subject = "fix(home): a Task changed after the hand-in still says how many things changed, in one short line"
 area = "phone-ui"
 broke = "a Task changed after the hand-in says how many things changed, or the one date that moved"
@@ -631,7 +631,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "e4c581cf2290512e1ae694d580764ece85f2fcac"
+sha = "e4c581cf22"
 subject = "fix(tasks): Tugas speaks up only when a deadline is near, so the first screen reads calm with fewer words"
 area = "phone-ui"
 broke = "a Task row shows its countdown only once the deadline is within a day or late"
@@ -640,7 +640,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "3d02bf8bd4fcd8b79b422fb9d6eea13b0bde479b"
+sha = "3d02bf8bd4"
 subject = "fix(home): Beranda says less at a glance, so the class now and what to handle stand out"
 area = "phone-ui"
 broke = "Beranda at a glance leads with the class on now and what to handle"
@@ -649,7 +649,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "f1acd248cf12aca02a8996e393821722f9938002"
+sha = "f1acd248cf"
 subject = "fix(home): each item on Perlu kamu urus is a title, one meta line and one status, with no sentences under it"
 area = "phone-ui"
 broke = "each Perlu kamu urus item is a title, one meta line and one status, with no sentence under it"
@@ -658,7 +658,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "8b14d297e37963c500907ee97984b996f8f3cecd"
+sha = "8b14d297e3"
 subject = "fix(tasks): the Task's due card shows one status, its Presensi a line with a hand, not a second chip"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -668,7 +668,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "78d463fbdc765c4b54c44e22816ef9229427ead0"
+sha = "78d463fbdc"
 subject = "fix(a11y): merge every colour pair passing contrast and every target at 48 dp (mobile-r2-a11y)"
 area = "phone-ui"
 broke = "every phone colour pair passes contrast and every touch target is at least 48 dp"
@@ -677,7 +677,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "d4675e45d9a95cc341e6edd12a035fd9087ee35c"
+sha = "d4675e45d9"
 subject = "fix(a11y): every button, link and field is big enough for a thumb (48 dp)"
 area = "phone-ui"
 broke = "every button, link and field is at least 48 dp each way"
@@ -686,7 +686,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "420b6ada6c4045518cfb82a2931f6e345c6f0786"
+sha = "420b6ada6c"
 subject = "fix(a11y): every word, dot and meter reads against what it sits on, in light and dark"
 area = "phone-ui"
 broke = "every phone text, dot and meter meets WCAG AA contrast against its background in light and dark"
@@ -695,7 +695,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "44ed7eb219d6aba7e465eaf713110375a26457c6"
+sha = "44ed7eb219"
 subject = "fix(home): merge the now card that holds still during the first read (mobile-r2-first-read)"
 area = "phone-ui"
 broke = "Beranda's now card holds its class still while the first read runs"
@@ -704,7 +704,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "a2eb355f6e842c87128c0abda0be1fbceaadfec0"
+sha = "a2eb355f6e"
 subject = "fix(home): Beranda's placeholder before its data is the now card's own held shape, and the held name stays hidden, so nothing jumps or shows English while the first read starts"
 area = "phone-ui"
 broke = "no app behaviour changed"
@@ -714,7 +714,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "7ce6f7a3c760b1949920820620da4fdf7d41403f"
+sha = "7ce6f7a3c7"
 subject = "fix(home): the class on now holds still during the first read, so its name, button and line no longer swap under the Student's eyes"
 area = "phone-ui"
 broke = "during the first read the now card shows only an official course name and holds its line still"
@@ -723,7 +723,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "b0fa7304da62e86a33328abdb39eda8f3efa0ca5"
+sha = "b0fa7304da"
 subject = "fix(mobile): Beranda's \"Semua siap\" card waits for SIX to join after the first sign-in instead of coming and going"
 area = "phone-ui"
 broke = "a source still signing in counts as coming in the first read, never as signed out"
@@ -732,7 +732,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "37a431183d70cf4fd3989499e05d1a85f5a9983a"
+sha = "37a431183d"
 subject = "fix(mobile): Beranda's two cards hold their shape exactly while the first read runs (the top bar's Membaca), and Check A's first-scan route takes Settings' way when the card is gone"
 area = "phone-ui"
 broke = "Beranda's cards hold their shape until the first read has read every source in"
@@ -741,7 +741,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "3a0b2786d917859a4ecfc674378bcbed9d9679a9"
+sha = "3a0b2786d9"
 subject = "fix(mobile): Beranda's two cards hold their shape during the first read after a real sign-in too, not only the demo's; Check A waits for Akademik before it opens the account"
 area = "phone-ui"
 broke = "Beranda's cards hold their shape while a source is live with nothing read yet, never while stuck connecting"
@@ -750,7 +750,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "2473e2df7c75937ca05ae9a4a55fd2cf533da499"
+sha = "2473e2df7c"
 subject = "fix(mobile): focus is read from the screen's navigation, not from hooks inside try, so the linter passes and the rules of hooks hold"
 area = "phone-ui"
 broke = "hooks are never called inside try, so the rules of hooks hold"
@@ -760,7 +760,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "ded277a921649b2c90890b9bc30eb739b89d4af5"
+sha = "ded277a921"
 subject = "fix(mobile): Beranda's two Perlu kamu urus cards wait in their shape during the first read instead of swapping under the student's eyes"
 area = "phone-ui"
 broke = "Perlu kamu urus shows placeholders until the first read settles, never cards picked from half the data"
@@ -769,7 +769,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "a68fcf19aa2fb9590c8f9c3bd024f7b673f494d6"
+sha = "a68fcf19aa"
 subject = "fix(mobile): a tab's cards are there on its first visit with Android's animations off, instead of left invisible by an entrance started while the tab was hidden"
 area = "phone-ui"
 broke = "a part first mounted on a hidden tab shows without an entrance, so it is never left invisible"
@@ -778,7 +778,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "8ec30a81de58ab082226564579683acb962f25e9"
+sha = "8ec30a81de"
 subject = "fix(mobile): the QA lab keeps everything on C:, the fast disk, and checks C:'s free space without touching the other drives, after three stalls with F: in use"
 area = "ci"
 broke = "no app behaviour changed"
@@ -788,7 +788,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "d07759d6a8b43e058bc48e7b9dddc6f65edac28b"
+sha = "d07759d6a8"
 subject = "fix(mobile): the QA lab builds and keeps its temp files on C:, the fast disk; only its outputs go on F:, a slow spinning disk"
 area = "ci"
 broke = "the QA lab builds on the fast disk and writes only outputs to the slow one"
@@ -798,7 +798,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "4f213e995572a11b4935caf1ccbecfc87a418e92"
+sha = "4f213e9955"
 subject = "fix(mobile): a screen's cards are just there with Android's animations off, never left invisible"
 area = "phone-ui"
 broke = "with Android's animations off a screen's cards are drawn at once, never left invisible"
@@ -807,7 +807,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "2bc62fd744c0bd09fc356d77823f29ec0530ed00"
+sha = "2bc62fd744"
 subject = "fix(mobile): a day picked on Jadwal shows its classes with Android's animations off, instead of a blank day"
 area = "phone-ui"
 broke = "with less motion asked for, a picked day's classes appear at once, never left faded out"
@@ -816,7 +816,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "54e9531a25a94910ea76ac56c6b497b443aa14da"
+sha = "54e9531a25"
 subject = "fix(mobile): \"Tersimpan\" after Simpan draf no longer covers Kumpulkan, so the hand-in can follow at once"
 area = "phone-ui"
 broke = "the snackbar sits above a screen's own foot bar, never over Kumpulkan"
@@ -825,7 +825,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "e7727e713b5a91268e50b0fbbdba98cb07cf11be"
+sha = "e7727e713b"
 subject = "fix(mobile): sheets open with Android's animations off, instead of a dimmed screen with nothing on it"
 area = "phone-host"
 broke = "a sheet shows its content even with Android's animations off"
@@ -834,7 +834,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "bbd77c0b8b2ccb592a6d1a8d05c01ce1f879b6e2"
+sha = "bbd77c0b8b"
 subject = "fix(mobile): Jadwal's class blocks drop the unexplained red hand"
 area = "phone-ui"
 broke = "a Jadwal class block never shows an absence status, only a clash, a move or SIX's state"
@@ -843,7 +843,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "9506628225ae1704cbf6be715f8a6043b8b25084"
+sha = "9506628225"
 subject = "fix(mobile): every Tugas row's meta line fits in full: the kind or code and the day and time, the rest on its page"
 area = "phone-ui"
 broke = "a Tugas row's meta line holds only the kind or code and when, short enough to fit one line"
@@ -852,7 +852,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "f15962b6dda853ff6920dcfb16506392d096033a"
+sha = "f15962b6dd"
 subject = "fix(qa): the word counter's XML decoder no longer shadows the global unescape, so lint passes"
 area = "ci"
 broke = "no app behaviour changed"
@@ -862,7 +862,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "cd1ed0338ec109264b9ac02415430e5ee7b96d4a"
+sha = "cd1ed0338e"
 subject = "fix(mobile): two classes at the same hour keep their names whole in their half of the day"
 area = "phone-ui"
 broke = "two classes at the same hour each keep their full name in their half of the day"
@@ -871,7 +871,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "814a91d453f2ec3fdd55c38c2a7268274ac0d91a"
+sha = "814a91d453"
 subject = "fix(mobile): the class sheet's \"Jatah absen habis\" is red, as the row's \"Jatah habis\" chip"
 area = "phone-ui"
 broke = "no absences left or below target reads red in the class sheet, as on the row's chip"
@@ -880,7 +880,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "eee9dfc6c98be25348fd0b0fd910be8ee9503b76"
+sha = "eee9dfc6c9"
 subject = "fix(mobile): the course page's rows and pips pass biome ci (no index keys)"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -890,7 +890,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "b68aece92addeddaaa6af32f158307a14450311c"
+sha = "b68aece92a"
 subject = "fix(mobile): a v4 tab's top bar takes the page's grey, not white over it"
 area = "phone-ui"
 broke = "no app behaviour changed"
@@ -900,7 +900,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "3f97589cb114a6594b63c0141ed432f67d5bd8b6"
+sha = "3f97589cb1"
 subject = "fix(mobile): the lab's Gradle builds take 4 GB, so two of them and the emulators fit in the desktop's memory"
 area = "ci"
 broke = "two QA lab Gradle builds and the emulators fit in the desktop's memory"
@@ -910,7 +910,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "2db5fc94490386c82bf5e5a146ba07a664455d6c"
+sha = "2db5fc9449"
 subject = "fix(mobile): the QA lab builds and writes on F:, two shared Gradle homes, build copies removed after the APK, and no build or emulator when C: is under 20 GB"
 area = "ci"
 broke = "the phone's QA lab scripts run on the lab machine"
@@ -920,7 +920,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "79331cdc2c8b4909d164a261305a781e6e63f266"
+sha = "79331cdc2c"
 subject = "fix(mobile): a class that just started shows a real wave on its full track, not a squiggle"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -930,7 +930,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "89eff05cb535099c82b7106ae7a50b5aabd38936"
+sha = "89eff05cb5"
 subject = "fix(mobile): Beranda's header in dark is a deep, quiet blue instead of Edunex's bright one"
 area = "phone-ui"
 broke = "no app behaviour changed"
@@ -940,7 +940,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "21a2690224c7cbb10835b8c785a6da012484a7e9"
+sha = "21a2690224"
 subject = "fix(mobile): drop the phone's wording for a line Beranda no longer shows (Dicek tiap 2 menit)"
 area = "phone-ui"
 broke = "no phone wording is kept for a line Beranda no longer shows"
@@ -950,7 +950,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "fae0c161cb3ff577ffdee96fd510f946d4b73497"
+sha = "fae0c161cb"
 subject = "fix(mobile): the lab's word counter finds its script from Git Bash"
 area = "ci"
 broke = "the phone's QA lab scripts run on the lab machine"
@@ -960,7 +960,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "6d3ab0a71b305f49042c277915f2e7db5c3bb121"
+sha = "6d3ab0a71b"
 subject = "fix(mobile): Beranda's header no longer leaves a band of blue above the greeting, and the class sheet is v4's white"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -970,7 +970,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "282bce7ad98889f6ee22e24658ac9d6632f37025"
+sha = "282bce7ad9"
 subject = "fix(mobile): Beranda and its sheet say no sentences: the notification ask is one question with Nyalakan, after the classes left today; the absences are one row with their pips and the share against the target"
 area = "phone-ui"
 broke = "no app behaviour changed"
@@ -980,7 +980,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "18d4f4bc2edc53ca84d32167b70d7b26985981d8"
+sha = "18d4f4bc2e"
 subject = "fix(mobile): the snackbar after Sudah beres says it in two lines beside Urungkan, and the first-run summary's title fits its bar"
 area = "phone-ui"
 broke = "the done snackbar's words fit two lines beside Urungkan"
@@ -990,7 +990,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "c5b21f7a6ef5db81ee658dd3f93a40224bb3c4a3"
+sha = "c5b21f7a6e"
 subject = "fix(mobile): a snackbar's text and a top bar's title wrap instead of being cut off"
 area = "phone-ui"
 broke = "a snackbar's text and a top bar's title wrap, never cut off"
@@ -999,7 +999,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "7275df199fd101ba108912b8d8db1d63aaf721b4"
+sha = "7275df199f"
 subject = "fix(mobile): Beranda's one title is its bar's: no greeting heading under it"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -1009,7 +1009,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "627f3b2c4633833317b553f435ff80cb9dd53854"
+sha = "627f3b2c46"
 subject = "fix(mobile): one title per screen: the bar's; a page never repeats it nor draws a second big heading, and the status line under a tab's title shows only when the data is stale, offline or in trouble"
 area = "phone-ui"
 broke = "a page title equal to its bar's is never drawn twice, and the status line shows only when stale or in trouble"
@@ -1018,7 +1018,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "d3a0ed637f8c3410984dae8c0ddf449784a143e8"
+sha = "d3a0ed637f"
 subject = "fix(mobile): after Tandai Hadir the card says what the app knows: SIX no longer shows the button, and its count after class tells whether you were marked present"
 area = "phone-ui"
 broke = "the card after Tandai Hadir claims no presence the app doesn't know"
@@ -1028,7 +1028,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "a6f8ba760bb9b6e936820d0f53a0f89f1f5e1a9d"
+sha = "a6f8ba760b"
 subject = "fix(mobile): the class sheet's and Yang berubah's buttons end their content, so the native sheet no longer cuts them off"
 area = "phone-ui"
 broke = "a sheet's buttons sit in its content and are never cut off"
@@ -1037,7 +1037,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "32c067e53159d9dc56cb6484d0949c6f18b0c685"
+sha = "32c067e531"
 subject = "fix(mobile): the class sheet's buttons side by side so neither is cut off, Hari ini waits in its own shape while SIX is read, the summary card before the notification ask"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -1047,7 +1047,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "d3632e4331b2248887db625d094b0ec0ea272cd2"
+sha = "d3632e4331"
 subject = "fix(mobile): one title per screen on a Task, an exam and Nilai, never the same name twice"
 area = "phone-ui"
 broke = "a Task, exam or Nilai screen shows its title once, never in both bar and page"
@@ -1056,7 +1056,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "0ed28904dd9dbc3ef20925bafdbf06f454ef29d9"
+sha = "0ed28904dd"
 subject = "fix(mobile): Jadwal's month names itself once, in its top bar, with its arrows beside it"
 area = "phone-ui"
 broke = "Jadwal's month names itself once, in its top bar"
@@ -1065,7 +1065,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "a42d6f4a74d7e98603e8e986f020f191b971ffe4"
+sha = "a42d6f4a74"
 subject = "fix(mobile): Jadwal's next week opens on its line with its exam period, and an exam week's empty days aren't each called free"
 area = "phone-ui"
 broke = "a week's Monday opens on the week's line, and an empty day in an exam or holiday week is never called free"
@@ -1074,7 +1074,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "620ed31698da21e3d2a2084c39bda6b7ba56673d"
+sha = "620ed31698"
 subject = "fix(mobile): on a small phone with large text, Kuliah's rows keep the course's name and next class whole, the class on now says so on its own line, and a course's target sits beside its budget"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -1084,7 +1084,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "5f58b534ec8e6265bdab855214a1a0c9b08850bf"
+sha = "5f58b534ec"
 subject = "fix(mobile): the demo's note picture shows, its storage answers stream as a real one does; a module's rows lose their chevrons"
 area = "phone-ui"
 broke = "no app behaviour changed"
@@ -1094,7 +1094,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "8154a78ff0be02a64a1b8c6885c481deb48bf06e"
+sha = "8154a78ff0"
 subject = "fix(mobile): a lecturer's file that won't open says why on its row, with Coba lagi, Bagikan or Buka di Edunex, and a note's picture that can't show offers its page"
 area = "phone-ui"
 broke = "a lecturer's file that won't open says why on its row, with a way forward"
@@ -1103,7 +1103,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "c6419b6a82b61dff831f9836f683281a9f0574e8"
+sha = "c6419b6a82"
 subject = "fix(mobile): Tugas rows keep their titles whole on a small phone at a big font: the day and time go under them, and Kumpulkan and Simpan draf read whole"
 area = "phone-ui"
 broke = "a task row's title keeps the row's width on a narrow phone at a big font"
@@ -1112,7 +1112,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "e50270854709cdc10f0ded30cef49603e96d59d4"
+sha = "e502708547"
 subject = "fix(mobile): KRS rows give the course's name the width, its code and SKS on the line under it"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -1122,7 +1122,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "4e0109ff12a6832d7fa06a39197b0a2bb8f61be8"
+sha = "4e0109ff12"
 subject = "fix(mobile-ui): a switch's testID sits on Android's switch itself, where TalkBack and UI tests find it"
 area = "phone-host"
 broke = "no app behaviour changed"
@@ -1132,7 +1132,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "e7e31a335ade913aeeb7f136b3af35ea0d66cf90"
+sha = "e7e31a335a"
 subject = "fix(mobile): a calendar date that can't be added says so on the page, not in a snackbar"
 area = "phone-ui"
 broke = "a calendar date that can't be added is said on the page, not in a snackbar"
@@ -1141,7 +1141,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "920aab886ed34d3c4d83fd9755691d7c4963f45d"
+sha = "920aab886e"
 subject = "fix(mobile): a course's name gets the row in the planner and Kurikulum, with no hairline boxes"
 area = "phone-ui"
 broke = "a course's name gets the row's width in the planner and Kurikulum"
@@ -1150,7 +1150,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "819ec8771aee38136a2e92a1c95012d16babef8a"
+sha = "819ec8771a"
 subject = "fix(mobile): the app no longer dies at start, now and then, of Android's memory checker"
 area = "phone-host"
 broke = "no behaviour changed"
@@ -1160,7 +1160,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "cff308dbd06e4ab047aea54664b1b7949ffa7ffe"
+sha = "cff308dbd0"
 subject = "fix(mobile): the app asks for the screen's full rate itself, not only its fastest mode"
 area = "phone-host"
 broke = "no app behaviour changed"
@@ -1170,7 +1170,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "8ad60ac0a46cc904d1c7758f9cd6d9a232e86f56"
+sha = "8ad60ac0a4"
 subject = "fix(mobile): Android's Back goes to the previous screen on Android 13, 14 and 15 instead of closing the app"
 area = "phone-host"
 broke = "Android's Back goes to the previous screen while there is one, on every Android version"
@@ -1179,7 +1179,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "cfca620a43022cd95a0723c6f584dc6fd9edd513"
+sha = "cfca620a43"
 subject = "fix(mobile): sheets run to the screen's edge on Android 14 and older, and every screen open is timed"
 area = "phone-host"
 broke = "a sheet's end is never hidden under the navigation bar on Android 14 and older"
@@ -1188,7 +1188,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "f86a87c98b760e03f350d0d1965a411167bd54f2"
+sha = "f86a87c98b"
 subject = "fix(mobile): pages on the page colour, sheets edge to edge, tab switches timed, flows on the new shape"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -1198,7 +1198,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "090dc5924ca978791e2c8cbc831f6d2c886d2617"
+sha = "090dc5924c"
 subject = "fix(mobile-qa): taps.sh works on the small phone and says when its trace is empty"
 area = "ci"
 broke = "no app behaviour changed"
@@ -1208,7 +1208,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "f63bdffab95f0334ca7dd07cd17d086387bba330"
+sha = "f63bdffab9"
 subject = "fix(mobile): a resumed demo stays signed in to its pretend Edunex and SIX"
 area = "phone-host"
 broke = "a resumed demo keeps its made-up Edunex and SIX sign-ins across a restart"
@@ -1217,7 +1217,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "e1a3c604b1912b626d8c396e73c15b267002c8ac"
+sha = "e1a3c604b1"
 subject = "fix(mobile): Tandai Hadir and every Edunex or SIX page open in the app, already signed in"
 area = "phone-host"
 broke = "an Edunex or SIX page opens inside the app already signed in, never in the phone's browser"
@@ -1226,7 +1226,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "85f2461d3193baf0343d890a7853ef1dee31cecb"
+sha = "85f2461d31"
 subject = "fix(mobile): a module's files open in the phone's own viewer, whatever Edunex named them"
 area = "phone-host"
 broke = "a downloaded file gets its extension from its title, server name, Content-Type or first bytes"
@@ -1235,7 +1235,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "c79c07e1a3e3c7bc20bb759c9b28e444e5f38b37"
+sha = "c79c07e1a3"
 subject = "fix(mobile): tabs that run off the screen fade at that edge, and a date keeps its time on one line"
 area = "phone-ui"
 broke = "a day and its time said in a sentence are held together and never split across lines"
@@ -1244,7 +1244,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "1046577fc147c2ee6232782202c254e3f434445e"
+sha = "1046577fc1"
 subject = "fix(mobile): a tap on Tugas while it's open scrolls back to the top, as the other tabs do"
 area = "phone-ui"
 broke = "a tap on the open Tugas tab scrolls it back to the top"
@@ -1253,7 +1253,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "9004728879b5d393480fc81913b9b27f5ee01067"
+sha = "9004728879"
 subject = "fix(mobile): judge round 4: dates hold together, UKT's history says it's SIX's deadline, the course page says why Buka di SIX, no grey Hubungkan while signing in"
 area = "phone-ui"
 broke = "a date's words never split across two lines"
@@ -1262,7 +1262,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "8fe4a1050b3241ae8dda5f9a40dc41d4e6a7b687"
+sha = "8fe4a1050b"
 subject = "fix(mobile): \"Tenggat hari ini, 23:59\", not \"Tenggat Hari ini\": a day inside a line starts small"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -1272,7 +1272,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "aa56374c1467484a1f92fb26efe46d1bee2a47ba"
+sha = "aa56374c14"
 subject = "fix(mobile): Beranda names the course a warning is about, and a day said mid-sentence reads \"hari ini\""
 area = "phone-ui"
 broke = "a day said mid-sentence reads lowercase hari ini, besok or kemarin, and a warning names its course"
@@ -1281,7 +1281,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "6ae42a3d5a9441ff86db49c19ea5425971195fce"
+sha = "6ae42a3d5a"
 subject = "fix(mobile): dates and times stay on one line at Android's bigger font sizes"
 area = "phone-ui"
 broke = "a date or time stays on one line at any Android font size"
@@ -1290,7 +1290,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "a27f078ead9316d5195cecd95f3b2d3861275cf6"
+sha = "a27f078ead"
 subject = "fix(mobile): Jadwal names the week on screen and has its own Hari ini, and a paid UKT bill no longer reads as paid late"
 area = "phone-ui"
 broke = "a paid UKT bill never tells the student to pay by the earlier deadline"
@@ -1299,7 +1299,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "b689edc4a723a9c47f5ce04454e4dba834ea0636"
+sha = "b689edc4a7"
 subject = "fix(mobile): the Lainnya tab's badge counts only what's to do, and the course page's Buka di SIX is as strong as Beranda's"
 area = "phone-ui"
 broke = "the Lainnya tab's badge counts only what's to do, never a clash to ask about"
@@ -1308,7 +1308,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "e98f59d284e43b7ff183f7fdd25d4368d56f58e4"
+sha = "e98f59d284"
 subject = "fix(mobile): Settings says what the phone's Presensi alerts cover"
 area = "phone-ui"
 broke = "no behaviour changed, only words on screen"
@@ -1318,7 +1318,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "fa7fb2fcf62c81f3550f322967c464c29d7363bf"
+sha = "fa7fb2fcf6"
 subject = "fix(mobile): absences left, the official KRS and Kurikulum's note read the way a student says them"
 area = "phone-ui"
 broke = "absences left, the official KRS and Kurikulum's note read as a student says them"
@@ -1328,7 +1328,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "db20ac00b34c44411397885442f8c4ebd4587dbd"
+sha = "db20ac00b3"
 subject = "fix(mobile): a past class without an Edunex record no longer reads as attended, and Nilai, the last day of classes and UKT's two deadlines say what they mean"
 area = "phone-ui"
 broke = "on-screen words say what they mean"
@@ -1338,7 +1338,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "56d6a0c9bc0b0abfe81c4fd287724af1793a31ec"
+sha = "56d6a0c9bc"
 subject = "fix(mobile): the phone says \"hand in\" for handing in a Task, as most of its lines already do"
 area = "core"
 broke = "no behaviour changed"
@@ -1348,7 +1348,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "755855a4f14203b71b379ea1b01118b2df68e287"
+sha = "755855a4f1"
 subject = "fix(mobile): a Task that is also attendance says when Presence is open, not its \"jendela\""
 area = "phone-ui"
 broke = "no behaviour changed, only words on screen"
@@ -1358,7 +1358,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "c8cb21d363759af854df8eb71eaba4dcf476d50b"
+sha = "c8cb21d363"
 subject = "fix(mobile): during a class SIX counts, the course page offers Buka di SIX first, as Beranda does"
 area = "phone-ui"
 broke = "during a class SIX counts, the course page's first action is Buka di SIX"
@@ -1367,7 +1367,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "77e7130a6ba3958a2e91da514de4720471778f36"
+sha = "77e7130a6b"
 subject = "fix(mobile): small buttons are 48 dp to touch, a room never splits across lines, and the judge's walk shows today's clashes and the sign-in finishing"
 area = "phone-ui"
 broke = "a small button is at least 48 dp to touch, and a short fact never splits across lines"
@@ -1376,7 +1376,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "56c463df6f4ba5ee8ff0e8c0c76d383ba47d914d"
+sha = "56c463df6f"
 subject = "fix(mobile): a sync with the app closed sends its alerts at once and finishes, instead of waiting on a timer that never fires"
 area = "phone-host"
 broke = "a phone sync with the app closed sends its waiting alerts before it ends"
@@ -1385,7 +1385,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "96ba127de487922f7c0dc0d4a3083294a142c58b"
+sha = "96ba127de4"
 subject = "fix(mobile): the first run's connected step shows SIX's whole program on two lines instead of cutting it off"
 area = "phone-ui"
 broke = "no app behaviour changed"
@@ -1395,7 +1395,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "333c0e53fce5643ed63b9c707a16b64cf8b124b1"
+sha = "333c0e53fc"
 subject = "fix(mobile): an unread alert's dot says \"belum dibaca\" to a screen reader, as the desktop's does"
 area = "phone-ui"
 broke = "an unread alert's dot is announced as unread to a screen reader"
@@ -1404,7 +1404,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "a42bd71403ad1a3e63a57563ac7274e36d2935bd"
+sha = "a42bd71403"
 subject = "fix(mobile): a row that wraps keeps its chevron level with its first line, as its icon is"
 area = "phone-ui"
 broke = "a wrapping row's chevron stays level with its first line"
@@ -1413,7 +1413,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "ea22927024b7bbc05387d5d203a71cb33d3ba217"
+sha = "ea22927024"
 subject = "fix(mobile): \"Masuk ke SIX\" is big enough to tap, and the tabs' counts sit beside their icons with the desktop's ⚠ when one needs you today"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -1423,7 +1423,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "1120e1d0c5f29673716dd5731ac77cff3c050ffa"
+sha = "1120e1d0c5"
 subject = "fix(mobile): the licences page says what it is before its search, long package names wrap, and the version's daily-check line keeps its room"
 area = "phone-ui"
 broke = "no app behaviour changed"
@@ -1433,7 +1433,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "8be8c3bf34b5b12a3d940e899b23dc26e4ec6181"
+sha = "8be8c3bf34"
 subject = "fix(mobile): Settings' accounts keep their button beside them as the desktop does, the program wraps instead of being cut, and each course's colour says its name and whether it's automatic"
 area = "phone-ui"
 broke = "an account row keeps its button beside it and its program wraps, never cut"
@@ -1442,7 +1442,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "9b9a6c3667af1486c0bab2a68a5d199477150168"
+sha = "9b9a6c3667"
 subject = "fix(mobile): \"Memperbarui…\" looks busy: the button dims beside a turning spinner, as the status mark now turns too"
 area = "phone-ui"
 broke = "a busy button shows a turning spinner and stays dimmed, never looks disabled"
@@ -1451,7 +1451,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "4bd4a66ce0996020174255565da369e9cabb0c8f"
+sha = "4bd4a66ce0"
 subject = "fix(mobile): a course's \"Target 80%\" shows ⌄ for the choice it opens, and the target stepper sits in a box as one control"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -1461,7 +1461,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "cd84adda8ecdf84888603f50c7d54b2171dba530"
+sha = "cd84adda8e"
 subject = "fix(mobile): Kalender akademik's dates show they open, and a line says a tap adds one to the phone's calendar"
 area = "phone-ui"
 broke = "no app behaviour changed"
@@ -1471,7 +1471,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "de153d9c480a44cf977a37c470eb0232577adf1f"
+sha = "de153d9c48"
 subject = "fix(mobile): Rencana studi's tabs move only as far as the picked one needs, so the first tab is never cut off when it fits"
 area = "phone-ui"
 broke = "Rencana studi's tab bar scrolls only as far as the picked tab needs"
@@ -1480,7 +1480,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "1b7e803150e027e925b06b57a24c9d353459e11f"
+sha = "1b7e803150"
 subject = "fix(mobile): Rencana's rows start with the course code as KRS does, the grade picker is big enough to tap, and \"1 hal perlu dicek\" takes you to the rules"
 area = "phone-ui"
 broke = "Rencana's rows lead with the course code, and '1 hal perlu dicek' scrolls to the checks"
@@ -1489,7 +1489,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "341f1978ce4f5f274de790447b03816e8d0ac62e"
+sha = "341f1978ce"
 subject = "fix(mobile): the dot between facts takes the desktop's width, so \"Terpakai 4× · lewat batas 1×\" reads as one line"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -1499,7 +1499,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "cb787c5b7049c42d1d6b41849f35c8ea18ab8477"
+sha = "cb787c5b70"
 subject = "fix(mobile): a task's history lines up with the card above and its dots show in light, and \"Tandai\" looks like the menu it opens"
 area = "phone-ui"
 broke = "no app behaviour changed"
@@ -1509,7 +1509,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "7b24856c875ed3c58b00bfe76fbda2bb57842f61"
+sha = "7b24856c87"
 subject = "fix(mobile): the hand-in hint's icon stays on its first line when the hint wraps"
 area = "phone-ui"
 broke = "the hand-in hint's icon stays on its first line when the hint wraps"
@@ -1518,7 +1518,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "0d921fd8e64322c1f24dec324eaee7434a65f0f4"
+sha = "0d921fd8e6"
 subject = "fix(mobile): an exam's tag sits level with its name, and a wrapped note's icon stays on its first line"
 area = "phone-ui"
 broke = "an exam's tag and a wrapped note's icon stay level with their first line"
@@ -1527,7 +1527,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "0d7cc9fd254f6583271c6cc33da4525141f7a80c"
+sha = "0d7cc9fd25"
 subject = "fix(mobile): the next class's room keeps its dot when the line wraps, so it never reads as part of the course name"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -1537,7 +1537,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "9833e49baac0e2b62e0f385482ae136a2370a605"
+sha = "9833e49baa"
 subject = "fix(mobile): a background sync logs each of its steps, so one that stops says where"
 area = "phone-host"
 broke = "a background sync writes a log line at each of its steps"
@@ -1546,7 +1546,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "1256e74e7eab21ed427c6debaf35643413845639"
+sha = "1256e74e7e"
 subject = "fix(mobile): a Task's, an exam's and a course's top bar says which part of the app it's in"
 area = "phone-ui"
 broke = "a Task's, an exam's and a course's top bar names the part of the app it is in"
@@ -1555,7 +1555,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "12942a7409a2633a3e5aff1b4b1a810e59c7e3ad"
+sha = "12942a7409"
 subject = "fix(mobile): a section's action sits level with its title"
 area = "phone-ui"
 broke = "a section's action stays level with its title"
@@ -1564,7 +1564,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "e1fd4bc95d73727569c23f9bcd852b0a9ff75ece"
+sha = "e1fd4bc95d"
 subject = "fix(mobile): Nilai's figures line up, course names start in one column on KRS and Nilai, and section actions sit level with their title"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -1574,7 +1574,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "ae5a61f56c507b07fcb8ed6ef0d66764abc3f14e"
+sha = "ae5a61f56c"
 subject = "fix(mobile): numbers sit in the middle of their boxes, and a course's tab opens at its start"
 area = "phone-ui"
 broke = "tapping a course's tab brings its tab bar to the top of the view"
@@ -1583,7 +1583,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "ee02f6e173497f179041c65050801a9c4defdfee"
+sha = "ee02f6e173"
 subject = "fix(mobile): Edunex's and SIX's own logos in the data's status and in Settings' accounts"
 area = "phone-ui"
 broke = "the data status and Settings' accounts show Edunex's and SIX's own logos"
@@ -1592,7 +1592,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "e335266fb80dca9cc28f5ca0f96bd4d9c565644d"
+sha = "e335266fb8"
 subject = "fix(mobile): the desktop's calm switch instead of Android's, easy to see when off, and chips easier to tap"
 area = "phone-ui"
 broke = "the switch is visible when off and reports its checked state, and chips are easy to tap"
@@ -1601,7 +1601,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "217a91d6f6e3f37817dc43b80ea19a221f0a5f74"
+sha = "217a91d6f6"
 subject = "fix(mobile): a class's sheet says its day and time on one line, as the desktop does"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -1611,7 +1611,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "a3f002525a4a1936f2ed0ba8cbd79c998ceba873"
+sha = "a3f002525a"
 subject = "fix(mobile): a first-scan line that wraps keeps its dot, so its second half doesn't read as another finding"
 area = "phone-ui"
 broke = "no app behaviour changed"
@@ -1621,7 +1621,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "190f674bca27e1ecaa9654c7091a43491428a471"
+sha = "190f674bca"
 subject = "fix(mobile): the first run shows Edunex and SIX linking to the app, says when a sign-in is finishing, and fills in a small Beranda while it reads"
 area = "phone-ui"
 broke = "the first run says when a sign-in is finishing"
@@ -1630,7 +1630,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "6874530dd8f4c2c37ab3e1f12bac1d56fbbb4cd8"
+sha = "6874530dd8"
 subject = "fix(mobile): \"Tambahkan ke kalender HP\" sits right under a short day instead of hiding under the tab bar"
 area = "phone-ui"
 broke = "a short day's last button sits right under it, never under the tab bar"
@@ -1639,7 +1639,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "ef5f99d0c9a637b3423b0842dba863e11d540682"
+sha = "ef5f99d0c9"
 subject = "fix(mobile): the class on now gets the desktop's green outline, and a course's stripe no longer thins to a sliver at the list's corner"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -1649,7 +1649,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "d5ce36611b8214583cb880a3c8930e54dfeced20"
+sha = "d5ce36611b"
 subject = "fix(mobile): handing in and planning a minor stay in view at the foot of their sheets, however long the list above runs"
 area = "phone-ui"
 broke = "no app behaviour changed"
@@ -1659,7 +1659,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "bc85e761e410cd6bf3a586f69b9c03bbd24bddfa"
+sha = "bc85e761e4"
 subject = "fix(mobile): \"Tambahkan 29 acara\" stays in view at the foot of the calendar sheet, so a student never has to scroll to find it"
 area = "phone-ui"
 broke = "the calendar sheet's add button stays in view without scrolling"
@@ -1668,7 +1668,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "b9c61875cb0104520028fde77499eb8dcbcc5b09"
+sha = "b9c61875cb"
 subject = "fix(mobile): Masa UTS reads as one band across its days in the week strip, and the picked day no longer outshines everything in dark"
 area = "phone-ui"
 broke = "a run of days without lectures reads as one band in the week strip"
@@ -1677,7 +1677,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "25d6c88dd32d4ae231b14c7a208cf3209b8daa29"
+sha = "25d6c88dd3"
 subject = "fix(mobile): the month marks exams, deadlines, moved classes, meetings outside SIX and clashes, so a student sees them without opening each day"
 area = "phone-ui"
 broke = "each month day marks its exams, deadlines, moved classes, Edunex-only meetings and clashes"
@@ -1686,7 +1686,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "9e40a47908151a8b413d6c092f2b42c0c2156a64"
+sha = "9e40a47908"
 subject = "fix(mobile): adding to the phone's calendar after a reinstall updates the events already there instead of copying them"
 area = "phone-host"
 broke = "adding to the phone's calendar reuses an unrecorded event with the same title and start, never copies it"
@@ -1695,7 +1695,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "1d652c40ac95eb8986e9b5e5aa53fec3d06ac717"
+sha = "1d652c40ac"
 subject = "fix(mobile): screens over the tabs end above the phone's buttons, so a tap near the bottom never lands on Home"
 area = "phone-ui"
 broke = "a screen over the tabs ends above the phone's own buttons"
@@ -1704,7 +1704,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "64efd27046369f4eeaf40e83bbd30fbc23c22c02"
+sha = "64efd27046"
 subject = "fix(mobile): a file whose Edunex link expired says so and offers Buka di Edunex, in the phone's own words"
 area = "phone-host"
 broke = "a download refused with 401, 403, 404 or 410 is a gone link, never a connection problem"
@@ -1713,7 +1713,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "892e163652581075ea067018a876b59492896dc1"
+sha = "892e163652"
 subject = "fix(mobile): say Tandai Hadir is checked every 2 minutes only while the app is open"
 area = "core"
 broke = "no behaviour changed"
@@ -1723,7 +1723,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "9ceb4cd245019ef584e401d65cf8e7c4982ddf02"
+sha = "9ceb4cd245"
 subject = "fix(mobile): Nilai and Rencana studi say when SIX's data can't be trusted, and offer signing in again"
 area = "phone-ui"
 broke = "Nilai and Rencana studi show the stale-data banner, and an ended SIX session offers Masuk lagi"
@@ -1732,7 +1732,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "e5eb31846ead9345ee4e11e9e86ed5fc4726ad7d"
+sha = "e5eb31846e"
 subject = "fix(mobile): long-press a Presensi course for its colour, and straight to Ingatkan nanti's times when that's the only choice"
 area = "phone-ui"
 broke = "a long-press on a Presensi course offers its colour, and a lone choice opens straight away"
@@ -1741,7 +1741,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "e6a4bb891f16551daf024d11ae40015dc6a06017"
+sha = "e6a4bb891f"
 subject = "fix(mobile): Periksa pembaruan only offers a release the phone can install, not the desktop's installers"
 area = "engine"
 broke = "an update check offers only a release that carries the app's own installable file"
@@ -1750,7 +1750,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "8c833dca11f44f2aa0ab64434900d7825ce858a9"
+sha = "8c833dca11"
 subject = "fix(mobile): signing out of one system takes its files or its SIX session too, and a course Edunex hasn't read says why"
 area = "phone-host"
 broke = "signing out of Edunex deletes its downloads, and out of SIX expires its web session"
@@ -1759,7 +1759,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "262503e7701133dbc75f65544a722a5c29d5d9fb"
+sha = "262503e770"
 subject = "fix(mobile): Buka di SIX from a class closes its sheet, and a Tandai Hadir notification always opens something"
 area = "phone-ui"
 broke = "a Tandai Hadir notification tap always opens a screen, and Buka di SIX closes the class sheet first"
@@ -1768,7 +1768,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "b33596721fa20eef49ca0915a739e9497e627b4d"
+sha = "b33596721f"
 subject = "fix(mobile): a tab opened from another screen doesn't stack a second app, and Back from a Task in a module closes the Task"
 area = "phone-ui"
 broke = "a tab opened from another screen never stacks a second app, and Back from a module's Task closes it"
@@ -1777,7 +1777,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "5b8779bdcfb57dea3bd7b63f9bda0850f20a01f6"
+sha = "5b8779bdcf"
 subject = "fix(mobile): a row's icon or code level with its title however tall the row, and the welcome's connected state once it says who"
 area = "phone-ui"
 broke = "a row's icon or code stays level with its title however tall the row"
@@ -1786,7 +1786,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "2ed4332e8ebfd8b748b7c812dcb1397f13c23515"
+sha = "2ed4332e8e"
 subject = "fix(mobile): no light scrim under the dark welcome on three-button navigation, the buttons in the theme's colours"
 area = "phone-ui"
 broke = "no behaviour changed"
@@ -1796,7 +1796,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "ff2a963d5c39978ca30005f2936deb840bc62b1b"
+sha = "ff2a963d5c"
 subject = "fix(mobile): line icons and dots up with their text, no stray dot where a fact wraps, and the app's blue for the refresh spinner and the cursor"
 area = "phone-ui"
 broke = "no app behaviour changed"
@@ -1806,7 +1806,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "523c4716d86d2846c472a85e599d55f8927942d8"
+sha = "523c4716d8"
 subject = "fix(mobile): give the demo's made-up PDF a body type the phone's Response takes"
 area = "phone-host"
 broke = "the demo's made-up PDF has a body type the phone's Response takes"
@@ -1816,7 +1816,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "38a1a495415791181785848f708187b961d11e40"
+sha = "38a1a49541"
 subject = "fix(mobile): the demo opens a lecturer's file as the desktop demo does, instead of failing to download it"
 area = "phone-host"
 broke = "the phone demo serves a file for every material it names"
@@ -1826,7 +1826,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "627477849730eba7e055246cb827ee4927878da8"
+sha = "6274778497"
 subject = "fix(mobile): show the e mark in the status bar instead of a blank square"
 area = "phone-host"
 broke = "no behaviour changed"
@@ -1836,7 +1836,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "fc93496b726d163efccadf73c5f1174d47865a74"
+sha = "fc93496b72"
 subject = "fix(mobile): Coba notifikasi asks for the notification permission when the phone never has"
 area = "phone-host"
 broke = "Coba notifikasi asks for notification permission when it isn't granted and can still be asked"
@@ -1845,7 +1845,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "fa6f19e5ce3c4afa01a3a31c0042f884dd85f8fd"
+sha = "fa6f19e5ce"
 subject = "fix(mobile): the welcome names the student in full, and its counts read as one"
 area = "phone-ui"
 broke = "the welcome names the student in full and its counts read as one"
@@ -1854,7 +1854,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "84e91e161e6e9f1ce597938f3329cc27dfd8ac26"
+sha = "84e91e161e"
 subject = "fix(mobile): keep Undo in view after a minor change, folds and searches across tabs, and the chart's labels on narrow phones"
 area = "phone-ui"
 broke = "a chart's picked column is one it still has, and an end label that won't fit shows its figure alone"
@@ -1863,7 +1863,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "f147baeadcefe461db74a6497999ae9f36c185cd"
+sha = "f147baeadc"
 subject = "fix(mobile): Nilai never writes back an older plan after the planner changed it"
 area = "phone-ui"
 broke = "Nilai never writes back a plan older than the one the planner saved"
@@ -1872,7 +1872,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "7b9dbeeea5f7d093f6704ac28b94b8326ea5b70e"
+sha = "7b9dbeeea5"
 subject = "fix(mobile): write downloaded files before opening them, and keep the HTML helpers with the parts that use them"
 area = "phone-host"
 broke = "a downloaded file is fully written to disk before it is opened"
@@ -1881,7 +1881,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "6845b78d28a5ecfd6ec0f3d13890c08dee05bce8"
+sha = "6845b78d28"
 subject = "fix(mobile): sign-in shows the page actually open, starts in the phone's language, and Back closes it"
 area = "phone-ui"
 broke = "the sign-in bar names the host of the page actually open"
@@ -1890,7 +1890,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "2e80dfee9d4df9d6d8ae81e72f290519b98dbf53"
+sha = "2e80dfee9d"
 subject = "fix(mobile): put Ingatkan sekarang and Tampilkan lagi under the row's words, so the title keeps its width"
 area = "phone-ui"
 broke = "a snoozed or done row's button sits under its words, so the title keeps its width"
@@ -1899,7 +1899,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "9a5d548f26fd119b550a06b70dc4051ef539c82d"
+sha = "9a5d548f26"
 subject = "fix(mobile): save each dataset whole on the phone, and line course codes up with their names"
 area = "phone-host"
 broke = "a dataset file on the phone is written whole before it replaces the old one"
@@ -1908,7 +1908,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "037ba69077cbc4b26ec042fcef9b9aaf96f0585b"
+sha = "037ba69077"
 subject = "fix(mobile): give the engine the phone's secure random numbers, and make the demo's recordings before it starts"
 area = "phone-host"
 broke = "the engine on the phone always has crypto.getRandomValues before it loads"
@@ -1917,7 +1917,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "d66942ea9ca9d99387749dac5ed9df0966852c6e"
+sha = "d66942ea9c"
 subject = "fix(menu): let ⌘W close the window on Mac, as it does in every other Mac app (#282)"
 area = "desktop"
 broke = "on a Mac, Cmd+W closes the window"
@@ -1926,7 +1926,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "4a46acf5620ddefc6df1a13209f3a633ec6b51fb"
+sha = "4a46acf562"
 subject = "fix(mobile): keep WorkManager's database through code shrinking, so the release app opens"
 area = "ci"
 broke = "the release APK builds and opens"
@@ -1936,7 +1936,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "0599f9e520c3111dc318014715370affa62c2c0b"
+sha = "0599f9e520"
 subject = "fix(mobile): bundle with Expo Router's runtime and one React, so the release APK builds"
 area = "ci"
 broke = "no behaviour changed"
@@ -1946,7 +1946,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "71f33c8503a2fb06d70e0551e44bb8e733610d75"
+sha = "71f33c8503"
 subject = "fix(core): count, list and say relative times without the Intl parts the phone lacks"
 area = "core"
 broke = "plural, relative-time and list words on the phone equal Intl's for both languages"
@@ -1956,7 +1956,7 @@ status = "done"
 rust_test = "todo"
 
 [[bug]]
-sha = "b5d1ac4cdb9558a7326dd08a867023696661d3ac"
+sha = "b5d1ac4cdb"
 subject = "fix(engine): write SHA-1's start value so the privacy check doesn't take it for a student number"
 area = "engine"
 broke = "SHA-1's start value is written so the privacy check never reads it as a student number"
@@ -1966,7 +1966,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "28fb99be30fa8d18243d1c0e2d2db50ec119fbe2"
+sha = "28fb99be30"
 subject = "fix(mobile): find a library's own copy of a package, so the release APK's JavaScript bundles"
 area = "ci"
 broke = "the release APK builds and opens"
@@ -1976,7 +1976,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "b99ecf62ae7fa874429e5da2156783ec93c87b05"
+sha = "b99ecf62ae"
 subject = "fix(six): tell a student when SIX wants their personal details updated first, instead of saying SIX changed (#280)"
 area = "engine"
 broke = "a SIX page asking for personal details first is its own state, never 'SIX changed'"
@@ -1985,7 +1985,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "8305611f82aa7e5abe846d6f2211c2a9854c4c8b"
+sha = "8305611f82"
 subject = "fix(report): attach the Edunex page that actually failed, so a problem report can be turned into a fix (#276)"
 area = "engine"
 broke = "a problem report keeps the Edunex answer that failed its check, not the last answer read"
@@ -1994,7 +1994,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "b254fbfb486ea231f8b8fedba99bfbe235f6bd9f"
+sha = "b254fbfb48"
 subject = "fix(report): keep a student's name out of the file links a problem report carries (#275)"
 area = "engine"
 broke = "a problem report never carries the student's name, even inside a file link"
@@ -2003,7 +2003,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "5c1d3e9bdf6301a0d7ae9dcd8acbc2c2f363643b"
+sha = "5c1d3e9bdf"
 subject = "fix(tasks): keep showing Tasks when Edunex leaves out whether the lecturer checked an answer (#273)"
 area = "engine"
 broke = "an Edunex answer without verified_at reads as not yet checked, and Tasks still show"
@@ -2012,7 +2012,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "f9d17f52656fa9e2b495aaf1dbcce1fe2fa9535c"
+sha = "f9d17f5265"
 subject = "fix(site): give Windows students the installer in a zip, so Chrome doesn't block the download (#272)"
 area = "site"
 broke = "the site's Windows download link points to the zipped installer"
@@ -2021,7 +2021,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "a8b89125db000d9be995d6b86069c403de997707"
+sha = "a8b89125db"
 subject = "fix(tasks): show a comment written on the website or another computer as soon as the Task page opens (#268)"
 area = "engine"
 broke = "opening a Task page reads its comment thread, at most once every 30 s"
@@ -2030,7 +2030,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "1ad6abd8b7b6b034d7d55a480e5c307380107a11"
+sha = "1ad6abd8b7"
 subject = "fix(desktop): really quit on Cmd+Q, instead of closing the window and staying open with nothing to show (#265)"
 area = "desktop"
 broke = "Cmd+Q always ends the app, never leaving it running with no window"
@@ -2039,7 +2039,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "87ce0a876e2183c5e583630c8d33f02ecbea9422"
+sha = "87ce0a876e"
 subject = "fix(update): download a new version even when an older one is waiting to install (#263)"
 area = "desktop"
 broke = "a newer release found is downloaded even while an older one waits to install"
@@ -2048,7 +2048,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "208fce864e5debca5f2600c4486d90eb87ee6b39"
+sha = "208fce864e"
 subject = "fix(six): stop flagging the fees page when it lists an IPI row (#259)"
 area = "engine"
 broke = "a one-off IPI or SPI row on SIX's fees page is no term's bill and never 'SIX changed'"
@@ -2057,7 +2057,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "11e0ed6ca49af71c50f07095e3d637cf2cf12dab"
+sha = "11e0ed6ca4"
 subject = "fix(six): one class SIX writes another way no longer hides the month's timetable, and its day is never called free (#250)"
 area = "core"
 broke = "a day with a class SIX shows but the app can't read is never called free"
@@ -2067,7 +2067,7 @@ status = "done"
 rust_test = "todo"
 
 [[bug]]
-sha = "38cf690712b9b7391727ca116097b3e40c3c7e15"
+sha = "38cf690712"
 subject = "fix(six): when SIX changes its course list, the rest of SIX keeps working and no course goes missing (#245)"
 area = "core"
 broke = "a SIX course list that changed or left a row out never drops this term's Edunex courses"
@@ -2076,7 +2076,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "7b50ec4757f06e16a34e3ce1e937561fa3034d35"
+sha = "7b50ec4757"
 subject = "fix(six): keep your bills, grades and KRS when SIX writes a cell or column another way (#247)"
 area = "engine"
 broke = "a SIX cell or column written another way blanks that detail and keeps the row, never drops the page"
@@ -2085,7 +2085,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "933041c426c51189174da84617374be01ab66642"
+sha = "933041c426"
 subject = "fix(six): keep a course when SIX writes its attendance another way, like for sick days (#244)"
 area = "engine"
 broke = "a course whose attendance SIX writes another way, like sick days, is kept, never dropped"
@@ -2094,7 +2094,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "800e1812054071709a6a285ffc5ce79c39de084d"
+sha = "800e181205"
 subject = "fix(welcome): the quiet button says Skip SIX, so it's clear what pressing it leaves out (#242)"
 area = "app-ui"
 broke = "the welcome's quiet button names the source it skips"
@@ -2103,7 +2103,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "da3a3b26cbd3853a8f3da1eaf793a5d3596ea5fe"
+sha = "da3a3b26cb"
 subject = "fix(welcome): one press connects Edunex and SIX, and the buttons morph instead of jumping (#240)"
 area = "desktop"
 broke = "one sign-in press connects both Edunex and SIX on the same Microsoft session"
@@ -2112,7 +2112,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "05c3a57f2fa3b49ca8d4df84a305b906208bcef7"
+sha = "05c3a57f2f"
 subject = "fix(six): when SIX changes one page, say so on its screens instead of over the whole app (#214)"
 area = "engine"
 broke = "one changed SIX page marks only its own datasets changed, never the whole of SIX"
@@ -2121,7 +2121,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "064a4b704a4203d41db485ca33c71dd6ec859ff8"
+sha = "064a4b704a"
 subject = "fix(six): show the rest of a SIX page when one row isn't recognised, and say which (#213)"
 area = "engine"
 broke = "one unrecognised row on a SIX page is skipped and named, and the rest of the page still shows"
@@ -2130,7 +2130,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "f961730f52efe6a6f5d7b98ad53743b662b65bf9"
+sha = "f961730f52"
 subject = "fix(welcome): make both \"Hubungkan\" buttons look pressable, so SIX's isn't mistaken for switched off (#216)"
 area = "app-ui"
 broke = "no app behaviour changed"
@@ -2140,7 +2140,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "2cf0512c86e0a555e4a6ed54f70c2ab3bc3a42a1"
+sha = "2cf0512c86"
 subject = "fix(privacy): take lecturers' staff numbers and a named photo out of the public test data (#223)"
 area = "ci"
 broke = "the public test data holds no lecturer's staff number or named photo"
@@ -2150,7 +2150,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "46dbe23b28ebfde40f72096d0c8d204a4d2a79c0"
+sha = "46dbe23b28"
 subject = "fix(catalog): read a new program SIX hasn't filled in yet, instead of saying SIX changed (#211)"
 area = "engine"
 broke = "a catalog program with semesters but no courses yet reads as empty, never 'SIX changed'"
@@ -2159,7 +2159,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "18d315d4cd7a2af5bb181cdf6bb0d48627992c72"
+sha = "18d315d4cd"
 subject = "fix(six): keep SIX connected when the fees page lists an SPI row (#210)"
 area = "engine"
 broke = "an SPI row on SIX's fees page is no term's bill and keeps SIX connected"
@@ -2168,7 +2168,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "df72bdac52ad728b4e632b4e9b8491c30005566e"
+sha = "df72bdac52"
 subject = "fix(files): make the loading placeholder pulse smoothly, instead of in jerky steps (#207)"
 area = "app-ui"
 broke = "no app behaviour changed"
@@ -2178,7 +2178,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "9c7b9a5512fe27bf1dfb4520bcfb539b88ab811b"
+sha = "9c7b9a5512"
 subject = "fix(copy): say things in short, plain sentences, without semicolons or em dashes (#203)"
 area = "app-ui"
 broke = "on-screen words use short plain sentences, without semicolons or em dashes"
@@ -2188,7 +2188,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "7dfae85a8a39e972300bafc476a9a7eece556d5b"
+sha = "7dfae85a8a"
 subject = "fix(files): open a file in one smooth motion, and the first one sooner (#201)"
 area = "app-ui"
 broke = "a file's viewer opens in one motion and draws its content only once the panel has stopped"
@@ -2197,7 +2197,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "47ff153d0b91a64220df2fd0110ee4d3d8f57e1a"
+sha = "47ff153d0b"
 subject = "fix(presence): show your attendance so far on each course, and keep red for what's lost (#202)"
 area = "app-ui"
 broke = "each course shows its attendance so far, and red only for absences already lost"
@@ -2206,7 +2206,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "5418b422f73d978f3c1babf7069fb205bb2f4601"
+sha = "5418b422f7"
 subject = "fix(colors): make Settings' course colors fit, and keep its close button in sight (#204)"
 area = "app-ui"
 broke = "no app behaviour changed"
@@ -2216,7 +2216,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "157c8f7700b06d3d2b2b0df51af62e5b9cdc1725"
+sha = "157c8f7700"
 subject = "fix(home): never call a day free when something is due that day, and let you pick how far Needs you looks (#200)"
 area = "core"
 broke = "a day with something due is never called free"
@@ -2225,7 +2225,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "5e630126376ffa586daeb0c30acd463e87508f8b"
+sha = "5e63012637"
 subject = "fix(mac): quit for real on ⌘Q, instead of closing the window and staying open (#197)"
 area = "desktop"
 broke = "Cmd-Q on a Mac always quits the app, never just closes the window"
@@ -2234,7 +2234,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "6be6b48f8fa6dc05a35f4e1a1553622e6796136f"
+sha = "6be6b48f8f"
 subject = "fix(colors): give every course a color that reads in light and dark and never moves by itself (#190)"
 area = "core"
 broke = "a course keeps its colour unless the Student picks one, and no two courses of a term share one while colours last"
@@ -2244,7 +2244,7 @@ status = "done"
 rust_test = "todo"
 
 [[bug]]
-sha = "c5cca536b8cf2244fcf847ed02e654eda48daa71"
+sha = "c5cca536b8"
 subject = "fix(courses): go back to the module you came from, not the newest one (#189)"
 area = "app-ui"
 broke = "Back from a course returns to the module the Student came from, not the newest one"
@@ -2253,7 +2253,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "6255715e47e8cd031317b28c3edba9fe58931b91"
+sha = "6255715e47"
 subject = "fix(ui): keep every screen readable, reachable by keyboard and usable zoomed in, and say what to do when something fails (#182)"
 area = "app-ui"
 broke = "every screen is readable, reachable by keyboard and usable zoomed in"
@@ -2262,7 +2262,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "ca896fb01559159d93f8fbdf373bafff3185c0da"
+sha = "ca896fb015"
 subject = "fix(mac): stop asking for the Mac password after every update, with a keychain helper that never changes (#178)"
 area = "desktop"
 broke = "a Mac sign-in stays sealed under the same key across updates, never asking for the password again"
@@ -2271,7 +2271,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "22f889f31d8efefbf858fe62622ce89d5360dd8a"
+sha = "22f889f31d"
 subject = "fix(tray): show the Edunex Plus mark in the Mac menu bar, not a blank square (#174)"
 area = "desktop"
 broke = "no behaviour changed"
@@ -2281,7 +2281,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "7fc204ae7cc7e72ff6868a9dfb9ae7cb8e6cc93c"
+sha = "7fc204ae7c"
 subject = "fix(materials): open a PowerPoint, Word or Excel file that Edunex labels as the other version (#168)"
 area = "desktop"
 broke = "a Word, Excel or PowerPoint file opens as whichever generation its bytes are, whatever Edunex labels it"
@@ -2290,7 +2290,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "e66c84a2e670dc77acb285d01602eacc80b3cf12"
+sha = "e66c84a2e6"
 subject = "fix(files): list and open the apps for a file on Windows too, and put its folder in the open menu (#167)"
 area = "desktop"
 broke = "the apps that can open a file are listed on Windows too"
@@ -2299,7 +2299,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "a9e5d874b4bebd33c0c0149be0282cf152b84a58"
+sha = "a9e5d874b4"
 subject = "fix(readme): Remove CI badge from README"
 area = "docs"
 broke = "the README shows no stale badge"
@@ -2309,7 +2309,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "a9ee6c3f6be167c486d7c771a4cc40d9cf923bf5"
+sha = "a9ee6c3f6b"
 subject = "fix(demo): stop the screens check hanging when the demo starts slowly on a busy machine (#145)"
 area = "ci"
 broke = "no behaviour changed"
@@ -2319,7 +2319,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "29ddf7227a85ec2ae542336131ae82769fbfafa9"
+sha = "29ddf7227a"
 subject = "fix(settings): say \"Keluar & hapus data\" removes your data, not everything the app keeps (#134)"
 area = "app-ui"
 broke = "no behaviour changed, only words on screen"
@@ -2329,7 +2329,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "573fc95d165452249f206c3b3b5e40eaa13fef13"
+sha = "573fc95d16"
 subject = "fix(ci): stop the before-and-after screen tours from hanging on one virtual screen (#131)"
 area = "ci"
 broke = "the before-and-after screen tours never hang on one virtual screen"
@@ -2339,7 +2339,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "6c71c526d70f8a72b6f1f8c551b4e8f5fe9898dc"
+sha = "6c71c526d7"
 subject = "fix(beranda): show \"remind me later\" on every row, today's deadlines too (#117)"
 area = "core"
 broke = "every Beranda row, today's deadlines too, can be put off, never past when it turns urgent"
@@ -2348,7 +2348,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "49b1fb6547aa395a7f2615d4273c1f27e890e73b"
+sha = "49b1fb6547"
 subject = "fix(beranda): show an online class that's on now, even if only on Edunex (#106)"
 area = "core"
 broke = "an online class on now shows on Beranda's card even when only Edunex announced it"
@@ -2357,7 +2357,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "5a0480af61e0eea4626d723977afc7bd621462af"
+sha = "5a0480af61"
 subject = "fix(beranda): show today's class's Presence and the day it closes (#104)"
 area = "core"
 broke = "a Presence pairs with the class of its day it overlaps most, never a later class it stays open into"
@@ -2366,7 +2366,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "882da31e4f12fc49832f326947e017d6356bbde2"
+sha = "882da31e4f"
 subject = "fix(hand-in): upload and save answers the way Edunex's website does (#96)"
 area = "engine"
 broke = "a hand-in sends the same requests Edunex's own website sends"
@@ -2375,7 +2375,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "fa6de4ff0bc1cd83ba95a007efc43ab8509dda9e"
+sha = "fa6de4ff0b"
 subject = "fix(exams): stop a take-home due later reading as a date conflict (#95)"
 area = "core"
 broke = "a take-home due on another day than the exam's sitting is a second part, never a date conflict"
@@ -2384,7 +2384,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "7e703ad136cab1d2bbb3f9fdba2ff9690dfb22a5"
+sha = "7e703ad136"
 subject = "fix(ui): stop rows from starting or ending with a stray \"·\" (#93)"
 area = "app-ui"
 broke = "a line of facts never starts or ends with a stray '·'"
@@ -2393,7 +2393,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "6f3ad988a056112288b6eb13bc4bad3dba1ea80f"
+sha = "6f3ad988a0"
 subject = "fix: the Linux .deb opens on a fresh Ubuntu"
 area = "ci"
 broke = "no app behaviour changed"
@@ -2403,7 +2403,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "89e45cf20d5d025ee31814a502be0aa7f63e4f99"
+sha = "89e45cf20d"
 subject = "fix: what the real-data tour found"
 area = "app-ui"
 broke = "a screen that needs SIX offers a SIX sign-in while SIX is signed out"
@@ -2412,16 +2412,17 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "57d4183452ed9ee41100a21d784932f385c9508c"
+sha = "57d4183452"
 subject = "fix: the first-run scan names SIX's public catalog when one of its pages changed"
 area = "core"
 broke = "a changed page of SIX's public catalog is named as the catalog in the first scan, never ITB's calendar"
-kind = "proptest"
-test = ""
-status = "todo"
+kind = "fast-check"
+test = "a changed page of SIX's public catalog is named as the catalog in the first scan, never ITB's calendar"
+status = "done"
+rust_test = "todo"
 
 [[bug]]
-sha = "9d2f5f2493bd2c65894ce76b056e31a44885eed9"
+sha = "9d2f5f2493"
 subject = "fix: catalog pages that looked changed are read again at the next launch"
 area = "engine"
 broke = "a catalog page flagged changed is read again once at the next launch"
@@ -2430,7 +2431,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "83f36e50fd1c3e4c2587eeb9f44d5423b60133f1"
+sha = "83f36e50fd"
 subject = "fix: signing out of everything lets the next Student get their own first-run scan"
 area = "engine"
 broke = "signing out of everything resets the first-run scan for the next Student"
@@ -2439,7 +2440,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "dda621091227471441e74559c5fc4556f3109665"
+sha = "dda6210912"
 subject = "fix: read catalog codes with X, Y or Z in place of digits"
 area = "engine"
 broke = "a catalog code with X, Y or Z for a digit reads as a code, never a layout change"
@@ -2448,7 +2449,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "a76f18fd352343a0351f31d570d9a547c948140b"
+sha = "a76f18fd35"
 subject = "fix: sweep temporary files an interrupted save left behind"
 area = "desktop"
 broke = "temporary files left by an interrupted save are swept on the next start, recent ones kept"
@@ -2457,7 +2458,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "ff1c26c686d964f716475bc60e84847ca499c3fc"
+sha = "ff1c26c686"
 subject = "fix: zip, ppt and other EduNex uploads download with their extension (#74)"
 area = "core"
 broke = "an Edunex upload typed by its extension downloads with that extension"
@@ -2467,7 +2468,7 @@ status = "done"
 rust_test = "todo"
 
 [[bug]]
-sha = "754d2277a32ac1e1473062e585fc6dd42bfa8f1e"
+sha = "754d2277a3"
 subject = "fix(tray): satisfy callback lint rules"
 area = "desktop"
 broke = "no app behaviour changed"
@@ -2477,7 +2478,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "8aee0fea4e097e46fa3b7eb8286b70f5b9375ef1"
+sha = "8aee0fea4e"
 subject = "fix: resolve remaining review comments"
 area = "desktop"
 broke = "review cleanups keep the same behaviour"
@@ -2487,7 +2488,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "03a2fca85b6bfc7189d4557f1d87f720815d2291"
+sha = "03a2fca85b"
 subject = "fix(startup): handle platform readiness failure"
 area = "desktop"
 broke = "a failed platform readiness at startup quits the app, never leaves it hanging"
@@ -2496,7 +2497,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "c1cbdd89d0307c05b6a0c0724ac03a173bbf7cf1"
+sha = "c1cbdd89d0"
 subject = "fix: address static analysis findings"
 area = "desktop"
 broke = "no behaviour changed"
@@ -2506,7 +2507,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "86eaea842fcc8c5f4540abec143a067131c85249"
+sha = "86eaea842f"
 subject = "fix(platform): propagate webview read cancellation"
 area = "desktop"
 broke = "an aborted or timed-out webview read cancels the read it started"
@@ -2515,7 +2516,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "3d445e09643f858c21281ac5166093129008c700"
+sha = "3d445e0964"
 subject = "fix(platform): cancel pending webview reads"
 area = "desktop"
 broke = "a webview read stops waiting once its caller aborts"
@@ -2524,7 +2525,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "4b0e0d9251590f6de754f36191e75c760f57fabe"
+sha = "4b0e0d9251"
 subject = "fix(auth): own capture polling in application runtime"
 area = "desktop"
 broke = "a stopped sign-in capture leaves no polling behind and ignores late webview results"
@@ -2533,7 +2534,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "d6e46c6da6ed5e3fb0788393c999097c7c2ebcc4"
+sha = "d6e46c6da6"
 subject = "fix(auth): cancel webview capture reads on shutdown"
 area = "desktop"
 broke = "stopping the sign-in capture cancels its pending read and ignores a late result"
@@ -2542,7 +2543,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "232d2ae8f6c6d81c70a619e0880f66706043faa0"
+sha = "232d2ae8f6"
 subject = "fix(sync): avoid dynamic feed dispatch"
 area = "engine"
 broke = "no app behaviour changed"
@@ -2552,7 +2553,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "6bee0bff9c2c77a1a3eb82daea71622cfaf6f203"
+sha = "6bee0bff9c"
 subject = "fix(ipc): await sync snapshot reads"
 area = "desktop"
 broke = "an IPC snapshot read answers with the snapshot itself, or null on failure"
@@ -2561,7 +2562,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "96d13bb9344069d27b5288f0ce8eb6d2ea09a652"
+sha = "96d13bb934"
 subject = "fix(notifications): tighten review feedback"
 area = "desktop"
 broke = "a failed save is logged with its error"
@@ -2571,7 +2572,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "55de23930cc94a5996533ffe6fcab142ebf52351"
+sha = "55de23930c"
 subject = "fix(api): model unavailable Cognisia payloads"
 area = "engine"
 broke = "no behaviour changed"
@@ -2581,7 +2582,7 @@ test = ""
 status = "done"
 
 [[bug]]
-sha = "2b03ca977788ff259292a2f2a8ce110cfd480ba2"
+sha = "2b03ca9777"
 subject = "fix: scope course feed to active enrollments"
 area = "engine"
 broke = "the course feed holds only courses that are both active and enrolled"
@@ -2590,7 +2591,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "e605386d388d41faaac9d2a69eadec7d3f44248c"
+sha = "e605386d38"
 subject = "fix: accept the SSO webhook's array accounts shape in capture (#18)"
 area = "desktop"
 broke = "a captured Edunex session is accepted whether its accounts are a list or a map"
@@ -2599,7 +2600,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "a83a9a0898010526e27612a8e6f49ed87e17877d"
+sha = "a83a9a0898"
 subject = "fix: capture loop died on first read against an empty frame (#18)"
 area = "desktop"
 broke = "the sign-in capture keeps one poll loop, never doubles on a second start, and restarts after stop"
@@ -2608,7 +2609,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "616e6023bfc38efbcedd019cacf7152053840fb7"
+sha = "616e6023bf"
 subject = "fix: align brand row with nav in macOS fullscreen (#32)"
 area = "app-ui"
 broke = "in macOS fullscreen the brand row lines up with the nav"
@@ -2617,7 +2618,7 @@ test = ""
 status = "todo"
 
 [[bug]]
-sha = "cf6dadf97f2202e9b7419adfbac90116e2c48036"
+sha = "cf6dadf97f"
 subject = "fix: quit when the last window closes with no tray (#32)"
 area = "desktop"
 broke = "with no tray, closing the last window quits the app"
@@ -2633,7 +2634,7 @@ broke = "a file that won't open on the phone leaves why in the app's log, so a r
 kind = "fast-check"
 test = ""
 status = "todo"
-fixed_by = "e62211b34320ae3649eb1c5bd7132fcddf11d711"
+fixed_by = "e62211b343"
 
 [[bug]]
 issue = 373
@@ -2663,7 +2664,7 @@ broke = "SIX asking for updated details shows as that ask with a button to open 
 kind = "fast-check"
 test = ""
 status = "todo"
-fixed_by = "6f1a7e426a57c41ab40197b9bcf04aecd6b004ce"
+fixed_by = "6f1a7e426a"
 
 [[bug]]
 issue = 365
@@ -2673,7 +2674,7 @@ broke = "SIX asking for updated details shows as that ask with a button to open 
 kind = "fast-check"
 test = ""
 status = "todo"
-fixed_by = "6f1a7e426a57c41ab40197b9bcf04aecd6b004ce"
+fixed_by = "6f1a7e426a"
 
 [[bug]]
 issue = 359
@@ -2683,7 +2684,7 @@ broke = "SIX asking for updated details shows as that ask with a button to open 
 kind = "fast-check"
 test = ""
 status = "todo"
-fixed_by = "6f1a7e426a57c41ab40197b9bcf04aecd6b004ce"
+fixed_by = "6f1a7e426a"
 
 [[bug]]
 issue = 356
@@ -2703,7 +2704,7 @@ broke = "in a program that needs a C, a D counts as not passed in Kurikulum and 
 kind = "proptest"
 test = ""
 status = "todo"
-fixed_by = "83c7d0eb71cb76173318f2a28c0db06c4729f368"
+fixed_by = "83c7d0eb71"
 
 [[bug]]
 issue = 330
