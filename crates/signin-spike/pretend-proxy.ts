@@ -11,7 +11,8 @@ const port = Number(process.argv[2] ?? 8788);
 const pages = new PretendSignInPages();
 const jar: CookieJar = new Map();
 const toHttp = (text: string) => text.replaceAll("https://", "http://");
-const autoSubmit = "<script>setTimeout(()=>{const f=document.forms[0];if(f){const p=f.querySelector('input[type=password]');if(p)p.value='x';f.submit()}},300)</script>";
+const autoSubmit =
+  "<script>setTimeout(()=>{const f=document.forms[0];if(f){const p=f.querySelector('input[type=password]');if(p)p.value='x';f.submit()}},300)</script>";
 
 createServer((req, res) => {
   const pretendHost = req.headers["x-pretend-host"];
