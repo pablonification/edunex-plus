@@ -27,7 +27,44 @@ Re-check any time: `signin-spike --check` (read-only, prints ok/not ok only).
 
 ## Disk (Phase 0 rule)
 
-Removed worktrees (merged into `main`, clean, no open files), via `git worktree remove`: see the list below once done.
+Before: 33 GB free (93%). Removed 21 worktrees under `~/.t3/worktrees/edunex-plus/` whose branch was merged into
+`main` (PR merged, or the branch an ancestor of `origin/main`), clean, with no process inside, via `git worktree
+remove` (one, `feat/update-while-away` (#380), was half-removed by an interrupted run and finished with `--force`
+after restoring its `.git` link). Then `npm cache clean --force`. After: **78 GB free (83%)**.
+
+| Worktree (under `~/.t3/worktrees/edunex-plus/`) | Branch | PR |
+| --- | --- | --- |
+| feat-daily-release-ca9be2c59f53a3a3 | feat/daily-release | #379 |
+| feat-update-while-away-7f9270beee823d09 | feat/update-while-away | #380 |
+| t3-0e0316c2 | feat/needs-you-done | #193 |
+| t3-1c7f8bee | fix/back-to-module | #189 |
+| t3-703a9d9a-923d6ec719fcc940 | fix/mobile-flows-comment | #390 |
+| t3-7f5d3ea9 | feat/course-colors-palette | #190 |
+| t3-c3526359 | feat/presence-absences-left | #192 |
+| t3-cfc6f195 | ci/windows-signing | #191 |
+| t3-e3343474 | release-alpha-19 | #239 |
+| t3-ecdb4a8e | feat/tasks-exams-one-list | #188 |
+| 11 more `t3-*` | t3/review-phone-file-logging{,-1,-2}, t3/full-send-nightly-release, t3/fix-issues-draft-release{,-summary,-summary-1,-summary-2,-summary-3}, t3/fix-open-issues-draft-release, t3/review-release-pr | none (each an ancestor of `origin/main`) |
+
+Kept: the 3 `edunex-nightly/wt/fix-*` worktrees (eligible, but they belong to the nightly automation, and the
+target was met without them), and every unmerged or dirty one.
+
+## Baseline (Phase 0, `origin/main` 670fccaf = 0.1.0-alpha.41)
+
+| What | Number | How |
+| --- | --- | --- |
+| Linux `.deb` amd64 | 98.0 MiB (102.8 MB) | `gh release view v0.1.0-alpha.41 --json assets` |
+| Linux `.AppImage` x86_64 | 113.5 MiB | same |
+| Windows Setup `.exe` | 110.0 MiB | same |
+| macOS `.dmg` arm64 / x64 | 87.7 / 98.8 MiB | same |
+| Android `.apk` / iPhone `.ipa` | 52.9 / 18.2 MiB | same |
+| Electron unpacked (Linux) | 276.3 MiB | `--appimage-extract`, `du -sb squashfs-root` |
+| Product code (tokei "code") | **104,809** (src/core 12,581; src/engine 9,655; src/desktop 4,704; src/app 30,732; mobile/src 45,330; mobile/app 1,163; mobile/modules 267; mobile/plugins 266; native 111) | `tokei 13` per dir, tests excluded (`-e '*.test.*'`; tests live in `test/`) |
+| `npm run check` wall | 1,914 s under heavy load (3 builds + installs); 5 fails, all environmental: the distro Node 22.22.1 is built without TypeScript stripping (`drift-fix-guard` ×4) and a 60 s timeout under load (`pdf-fill`); both files pass with the official Node 22.23.5 (`~/tools/node22`) | `npm run check` in the worktree |
+| Reference screenshots | 44 light, 41 dark, from CI at 670fccaf (`mobile.yml` run 46331848593, artifacts `desktop-shots-*`) | kept in the scratchpad, demo data only |
+| Idle RAM, tour RAM, PDF/docx RAM, 10-min RAM | pending: needs a quiet machine (3 children building) | `bench/ram/` (PSS + SwapPss over the tree), headless sway on the Intel GPU |
+| Cold start, frame times | pending: same | |
+| App-side sync cost, Node / Hermes | pending: `bench/sync` (harness child), Redroid + demo release APK (downloaded) | |
 
 ## Rounds
 
