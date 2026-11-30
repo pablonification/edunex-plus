@@ -6,6 +6,17 @@ Phase 0 (Mon 2026-11-30 23:20 WIB →). Worktree `feat/rust` at `/home/pabs/codi
 `origin/main` 670fccaf (0.1.0-alpha.41). Toolchain: rustc/cargo 1.100.1. Shared target dir
 `/home/pabs/.cache/edunex-rust-target`.
 
+## Real sign-in (Phase 0, step 6)
+
+2026-12-01 ~00:50 WIB: Arqila signed in once (Microsoft + MFA) in `crates/signin-spike`, a top-level wry
+window on **WebKitGTK 2.52.6** (Linux), reached over Tailscale via Xvfb + x11vnc (loopback) + noVNC (Tailscale
+IP only; torn down right after, password deleted). The window read Edunex's `localStorage.auth`, went on to SIX
+by itself (Microsoft remembered the account), saw the Logout link and read `khongguan` with `cookies_for_url`.
+Both are in the Secret Service keyring (gnome-keyring, service `edunex-plus-spike`, users `edunex` / `six`;
+the `login` keyring on this headless box is unencrypted). Liveness: `edunex: ok`, `six: ok`. MFA works in
+WebKitGTK; no UA override or system-browser fallback needed. Windows (WebView2) and macOS (WKWebView): not yet.
+Re-check any time: `signin-spike --check` (read-only, prints ok/not ok only).
+
 ## Environments
 
 | Machine | Status (2026-11-30 23:30 WIB) | Cores | RAM | Free disk | Use |
