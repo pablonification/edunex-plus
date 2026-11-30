@@ -53,14 +53,8 @@ pub fn parse(html: &str) -> Document {
 pub fn is_js_space(c: char) -> bool {
     matches!(
         c,
-        '\t' | '\n'
-            | '\u{b}'
-            | '\u{c}'
-            | '\r'
-            | ' '
-            | '\u{a0}'
-            | '\u{1680}'
-            | '\u{2000}'..='\u{200a}'
+        '\t' | '\n' | '\u{b}' | '\u{c}' | '\r' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'
+            ..='\u{200a}'
                 | '\u{2028}'
                 | '\u{2029}'
                 | '\u{202f}'
@@ -153,8 +147,8 @@ impl Document {
 
     /// domutils' `textContent`: every text under `id`, comments left out.
     fn text_into(&self, id: NodeId, out: &mut String) {
-        for at in id..self.ends[id] {
-            if let Data::Text(text) = &self.nodes[at].data {
+        for node in &self.nodes[id..self.ends[id]] {
+            if let Data::Text(text) = &node.data {
                 out.push_str(text);
             }
         }
@@ -266,7 +260,10 @@ impl<'d> Node<'d> {
     /// Every child node, text too.
     pub fn child_nodes(&self) -> impl Iterator<Item = Node<'d>> + 'd {
         let doc = self.doc;
-        doc.nodes[self.id].children.iter().map(move |&id| doc.node(id))
+        doc.nodes[self.id]
+            .children
+            .iter()
+            .map(move |&id| doc.node(id))
     }
 
     /// The element children matching `selector` (cheerio's `.children("th, td")`).

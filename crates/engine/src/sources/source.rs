@@ -16,7 +16,8 @@ use crate::sync::scheduler::Priority;
 use edunex_core::Dataset;
 use edunex_core::models::{SkippedRow, SourceId};
 use serde_json::Value;
-use std::sync::Arc;
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
 
 /// A response as it came: where from, its status, its body (SIX's HTML, Edunex's JSON).
 #[derive(Debug, Clone, PartialEq)]
@@ -76,7 +77,8 @@ impl Transport for Noting {
 pub type Current<'a> = &'a dyn Fn() -> bool;
 
 /// One run of a feed: it reads through `read`'s view of the network and stores through the context's.
-pub type FeedRun = Arc<dyn Fn(Current<'_>, Arc<dyn FeedRead>) -> Result<(), EngineError> + Send + Sync>;
+pub type FeedRun =
+    Arc<dyn Fn(Current<'_>, Arc<dyn FeedRead>) -> Result<(), EngineError> + Send + Sync>;
 
 /// A feed (`FeedSpec`): what the scheduler runs, and what its runs fill.
 #[derive(Clone)]
@@ -144,7 +146,12 @@ pub trait SourceContext: Send + Sync {
     fn get_value(&self, name: &str) -> Option<Value>;
     /// Stores a fresh value; true when it changed. `skipped`: the rows of its page the reader left out,
     /// kept in "<source>.skipped"; none clears what an earlier read left out.
-    fn set_value(&self, name: &str, value: Value, skipped: &[SkippedRow]) -> Result<bool, EngineError>;
+    fn set_value(
+        &self,
+        name: &str,
+        value: Value,
+        skipped: &[SkippedRow],
+    ) -> Result<bool, EngineError>;
     /// Forgets every dataset whose name starts with `prefix`.
     fn remove(&self, prefix: &str) -> Result<(), EngineError>;
     fn feed(&self, feed: Feed);
@@ -160,7 +167,11 @@ pub trait SourceContext: Send + Sync {
 pub trait Datasets {
     /// The stored value, or None (also when it no longer reads as its shape).
     fn get<D: Dataset>(&self) -> Option<D::Value>;
-    fn set<D: Dataset>(&self, value: &D::Value, skipped: &[SkippedRow]) -> Result<bool, EngineError>;
+    fn set<D: Dataset>(
+        &self,
+        value: &D::Value,
+        skipped: &[SkippedRow],
+    ) -> Result<bool, EngineError>;
 }
 
 impl<C: SourceContext + ?Sized> Datasets for C {
@@ -168,7 +179,11 @@ impl<C: SourceContext + ?Sized> Datasets for C {
         serde_json::from_value(self.get_value(D::NAME)?).ok()
     }
 
-    fn set<D: Dataset>(&self, value: &D::Value, skipped: &[SkippedRow]) -> Result<bool, EngineError> {
+    fn set<D: Dataset>(
+        &self,
+        value: &D::Value,
+        skipped: &[SkippedRow],
+    ) -> Result<bool, EngineError> {
         let json = serde_json::to_value(value).map_err(|error| {
             EngineError::new(
                 edunex_core::models::ErrorKind::Failed,
@@ -205,5 +220,177 @@ pub trait Source: Send + Sync {
         _input: &Value,
     ) -> Option<Result<Value, EngineError>> {
         None
+    }
+}
+
+/// A [`SourceContext`] in memory: what the TS engine's `contextFor` does with a store (the source's
+/// "<source>.skipped" notes too), without the scheduler. For tests and the differential harness: feeds are
+/// kept to be run by hand, and `run_now` notes what it asked for.
+pub struct MemoryContext {
+    inner: Arc<Memory>,
+    read: Arc<dyn FeedRead>,
+}
+
+struct Memory {
+    transport: Arc<dyn Transport>,
+    clock: Arc<dyn Clock>,
+    user_agent: String,
+    datasets: Mutex<BTreeMap<String, Value>>,
+    feeds: Mutex<Vec<Feed>>,
+    asked: Mutex<Vec<String>>,
+    lines: Mutex<BTreeMap<String, Line>>,
+}
+
+impl MemoryContext {
+    pub fn new(transport: Arc<dyn Transport>, clock: Arc<dyn Clock>) -> Arc<Self> {
+        Arc::new(Self {
+            inner: Arc::new(Memory {
+                transport,
+                clock,
+                user_agent: "EdunexPlus/test".into(),
+                datasets: Mutex::default(),
+                feeds: Mutex::default(),
+                asked: Mutex::default(),
+                lines: Mutex::default(),
+            }),
+            read: unnoted(),
+        })
+    }
+
+    /// Every dataset as stored, by name.
+    pub fn datasets(&self) -> BTreeMap<String, Value> {
+        self.inner.datasets.lock().expect("datasets").clone()
+    }
+
+    pub fn put(&self, name: &str, value: Value) {
+        self.inner
+            .datasets
+            .lock()
+            .expect("datasets")
+            .insert(name.to_string(), value);
+    }
+
+    /// The feeds the source registered.
+    pub fn feeds(&self) -> Vec<Feed> {
+        self.inner.feeds.lock().expect("feeds").clone()
+    }
+
+    pub fn feed_named(&self, name: &str) -> Option<Feed> {
+        self.feeds().into_iter().find(|feed| feed.name == name)
+    }
+
+    /// Runs one registered feed now, its session current.
+    pub fn run(&self, name: &str) -> Result<(), EngineError> {
+        let feed = self
+            .feed_named(name)
+            .unwrap_or_else(|| panic!("no feed {name}"));
+        (feed.run)(&|| true, unnoted())
+    }
+
+    /// Which of the given feeds `run_now` asked for since the last look.
+    pub fn take_asked(&self, among: &[&str]) -> Vec<String> {
+        let mut asked = self.inner.asked.lock().expect("asked");
+        let out = asked
+            .iter()
+            .filter(|a| among.contains(&a.as_str()))
+            .cloned()
+            .collect();
+        asked.clear();
+        out
+    }
+}
+
+impl SourceContext for MemoryContext {
+    fn transport(&self) -> Arc<dyn Transport> {
+        self.inner.transport.clone()
+    }
+
+    fn clock(&self) -> Arc<dyn Clock> {
+        self.inner.clock.clone()
+    }
+
+    fn user_agent(&self) -> String {
+        self.inner.user_agent.clone()
+    }
+
+    fn get_value(&self, name: &str) -> Option<Value> {
+        self.inner
+            .datasets
+            .lock()
+            .expect("datasets")
+            .get(name)
+            .cloned()
+    }
+
+    fn set_value(
+        &self,
+        name: &str,
+        value: Value,
+        skipped: &[SkippedRow],
+    ) -> Result<bool, EngineError> {
+        let mut datasets = self.inner.datasets.lock().expect("datasets");
+        let changed = datasets.get(name) != Some(&value);
+        datasets.insert(name.to_string(), value);
+        self.read.stored(name, skipped);
+        // What a read left out, in "six.skipped" (only SIX keeps one): a read that left nothing out clears it.
+        if name.starts_with("six.") {
+            let notes = "six.skipped";
+            let mut kept = datasets
+                .get(notes)
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            let earlier = kept.remove(name).is_some();
+            if earlier || !skipped.is_empty() {
+                if !skipped.is_empty() {
+                    kept.insert(
+                        name.to_string(),
+                        serde_json::to_value(skipped).unwrap_or_default(),
+                    );
+                }
+                datasets.insert(notes.to_string(), Value::Object(kept));
+            }
+        }
+        Ok(changed)
+    }
+
+    fn remove(&self, prefix: &str) -> Result<(), EngineError> {
+        self.inner
+            .datasets
+            .lock()
+            .expect("datasets")
+            .retain(|name, _| !name.starts_with(prefix));
+        Ok(())
+    }
+
+    fn feed(&self, feed: Feed) {
+        self.inner.feeds.lock().expect("feeds").push(feed);
+    }
+
+    fn run_now(&self, matches: Box<dyn Fn(&str) -> bool + Send + Sync>) {
+        let names: Vec<String> = self
+            .feeds()
+            .into_iter()
+            .map(|f| f.name)
+            .filter(|n| matches(n))
+            .collect();
+        self.inner.asked.lock().expect("asked").extend(names);
+    }
+
+    fn pace(&self, site: &str) -> Line {
+        self.inner
+            .lines
+            .lock()
+            .expect("lines")
+            .entry(site.to_string())
+            .or_insert_with(|| Line::for_site(self.inner.clock.clone(), site))
+            .clone()
+    }
+
+    fn for_read(&self, read: Arc<dyn FeedRead>) -> Arc<dyn SourceContext> {
+        Arc::new(MemoryContext {
+            inner: self.inner.clone(),
+            read,
+        })
     }
 }

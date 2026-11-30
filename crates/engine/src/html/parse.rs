@@ -207,14 +207,7 @@ fn is_foreign_context(name: &str) -> bool {
 fn is_html_integration(name: &str) -> bool {
     matches!(
         name,
-        "mi" | "mo"
-            | "mn"
-            | "ms"
-            | "mtext"
-            | "annotation-xml"
-            | "foreignobject"
-            | "desc"
-            | "title"
+        "mi" | "mo" | "mn" | "ms" | "mtext" | "annotation-xml" | "foreignobject" | "desc" | "title"
     )
 }
 
@@ -253,7 +246,11 @@ impl<'a> Builder<'a> {
         }
     }
 
+    /// The input between two places; nothing when they cross (a comment as short as `<!-->`).
     fn slice(&self, start: usize, end: usize) -> &'a str {
+        if start >= end {
+            return "";
+        }
         &self.input[start..end]
     }
 

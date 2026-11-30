@@ -158,7 +158,13 @@ mod tests {
             .each(
                 ["a", "?", "b"],
                 |row| format!("  row   {row} "),
-                |row| if *row == "?" { Err(odd("odd")) } else { Ok(*row) },
+                |row| {
+                    if *row == "?" {
+                        Err(odd("odd"))
+                    } else {
+                        Ok(*row)
+                    }
+                },
             )
             .unwrap();
         assert_eq!(read, ["a", "b"]);
