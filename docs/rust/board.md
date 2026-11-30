@@ -68,6 +68,7 @@ target was met without them), and every unmerged or dirty one.
 | RAM after 10 minutes idle | **264.2 MiB** (first run 343.4; Chromium trims after idle) | same |
 | Cold start, saved data → window drawn with data | median **5,732 ms** of 7 (28,467 17,308 9,867 4,640 3,749 3,628 5,732; first ones disk-cold, the box loaded by builds); best 3,628 ms | same script, fresh launch each |
 | Frame times, p95 (frames > 50 ms) | sidebar switch **16.8** (0) · Tugas scroll **18.1** (0) · Jadwal scroll **18.9** (0) · search dialog open/close **18.2** (0) · theme switch **19.2** (0) · idle with countdowns **18.9** (0) ms | `bench/frames/electron.mjs`: the renderer's rAF intervals per motion, median of 3 runs, same compositor and priority. Sign-in → finishing isn't reachable in the signed-in demo: measured on the Rust side only, judged by eye against the `first-run` demo |
+| Screen-reader tree (AT-SPI), Beranda | 222 nodes, 164 named, 49 focusable, 18 interactive nodes without a name (list items whose text sits in their children, as Chromium exposes them) | `bench/a11y/dump.py electron` with `--force-renderer-accessibility`; the AT-SPI bus from `at-spi-bus-launcher` on the user session bus |
 | Phone: Hermes sync cost, Redroid RAM | before the phone work starts (the desktop work doesn't change the phone) | demo release APK from CI run 46331848593, downloaded |
 | App-side sync cost, Node / Hermes | pending: `bench/sync` (harness child), Redroid + demo release APK (downloaded) | |
 
