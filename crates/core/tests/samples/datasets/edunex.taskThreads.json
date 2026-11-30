@@ -1,0 +1,54 @@
+[
+ {
+  "taskId": 113986,
+  "answerId": 2644208,
+  "messages": [],
+  "readAt": 1791448434000,
+  "seen": "2644208|true|1789297198000||"
+ },
+ {
+  "taskId": 117001,
+  "answerId": 2698258,
+  "messages": [
+   {
+    "id": 99136,
+    "at": 1790085542000,
+    "from": "lecturer",
+    "name": "Dr. Fajar Yuliana, S.T., M.T.",
+    "html": "<p>Sudah sesuai template. Lanjutkan ke Bab II.</p>",
+    "files": []
+   },
+   {
+    "id": 9000000,
+    "at": 1791419634000,
+    "from": "lecturer",
+    "name": "Dr. Fajar Yuliana, S.T., M.T.",
+    "html": "<p>Bab I sudah cukup jelas, tapi perlu dilengkapi:</p><ol><li>Tambahkan data pendukung pada latar belakang masalah.</li><li>Rumusan masalah dan tujuan harus saling berpasangan.</li></ol>",
+    "files": []
+   }
+  ],
+  "readAt": 1791448434000,
+  "seen": "2698258|false|1791419634000|1791419634000|1791419634000"
+ },
+ {
+  "taskId": 117044,
+  "answerId": 2690141,
+  "messages": [],
+  "readAt": 1791434034000,
+  "seen": "2690141|true|1789550133000||"
+ },
+ {
+  "taskId": 117432,
+  "answerId": 2689938,
+  "messages": [],
+  "readAt": 1791448434000,
+  "seen": "2689938|true|1789547346000||"
+ },
+ {
+  "taskId": 118842,
+  "answerId": 2723631,
+  "messages": [],
+  "readAt": 1791448434000,
+  "seen": "2723631|true|1790244557000||"
+ }
+]

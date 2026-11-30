@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/signin-spike"]
+members = ["crates/core", "crates/signin-spike"]
 
 [workspace.package]
 edition = "2024"

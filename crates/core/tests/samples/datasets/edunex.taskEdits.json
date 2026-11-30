@@ -1,0 +1,30 @@
+[
+ {
+  "taskId": 117001,
+  "at": 1791419580000,
+  "since": 1790082511000,
+  "seenAt": 1791419633000,
+  "changes": [
+   {
+    "kind": "deadline",
+    "from": 1790355540000,
+    "to": 1791824340000
+   },
+   {
+    "kind": "instructions",
+    "before": "Kerjakan Bab I dari template proposal TA.\nKetentuan Pengumpulan:\n1. File diunggah dengan format .pdf dan sertakan juga link drive file.\n2. Penamaan file ‘NIM Nama - Tugas 01.pdf’.",
+    "after": "Kumpulkan ulang Bab I yang sudah direvisi memakai template terbaru, paling lambat Senin, 12 Oktober 2026 pukul 23.59.\nFormat berkas PDF, nama berkas NIM_Bab1.pdf."
+   },
+   {
+    "kind": "files",
+    "added": [
+     {
+      "name": "brief-v2.pdf",
+      "url": "https://edunexfixture.blob.core.windows.net/edunex/fixture-brief-v2"
+     }
+    ],
+    "removed": []
+   }
+  ]
+ }
+]

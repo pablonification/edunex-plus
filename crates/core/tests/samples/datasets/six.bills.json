@@ -1,0 +1,135 @@
+[
+ {
+  "term": "2023-1",
+  "amount": 10500000,
+  "paid": 10500000,
+  "status": "paid",
+  "dueDate": "2023-08-20",
+  "dueAt": 1692550799999,
+  "instalments": [],
+  "nextDueAt": null
+ },
+ {
+  "term": "2023-2",
+  "amount": 10500000,
+  "paid": 10500000,
+  "status": "paid",
+  "dueDate": "2024-03-24",
+  "dueAt": 1711299599999,
+  "instalments": [
+   {
+    "number": 1,
+    "amount": 5250000,
+    "dueDate": "2024-02-04",
+    "dueAt": 1707065999999
+   },
+   {
+    "number": 2,
+    "amount": 5250000,
+    "dueDate": "2024-03-24",
+    "dueAt": 1711299599999
+   }
+  ],
+  "nextDueAt": null
+ },
+ {
+  "term": "2023-3",
+  "amount": null,
+  "paid": null,
+  "status": "not-billed",
+  "dueDate": null,
+  "dueAt": null,
+  "instalments": [],
+  "nextDueAt": null
+ },
+ {
+  "term": "2024-1",
+  "amount": 6000000,
+  "paid": 6000000,
+  "status": "paid",
+  "dueDate": "2024-09-08",
+  "dueAt": 1725814799999,
+  "instalments": [],
+  "nextDueAt": null
+ },
+ {
+  "term": "2024-2",
+  "amount": 6000000,
+  "paid": 6000000,
+  "status": "paid",
+  "dueDate": "2025-02-16",
+  "dueAt": 1739725199999,
+  "instalments": [],
+  "nextDueAt": null
+ },
+ {
+  "term": "2024-3",
+  "amount": null,
+  "paid": null,
+  "status": "not-billed",
+  "dueDate": null,
+  "dueAt": null,
+  "instalments": [],
+  "nextDueAt": null
+ },
+ {
+  "term": "2025-1",
+  "amount": 5400000,
+  "paid": 5400000,
+  "status": "paid",
+  "dueDate": "2025-09-01",
+  "dueAt": 1756745999999,
+  "instalments": [],
+  "nextDueAt": null
+ },
+ {
+  "term": "2025-2",
+  "amount": 5400000,
+  "paid": 5400000,
+  "status": "paid",
+  "dueDate": "2026-02-08",
+  "dueAt": 1770569999999,
+  "instalments": [],
+  "nextDueAt": null
+ },
+ {
+  "term": "2025-3",
+  "amount": null,
+  "paid": null,
+  "status": "not-billed",
+  "dueDate": null,
+  "dueAt": null,
+  "instalments": [],
+  "nextDueAt": null
+ },
+ {
+  "term": "2026-1",
+  "amount": 5400000,
+  "paid": null,
+  "status": "unknown",
+  "dueDate": "2026-08-24",
+  "dueAt": 1787590799999,
+  "instalments": [],
+  "nextDueAt": null
+ },
+ {
+  "term": "2026-2",
+  "amount": null,
+  "paid": null,
+  "status": "not-billed",
+  "dueDate": null,
+  "dueAt": null,
+  "instalments": [],
+  "nextDueAt": null
+ },
+ {
+  "term": "2026-3",
+  "amount": null,
+  "paid": null,
+  "status": "not-billed",
+  "dueDate": null,
+  "dueAt": null,
+  "instalments": [],
+  "nextDueAt": null
+ }
+]

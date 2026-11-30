@@ -1,0 +1,360 @@
+{
+ "DK4073": [],
+ "II4091": [
+  {
+   "id": 2243736,
+   "courseId": 95326,
+   "classId": 87103,
+   "start": 1787727600000,
+   "end": 1787734800000,
+   "opensAt": 1787727600000,
+   "closesAt": 1787734800000,
+   "topic": "01 Pengantar Proposal TA",
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": {
+    "present": true,
+    "at": 1787727600000
+   }
+  },
+  {
+   "id": 2243739,
+   "courseId": 95326,
+   "classId": 87103,
+   "start": 1789718400000,
+   "end": 1789725600000,
+   "opensAt": 1789718400000,
+   "closesAt": 1789750740000,
+   "topic": "Tugas",
+   "note": "Presensi dengan submit Tugas 01 Bab I",
+   "countsBy": [
+    {
+     "kind": "assignment",
+     "id": "117001"
+    }
+   ],
+   "url": "https://edunex.itb.ac.id/courses/95326/preview/450222",
+   "recorded": {
+    "present": true,
+    "at": 1789726573000
+   }
+  },
+  {
+   "id": 2243740,
+   "courseId": 95326,
+   "classId": 87103,
+   "start": 1792137600000,
+   "end": 1792169940000,
+   "opensAt": 1792137600000,
+   "closesAt": 1792169940000,
+   "topic": "Tugas",
+   "note": "Presensi dengan submit Tugas 02 Bab II",
+   "countsBy": [
+    {
+     "kind": "assignment",
+     "id": "117003"
+    }
+   ],
+   "url": "https://edunex.itb.ac.id/courses/95326/preview/450222",
+   "recorded": null
+  },
+  {
+   "id": 2243744,
+   "courseId": 95326,
+   "classId": 87103,
+   "start": 1793347200000,
+   "end": 1793379540000,
+   "opensAt": 1793347200000,
+   "closesAt": 1793379540000,
+   "topic": "Tugas",
+   "note": "Presensi dengan submit Tugas 03 Bab III",
+   "countsBy": [
+    {
+     "kind": "assignment",
+     "id": "117010"
+    }
+   ],
+   "url": "https://edunex.itb.ac.id/courses/95326/preview/450222",
+   "recorded": null
+  },
+  {
+   "id": 2243746,
+   "courseId": 95326,
+   "classId": 87103,
+   "start": 1794556800000,
+   "end": 1794589140000,
+   "opensAt": 1794556800000,
+   "closesAt": 1794589140000,
+   "topic": "Tugas",
+   "note": "Presensi dengan submit Tugas 04 Bab IV & V",
+   "countsBy": [
+    {
+     "kind": "assignment",
+     "id": "117023"
+    }
+   ],
+   "url": "https://edunex.itb.ac.id/courses/95326/preview/450222",
+   "recorded": null
+  },
+  {
+   "id": 2243748,
+   "courseId": 95326,
+   "classId": 87103,
+   "start": 1794985200000,
+   "end": 1794992400000,
+   "opensAt": 1794985200000,
+   "closesAt": 1794992400000,
+   "topic": null,
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": null
+  },
+  {
+   "id": 2243749,
+   "courseId": 95326,
+   "classId": 87103,
+   "start": 1795590000000,
+   "end": 1795597200000,
+   "opensAt": 1795590000000,
+   "closesAt": 1795597200000,
+   "topic": null,
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": null
+  },
+  {
+   "id": 2243750,
+   "courseId": 95326,
+   "classId": 87103,
+   "start": 1796194800000,
+   "end": 1796202000000,
+   "opensAt": 1796194800000,
+   "closesAt": 1796202000000,
+   "topic": null,
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": null
+  }
+ ],
+ "KU5014": [],
+ "PL3002": [
+  {
+   "id": 2194336,
+   "courseId": 95001,
+   "classId": 86778,
+   "start": 1787792400000,
+   "end": 1787797800000,
+   "opensAt": 1787792400000,
+   "closesAt": 1787797800000,
+   "topic": "Pendahuluan, CPL,CPMK, Kontrak Belajar",
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": {
+    "present": true,
+    "at": 1787792400000
+   }
+  },
+  {
+   "id": 2194337,
+   "courseId": 95001,
+   "classId": 86778,
+   "start": 1788397200000,
+   "end": 1788402600000,
+   "opensAt": 1788397200000,
+   "closesAt": 1788402600000,
+   "topic": "Inovasi Proses",
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": null
+  },
+  {
+   "id": 2194338,
+   "courseId": 95001,
+   "classId": 86778,
+   "start": 1789002000000,
+   "end": 1789007400000,
+   "opensAt": 1789002000000,
+   "closesAt": 1789007400000,
+   "topic": null,
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": null
+  },
+  {
+   "id": 2194339,
+   "courseId": 95001,
+   "classId": 86778,
+   "start": 1789606800000,
+   "end": 1789612200000,
+   "opensAt": 1789606800000,
+   "closesAt": 1789612200000,
+   "topic": null,
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": null
+  },
+  {
+   "id": 2194340,
+   "courseId": 95001,
+   "classId": 86778,
+   "start": 1790211600000,
+   "end": 1790217000000,
+   "opensAt": 1790211600000,
+   "closesAt": 1790217000000,
+   "topic": null,
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": null
+  },
+  {
+   "id": 2194341,
+   "courseId": 95001,
+   "classId": 86778,
+   "start": 1790816400000,
+   "end": 1790821800000,
+   "opensAt": 1790816400000,
+   "closesAt": 1790821800000,
+   "topic": null,
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": null
+  },
+  {
+   "id": 2194342,
+   "courseId": 95001,
+   "classId": 86778,
+   "start": 1791421200000,
+   "end": 1791426600000,
+   "opensAt": 1791421200000,
+   "closesAt": 1791426600000,
+   "topic": null,
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": null
+  },
+  {
+   "id": 2194343,
+   "courseId": 95001,
+   "classId": 86778,
+   "start": 1792026000000,
+   "end": 1792031400000,
+   "opensAt": 1792026000000,
+   "closesAt": 1792031400000,
+   "topic": null,
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": null
+  },
+  {
+   "id": 2194344,
+   "courseId": 95001,
+   "classId": 86778,
+   "start": 1792630800000,
+   "end": 1792636200000,
+   "opensAt": 1792630800000,
+   "closesAt": 1792636200000,
+   "topic": null,
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": null
+  },
+  {
+   "id": 2194345,
+   "courseId": 95001,
+   "classId": 86778,
+   "start": 1793235600000,
+   "end": 1793241000000,
+   "opensAt": 1793235600000,
+   "closesAt": 1793241000000,
+   "topic": null,
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": null
+  },
+  {
+   "id": 2194346,
+   "courseId": 95001,
+   "classId": 86778,
+   "start": 1793840400000,
+   "end": 1793845800000,
+   "opensAt": 1793840400000,
+   "closesAt": 1793845800000,
+   "topic": null,
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": null
+  },
+  {
+   "id": 2194347,
+   "courseId": 95001,
+   "classId": 86778,
+   "start": 1794445200000,
+   "end": 1794450600000,
+   "opensAt": 1794445200000,
+   "closesAt": 1794450600000,
+   "topic": null,
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": null
+  },
+  {
+   "id": 2194348,
+   "courseId": 95001,
+   "classId": 86778,
+   "start": 1795050000000,
+   "end": 1795055400000,
+   "opensAt": 1795050000000,
+   "closesAt": 1795055400000,
+   "topic": null,
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": null
+  },
+  {
+   "id": 2194349,
+   "courseId": 95001,
+   "classId": 86778,
+   "start": 1795654800000,
+   "end": 1795660200000,
+   "opensAt": 1795654800000,
+   "closesAt": 1795660200000,
+   "topic": null,
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": null
+  },
+  {
+   "id": 2194350,
+   "courseId": 95001,
+   "classId": 86778,
+   "start": 1796259600000,
+   "end": 1796265000000,
+   "opensAt": 1796259600000,
+   "closesAt": 1796265000000,
+   "topic": null,
+   "note": null,
+   "countsBy": [],
+   "url": null,
+   "recorded": null
+  }
+ ],
+ "PL3032": []
+}
