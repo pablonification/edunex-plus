@@ -1,0 +1,26 @@
+{
+ "sent": [
+  {
+   "id": "r-1",
+   "at": 1791424800000,
+   "feeds": [
+    "six.bills"
+   ],
+   "how": "manual",
+   "issue": {
+    "number": 12,
+    "url": "https://github.com/example/issues/12"
+   }
+  }
+ ],
+ "asking": {
+  "feed": "six.schedule",
+  "kind": "skipped",
+  "rowsLeftOut": 1,
+  "datasets": [
+   "six.schedule"
+  ],
+  "first": true,
+  "at": 1791424800000
+ }
+}

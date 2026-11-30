@@ -1,0 +1,729 @@
+{
+ "entryTerm": "2023-1",
+ "ipk": 3.26,
+ "sksPassed": 125,
+ "sksIncomplete": 0,
+ "sksByKind": [
+  {
+   "kind": "required",
+   "label": "Wajib",
+   "sks": 108
+  },
+  {
+   "kind": "program-elective",
+   "label": "Pilihan Dalam Prodi",
+   "sks": 6
+  },
+  {
+   "kind": "outside-elective",
+   "label": "Pilihan Luar Prodi",
+   "sks": 25
+  }
+ ],
+ "stages": [
+  {
+   "name": "Tahap Persiapan Bersama",
+   "ip": {
+    "six": 3.81,
+    "sixSks": null,
+    "computed": 3.81,
+    "points": 61,
+    "sks": 16,
+    "agrees": true
+   },
+   "sksPassed": 18,
+   "semesters": [
+    {
+     "semester": 1,
+     "courses": [
+      {
+       "code": "MA1101",
+       "curriculumYear": 2019,
+       "name": "Matematika IA",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 4,
+       "status": "graded",
+       "grade": "AB",
+       "term": "2023-1",
+       "note": null
+      },
+      {
+       "code": "FI1101",
+       "curriculumYear": 2019,
+       "name": "Fisika Dasar IA",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 4,
+       "status": "graded",
+       "grade": "A",
+       "term": "2023-1",
+       "note": null
+      },
+      {
+       "code": "KI1002",
+       "curriculumYear": 2019,
+       "name": "Kimia Dasar B",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 4,
+       "status": "graded",
+       "grade": "A",
+       "term": "2023-2",
+       "note": null
+      },
+      {
+       "code": "KU2071",
+       "curriculumYear": 2019,
+       "name": "Pancasila dan Kewarganegaraan",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 2,
+       "status": "graded",
+       "grade": "AB",
+       "term": "2024-1",
+       "note": null
+      },
+      {
+       "code": "WI1103",
+       "curriculumYear": 2024,
+       "name": "Pengantar Prinsip Keberlanjutan",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 2,
+       "status": "exempt",
+       "grade": null,
+       "term": null,
+       "note": "Transfer"
+      },
+      {
+       "code": "II1101",
+       "curriculumYear": 2019,
+       "name": "Komputasi dan Masyarakat",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 2,
+       "status": "graded",
+       "grade": "A",
+       "term": "2023-2",
+       "note": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Tahap Sarjana",
+   "ip": {
+    "six": 3.18,
+    "sixSks": null,
+    "computed": 3.18,
+    "points": 347,
+    "sks": 109,
+    "agrees": true
+   },
+   "sksPassed": 107,
+   "semesters": [
+    {
+     "semester": 2,
+     "courses": [
+      {
+       "code": "II1200",
+       "curriculumYear": 2024,
+       "name": "Pengantar Sistem dan Teknologi Informasi",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "exempt",
+       "grade": null,
+       "term": null,
+       "note": "Transfer"
+      },
+      {
+       "code": "IF1210",
+       "curriculumYear": 2019,
+       "name": "Dasar Pemrograman",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 2,
+       "status": "graded",
+       "grade": "A",
+       "term": "2023-2",
+       "note": null
+      },
+      {
+       "code": "IF2111",
+       "curriculumYear": 2019,
+       "name": "Algoritma dan Struktur Data STI",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "B",
+       "term": "2024-1",
+       "note": null
+      },
+      {
+       "code": "KU1202",
+       "curriculumYear": 2019,
+       "name": "Pengantar Rekayasa dan Desain",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "A",
+       "term": "2023-1",
+       "note": null
+      },
+      {
+       "code": "KU1011",
+       "curriculumYear": 2019,
+       "name": "Tata Tulis Karya Ilmiah",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 2,
+       "status": "graded",
+       "grade": "AB",
+       "term": "2023-1",
+       "note": null
+      },
+      {
+       "code": "WI2011",
+       "curriculumYear": 2024,
+       "name": "Agama Islam",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 2,
+       "status": "graded",
+       "grade": "BC",
+       "term": "2024-1",
+       "note": null
+      },
+      {
+       "code": "KU1102",
+       "curriculumYear": 2019,
+       "name": "Pengenalan Komputasi",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "AB",
+       "term": "2023-1",
+       "note": null
+      },
+      {
+       "code": "KU1001",
+       "curriculumYear": 2019,
+       "name": "Olah Raga",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 2,
+       "status": "graded",
+       "grade": "BC",
+       "term": "2023-2",
+       "note": null
+      },
+      {
+       "code": "FI1201",
+       "curriculumYear": 2019,
+       "name": "Fisika Dasar IIA",
+       "kind": "outside-elective",
+       "kindCode": "PL",
+       "sks": 4,
+       "status": "graded",
+       "grade": "BC",
+       "term": "2023-2",
+       "note": null
+      },
+      {
+       "code": "MA1201",
+       "curriculumYear": 2019,
+       "name": "Matematika IIA",
+       "kind": "outside-elective",
+       "kindCode": "PL",
+       "sks": 4,
+       "status": "graded",
+       "grade": "BC",
+       "term": "2023-2",
+       "note": null
+      }
+     ]
+    },
+    {
+     "semester": 3,
+     "courses": [
+      {
+       "code": "II2100",
+       "curriculumYear": 2024,
+       "name": "Komunikasi Interpersonal dan Publik",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 2,
+       "status": "graded",
+       "grade": "C",
+       "term": "2024-1",
+       "note": null
+      },
+      {
+       "code": "II2110",
+       "curriculumYear": 2024,
+       "name": "Matematika Diskret",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "AB",
+       "term": "2024-1",
+       "note": null
+      },
+      {
+       "code": "II2120",
+       "curriculumYear": 2024,
+       "name": "Jaringan Komputer",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "A",
+       "term": "2024-1",
+       "note": null
+      },
+      {
+       "code": "II2130",
+       "curriculumYear": 2024,
+       "name": "Sistem dan Arsitektur Komputer",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "B",
+       "term": "2024-1",
+       "note": null
+      },
+      {
+       "code": "IF2040",
+       "curriculumYear": 2024,
+       "name": "Pemodelan Basis Data",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "B",
+       "term": "2024-1",
+       "note": null
+      },
+      {
+       "code": "IF2010",
+       "curriculumYear": 2024,
+       "name": "Pemrograman Berorientasi Objek",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "AB",
+       "term": "2024-2",
+       "note": null
+      },
+      {
+       "code": "KU1024",
+       "curriculumYear": 2019,
+       "name": "Bahasa Inggris",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 2,
+       "status": "graded",
+       "grade": "AB",
+       "term": "2023-1",
+       "note": null
+      }
+     ]
+    },
+    {
+     "semester": 4,
+     "courses": [
+      {
+       "code": "II2210",
+       "curriculumYear": 2024,
+       "name": "Teknologi Platform",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "AB",
+       "term": "2024-2",
+       "note": null
+      },
+      {
+       "code": "II2211",
+       "curriculumYear": 2024,
+       "name": "Probabilitas dan Statistik",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "AB",
+       "term": "2024-2",
+       "note": null
+      },
+      {
+       "code": "II2221",
+       "curriculumYear": 2024,
+       "name": "Analisis Kebutuhan Enterprise",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "B",
+       "term": "2024-2",
+       "note": null
+      },
+      {
+       "code": "II2240",
+       "curriculumYear": 2024,
+       "name": "Sistem Multimedia",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "B",
+       "term": "2024-2",
+       "note": null
+      },
+      {
+       "code": "II2250",
+       "curriculumYear": 2024,
+       "name": "Manajemen Basis Data",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 2,
+       "status": "graded",
+       "grade": "AB",
+       "term": "2024-2",
+       "note": null
+      },
+      {
+       "code": "II2260",
+       "curriculumYear": 2024,
+       "name": "Internet of Things",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "C",
+       "term": "2024-2",
+       "note": null
+      },
+      {
+       "code": "IF2050",
+       "curriculumYear": 2024,
+       "name": "Dasar Rekayasa Perangkat Lunak",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "A",
+       "term": "2024-2",
+       "note": null
+      }
+     ]
+    },
+    {
+     "semester": 5,
+     "courses": [
+      {
+       "code": "II3120",
+       "curriculumYear": 2024,
+       "name": "Layanan Sistem dan Teknologi Informasi",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "A",
+       "term": "2025-1",
+       "note": null
+      },
+      {
+       "code": "II3130",
+       "curriculumYear": 2024,
+       "name": "Arsitektur Enterprise",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "C",
+       "term": "2025-1",
+       "note": null
+      },
+      {
+       "code": "II3131",
+       "curriculumYear": 2024,
+       "name": "Interaksi Manusia Komputer",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "A",
+       "term": "2025-1",
+       "note": null
+      },
+      {
+       "code": "II3140",
+       "curriculumYear": 2024,
+       "name": "Pengembangan Aplikasi Web dan Mobile",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "BC",
+       "term": "2025-1",
+       "note": null
+      },
+      {
+       "code": "II3160",
+       "curriculumYear": 2024,
+       "name": "Teknologi Sistem Terintegrasi",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "BC",
+       "term": "2025-1",
+       "note": null
+      },
+      {
+       "code": "II3170",
+       "curriculumYear": 2024,
+       "name": "Hukum dan Etika Teknologi Informasi",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 2,
+       "status": "graded",
+       "grade": "BC",
+       "term": "2025-1",
+       "note": null
+      },
+      {
+       "code": "IF3070",
+       "curriculumYear": 2024,
+       "name": "Dasar Inteligensi Artifisial",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "A",
+       "term": "2025-1",
+       "note": null
+      },
+      {
+       "code": "DK3071",
+       "curriculumYear": 2024,
+       "name": "Persuasi Media Sosial",
+       "kind": "outside-elective",
+       "kindCode": "PL",
+       "sks": 3,
+       "status": "graded",
+       "grade": "AB",
+       "term": "2024-1",
+       "note": null
+      },
+      {
+       "code": "PL3002",
+       "curriculumYear": 2024,
+       "name": "Ekonomi dan Inovasi dalam Perencanaan",
+       "kind": "outside-elective",
+       "kindCode": "PL",
+       "sks": 3,
+       "status": "in-progress",
+       "grade": null,
+       "term": "2026-1",
+       "note": null
+      },
+      {
+       "code": "PL3032",
+       "curriculumYear": 2024,
+       "name": "Ekonomi Infrastruktur dan Transportasi",
+       "kind": "outside-elective",
+       "kindCode": "PL",
+       "sks": 3,
+       "status": "in-progress",
+       "grade": null,
+       "term": "2026-1",
+       "note": null
+      }
+     ]
+    },
+    {
+     "semester": 6,
+     "courses": [
+      {
+       "code": "II3220",
+       "curriculumYear": 2024,
+       "name": "Tata Kelola Teknologi Informasi",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "A",
+       "term": "2025-2",
+       "note": null
+      },
+      {
+       "code": "II3230",
+       "curriculumYear": 2024,
+       "name": "Keamanan Informasi",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 3,
+       "status": "graded",
+       "grade": "AB",
+       "term": "2025-2",
+       "note": null
+      },
+      {
+       "code": "II3240",
+       "curriculumYear": 2024,
+       "name": "Rekayasa Sistem dan Teknologi Informasi",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 4,
+       "status": "graded",
+       "grade": "A",
+       "term": "2025-2",
+       "note": null
+      },
+      {
+       "code": "IF3211",
+       "curriculumYear": 2024,
+       "name": "Komputasi Domain Spesifik",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 2,
+       "status": "graded",
+       "grade": "AB",
+       "term": "2025-2",
+       "note": null
+      },
+      {
+       "code": "WI2022",
+       "curriculumYear": 2024,
+       "name": "Manajemen Proyek",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 2,
+       "status": "graded",
+       "grade": "C",
+       "term": "2025-2",
+       "note": null
+      },
+      {
+       "code": "FK3057",
+       "curriculumYear": 2024,
+       "name": "Sains Sepak Bola",
+       "kind": "outside-elective",
+       "kindCode": "PL",
+       "sks": 2,
+       "status": "graded",
+       "grade": "B",
+       "term": "2025-2",
+       "note": null
+      }
+     ]
+    },
+    {
+     "semester": 7,
+     "courses": [
+      {
+       "code": "II4091",
+       "curriculumYear": 2024,
+       "name": "Proposal Tugas Akhir",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 2,
+       "status": "in-progress",
+       "grade": null,
+       "term": "2026-1",
+       "note": null
+      },
+      {
+       "code": "II4090",
+       "curriculumYear": 2024,
+       "name": "Kerja Praktik",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 2,
+       "status": "not-taken",
+       "grade": null,
+       "term": null,
+       "note": null
+      },
+      {
+       "code": "DK4073",
+       "curriculumYear": 2024,
+       "name": "Komunikasi Pemasaran",
+       "kind": "outside-elective",
+       "kindCode": "PL",
+       "sks": 3,
+       "status": "in-progress",
+       "grade": null,
+       "term": "2026-1",
+       "note": null
+      }
+     ]
+    },
+    {
+     "semester": 8,
+     "courses": [
+      {
+       "code": "II4092",
+       "curriculumYear": 2024,
+       "name": "Tugas Akhir",
+       "kind": "required",
+       "kindCode": "W",
+       "sks": 4,
+       "status": "not-taken",
+       "grade": null,
+       "term": null,
+       "note": null
+      },
+      {
+       "code": "II4012",
+       "curriculumYear": 2024,
+       "name": "Inteligensi Artifisial untuk Bisnis",
+       "kind": "program-elective",
+       "kindCode": "PD",
+       "sks": 3,
+       "status": "graded",
+       "grade": "C",
+       "term": "2025-2",
+       "note": null
+      },
+      {
+       "code": "II4013",
+       "curriculumYear": 2024,
+       "name": "Data Analytics",
+       "kind": "program-elective",
+       "kindCode": "PD",
+       "sks": 3,
+       "status": "graded",
+       "grade": "AB",
+       "term": "2025-2",
+       "note": null
+      },
+      {
+       "code": "KU5014",
+       "curriculumYear": 2024,
+       "name": "Teknik Penyelesaian Masalah Terstruktur",
+       "kind": "outside-elective",
+       "kindCode": "PL",
+       "sks": 3,
+       "status": "in-progress",
+       "grade": null,
+       "term": "2026-1",
+       "note": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,59 @@
+[
+ {
+  "code": "DK4073",
+  "name": "Marketing Communication",
+  "classNo": "01",
+  "term": "2026-1",
+  "edunex": {
+   "courseId": 93409,
+   "classId": 85186,
+   "relatedCourseIds": []
+  }
+ },
+ {
+  "code": "II4091",
+  "name": "Final Project Proposal",
+  "classNo": "01",
+  "term": "2026-1",
+  "edunex": {
+   "courseId": 95326,
+   "classId": 87103,
+   "relatedCourseIds": [
+    97602
+   ]
+  }
+ },
+ {
+  "code": "KU5014",
+  "name": "Teknik Penyelesaian Masalah Terstruktur",
+  "classNo": "01",
+  "term": "2026-1",
+  "edunex": {
+   "courseId": 92948,
+   "classId": 84725,
+   "relatedCourseIds": []
+  }
+ },
+ {
+  "code": "PL3002",
+  "name": "Economics and Innovation in Planning",
+  "classNo": "01",
+  "term": "2026-1",
+  "edunex": {
+   "courseId": 95001,
+   "classId": 86778,
+   "relatedCourseIds": []
+  }
+ },
+ {
+  "code": "PL3032",
+  "name": "Infrastructure and Transportation Economics",
+  "classNo": "01",
+  "term": "2026-1",
+  "edunex": {
+   "courseId": 95059,
+   "classId": 86836,
+   "relatedCourseIds": []
+  }
+ }
+]

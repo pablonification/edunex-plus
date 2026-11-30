@@ -1,0 +1,142 @@
+{
+ "statuses": [
+  {
+   "source": "edunex",
+   "state": "live",
+   "updatedAt": 1791450234000,
+   "detail": null
+  },
+  {
+   "source": "six",
+   "state": "live",
+   "updatedAt": 1791450322000,
+   "detail": null
+  },
+  {
+   "source": "itb",
+   "state": "live",
+   "updatedAt": 1791441207500,
+   "detail": null
+  }
+ ],
+ "settings": [
+  {
+   "theme": "system",
+   "lang": "id",
+   "mutedAlerts": [],
+   "closeToTray": true,
+   "trayExplained": false,
+   "deadlineReminders": [
+    48,
+    24,
+    3
+   ],
+   "classSoonAlerts": false,
+   "phoneQuietHours": {
+    "start": 22,
+    "end": 6
+   },
+   "attendanceTarget": 80,
+   "attendanceTargets": {},
+   "budgetExplained": false,
+   "needsAhead": 7,
+   "hideGrades": false,
+   "openWith": {},
+   "autoUpdate": true,
+   "firstScanDone": true,
+   "guideDone": true,
+   "reportSending": "ask",
+   "reportAsked": false,
+   "usageData": true
+  },
+  {
+   "theme": "system",
+   "lang": "en",
+   "mutedAlerts": [],
+   "closeToTray": true,
+   "trayExplained": false,
+   "deadlineReminders": [
+    48,
+    24,
+    3
+   ],
+   "classSoonAlerts": false,
+   "phoneQuietHours": {
+    "start": 22,
+    "end": 6
+   },
+   "attendanceTarget": 80,
+   "attendanceTargets": {},
+   "budgetExplained": false,
+   "needsAhead": 7,
+   "hideGrades": false,
+   "openWith": {},
+   "autoUpdate": true,
+   "firstScanDone": false,
+   "guideDone": false,
+   "reportSending": "ask",
+   "reportAsked": false,
+   "usageData": true
+  },
+  {
+   "theme": "system",
+   "lang": "en",
+   "mutedAlerts": [],
+   "closeToTray": true,
+   "trayExplained": false,
+   "deadlineReminders": [
+    48,
+    24,
+    3
+   ],
+   "classSoonAlerts": false,
+   "phoneQuietHours": null,
+   "attendanceTarget": 80,
+   "attendanceTargets": {
+    "PL3002": 75
+   },
+   "budgetExplained": false,
+   "needsAhead": 7,
+   "hideGrades": false,
+   "openWith": {
+    ".pdf": "/usr/bin/evince"
+   },
+   "autoUpdate": true,
+   "firstScanDone": false,
+   "guideDone": false,
+   "reportSending": "ask",
+   "reportAsked": false,
+   "usageData": true
+  }
+ ],
+ "errors": [
+  {
+   "kind": "Offline",
+   "message": "a Offline error"
+  },
+  {
+   "kind": "Unauthorized",
+   "message": "a Unauthorized error"
+  },
+  {
+   "kind": "VendorChanged",
+   "message": "a VendorChanged error"
+  },
+  {
+   "kind": "Rejected",
+   "message": "a Rejected error"
+  },
+  {
+   "kind": "Failed",
+   "message": "a Failed error"
+  },
+  {
+   "kind": "ActionNeeded",
+   "message": "a ActionNeeded error"
+  },
+  {
+   "kind": "ReadOnly",
+   "message": "a ReadOnly error"
+  }
+ ]
+}

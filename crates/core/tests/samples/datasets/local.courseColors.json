@@ -1,0 +1,12 @@
+{
+ "picks": {
+  "PL3002": {
+   "color": "teal",
+   "at": 1791424800000
+  }
+ },
+ "automatic": {
+  "DK4073": "amber",
+  "PL3002": "blue"
+ }
+}

@@ -1,0 +1,28 @@
+[
+ {
+  "file": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "at": 1791424800000,
+  "highlights": [
+   {
+    "id": "h1",
+    "page": 2,
+    "start": 10,
+    "end": 42,
+    "color": "yellow",
+    "text": "Rencana tata ruang",
+    "at": 1791424800000
+   }
+  ],
+  "notes": [
+   {
+    "page": 2,
+    "text": "Baca ulang sebelum UTS",
+    "at": 1791424800000
+   },
+   {
+    "text": "Ringkasan bab",
+    "at": 1791424800001
+   }
+  ]
+ }
+]

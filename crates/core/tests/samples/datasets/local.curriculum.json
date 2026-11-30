@@ -1,0 +1,18 @@
+{
+ "slots": {
+  "a": {
+   "kind": "not-mine",
+   "at": 1791424800000
+  },
+  "b": {
+   "kind": "counted-as",
+   "code": "PL2101",
+   "at": 1791424800000
+  },
+  "c": {
+   "kind": "done",
+   "at": 1791424800000
+  }
+ },
+ "dFails": true
+}

@@ -1,0 +1,4306 @@
+{
+ "name": "Kurikulum 2024 - Sarjana Sistem dan Teknologi Informasi",
+ "year": 2024,
+ "program": {
+  "code": "182",
+  "name": "S1 Sistem dan Teknologi Informasi",
+  "faculty": "STEI"
+ },
+ "graduationSks": 144,
+ "semesters": 8,
+ "required": [
+  {
+   "code": "MA1101",
+   "name": "Matematika I",
+   "sks": 4,
+   "courseId": "47455",
+   "semester": 1
+  },
+  {
+   "code": "FI1101",
+   "name": "Fisika Dasar I",
+   "sks": 3,
+   "courseId": "47106",
+   "semester": 1
+  },
+  {
+   "code": "KI1101",
+   "name": "Kimia Dasar I",
+   "sks": 3,
+   "courseId": "50500",
+   "semester": 1
+  },
+  {
+   "code": "WI1101",
+   "name": "Pancasila",
+   "sks": 2,
+   "courseId": "47553",
+   "semester": 1
+  },
+  {
+   "code": "WI1102",
+   "name": "Berpikir Komputasional",
+   "sks": 2,
+   "courseId": "47554",
+   "semester": 1
+  },
+  {
+   "code": "WI1103",
+   "name": "Pengantar Prinsip Keberlanjutan",
+   "sks": 2,
+   "courseId": "47555",
+   "semester": 1
+  },
+  {
+   "code": "WI1111",
+   "name": "Laboratorium Fisika Dasar",
+   "sks": 1,
+   "courseId": "47556",
+   "semester": 1
+  },
+  {
+   "code": "WI1116",
+   "name": "Laboratorium Interaksi Komputer",
+   "sks": 1,
+   "courseId": "54582",
+   "semester": 1
+  },
+  {
+   "code": "II1200",
+   "name": "Pengantar Sistem dan Teknologi Informasi",
+   "sks": 3,
+   "courseId": "47837",
+   "semester": 2
+  },
+  {
+   "code": "IF1210",
+   "name": "Algoritma dan Pemrograman 1",
+   "sks": 3,
+   "courseId": "51820",
+   "semester": 2
+  },
+  {
+   "code": "WI2001",
+   "name": "Pengenalan Rekayasa dan Desain",
+   "sks": 3,
+   "courseId": "47560",
+   "semester": 2
+  },
+  {
+   "code": "WI2005",
+   "name": "Bahasa Indonesia",
+   "sks": 2,
+   "courseId": "47564",
+   "semester": 2
+  },
+  {
+   "code": "WI201X",
+   "name": "Agama",
+   "sks": 2,
+   "courseId": "47573",
+   "semester": 2
+  },
+  {
+   "code": "WI2006",
+   "name": "Kewarganegaraan",
+   "sks": 2,
+   "courseId": "47565",
+   "semester": 2
+  },
+  {
+   "code": "WI2002",
+   "name": "Literasi Data dan Inteligensi Artifisial",
+   "sks": 2,
+   "courseId": "47561",
+   "semester": 2
+  },
+  {
+   "code": "WI2003",
+   "name": "Olah Raga",
+   "sks": 1,
+   "courseId": "47562",
+   "semester": 2
+  },
+  {
+   "code": "II2100",
+   "name": "Komunikasi Interpersonal dan Publik",
+   "sks": 2,
+   "courseId": "47838",
+   "semester": 3
+  },
+  {
+   "code": "II2110",
+   "name": "Matematika Diskret",
+   "sks": 3,
+   "courseId": "47839",
+   "semester": 3
+  },
+  {
+   "code": "II2120",
+   "name": "Jaringan Komputer",
+   "sks": 3,
+   "courseId": "47841",
+   "semester": 3
+  },
+  {
+   "code": "II2130",
+   "name": "Sistem dan Arsitektur Komputer",
+   "sks": 3,
+   "courseId": "47840",
+   "semester": 3
+  },
+  {
+   "code": "IF2040",
+   "name": "Pemodelan Basis Data",
+   "sks": 3,
+   "courseId": "53256",
+   "semester": 3
+  },
+  {
+   "code": "IF2010",
+   "name": "Pemrograman Berorientasi Objek",
+   "sks": 3,
+   "courseId": "51822",
+   "semester": 3
+  },
+  {
+   "code": "WI2004",
+   "name": "Bahasa Inggris",
+   "sks": 2,
+   "courseId": "47563",
+   "semester": 3
+  },
+  {
+   "code": "II2210",
+   "name": "Teknologi Platform",
+   "sks": 3,
+   "courseId": "47853",
+   "semester": 4
+  },
+  {
+   "code": "II2211",
+   "name": "Probabilitas dan Statistik",
+   "sks": 3,
+   "courseId": "47852",
+   "semester": 4
+  },
+  {
+   "code": "II2221",
+   "name": "Analisis Kebutuhan Enterprise",
+   "sks": 3,
+   "courseId": "47854",
+   "semester": 4
+  },
+  {
+   "code": "II2240",
+   "name": "Sistem Multimedia",
+   "sks": 3,
+   "courseId": "47855",
+   "semester": 4
+  },
+  {
+   "code": "II2250",
+   "name": "Manajemen Basis Data",
+   "sks": 2,
+   "courseId": "47856",
+   "semester": 4
+  },
+  {
+   "code": "II2260",
+   "name": "Internet of Things",
+   "sks": 3,
+   "courseId": "47857",
+   "semester": 4
+  },
+  {
+   "code": "IF2050",
+   "name": "Dasar Rekayasa Perangkat Lunak",
+   "sks": 3,
+   "courseId": "53255",
+   "semester": 4
+  },
+  {
+   "code": "II3120",
+   "name": "Layanan Sistem dan Teknologi Informasi",
+   "sks": 3,
+   "courseId": "47862",
+   "semester": 5
+  },
+  {
+   "code": "II3130",
+   "name": "Arsitektur Enterprise",
+   "sks": 3,
+   "courseId": "47860",
+   "semester": 5
+  },
+  {
+   "code": "II3131",
+   "name": "Interaksi Manusia Komputer",
+   "sks": 3,
+   "courseId": "47859",
+   "semester": 5
+  },
+  {
+   "code": "II3140",
+   "name": "Pengembangan Aplikasi Web dan Mobile",
+   "sks": 3,
+   "courseId": "47861",
+   "semester": 5
+  },
+  {
+   "code": "II3160",
+   "name": "Teknologi Sistem Terintegrasi",
+   "sks": 3,
+   "courseId": "47863",
+   "semester": 5
+  },
+  {
+   "code": "II3170",
+   "name": "Hukum dan Etika Teknologi Informasi",
+   "sks": 2,
+   "courseId": "47858",
+   "semester": 5
+  },
+  {
+   "code": "IF3070",
+   "name": "Dasar Inteligensi Artifisial",
+   "sks": 3,
+   "courseId": "53257",
+   "semester": 5
+  },
+  {
+   "code": "II3220",
+   "name": "Tata Kelola Teknologi Informasi",
+   "sks": 3,
+   "courseId": "47865",
+   "semester": 6
+  },
+  {
+   "code": "II3230",
+   "name": "Keamanan Informasi",
+   "sks": 3,
+   "courseId": "47866",
+   "semester": 6
+  },
+  {
+   "code": "II3240",
+   "name": "Rekayasa Sistem dan Teknologi Informasi",
+   "sks": 4,
+   "courseId": "47864",
+   "semester": 6
+  },
+  {
+   "code": "IF3211",
+   "name": "Komputasi Domain Spesifik",
+   "sks": 2,
+   "courseId": "51824",
+   "semester": 6
+  },
+  {
+   "code": "WI2022",
+   "name": "Manajemen Proyek",
+   "sks": 2,
+   "courseId": "47575",
+   "semester": 6
+  },
+  {
+   "code": "II4091",
+   "name": "Proposal Tugas Akhir",
+   "sks": 2,
+   "courseId": "47868",
+   "semester": 7
+  },
+  {
+   "code": "II4090",
+   "name": "Kerja Praktik",
+   "sks": 2,
+   "courseId": "47867",
+   "semester": 7
+  },
+  {
+   "code": "II4092",
+   "name": "Tugas Akhir",
+   "sks": 4,
+   "courseId": "47869",
+   "semester": 8
+  }
+ ],
+ "specializations": [
+  {
+   "name": "Keamanan dan Privasi Siber",
+   "sks": 12,
+   "note": null,
+   "courses": [
+    {
+     "code": "II4021",
+     "name": "Kriptografi",
+     "sks": 3,
+     "courseId": "47874"
+    },
+    {
+     "code": "II4022",
+     "name": "Rekayasa Privasi Digital",
+     "sks": 3,
+     "courseId": "47875"
+    },
+    {
+     "code": "II4023",
+     "name": "Forensik Digital",
+     "sks": 3,
+     "courseId": "47876"
+    },
+    {
+     "code": "II4024",
+     "name": "Hukum Siber",
+     "sks": 3,
+     "courseId": "47879"
+    }
+   ]
+  },
+  {
+   "name": "Sistem Informasi Cerdas",
+   "sks": 12,
+   "note": null,
+   "courses": [
+    {
+     "code": "II4010",
+     "name": "Manajemen Data",
+     "sks": 3,
+     "courseId": "47870"
+    },
+    {
+     "code": "II4011",
+     "name": "Transformasi Digital",
+     "sks": 3,
+     "courseId": "47871"
+    },
+    {
+     "code": "II4012",
+     "name": "Inteligensi Artifisial untuk Bisnis",
+     "sks": 3,
+     "courseId": "47872"
+    },
+    {
+     "code": "II4013",
+     "name": "Data Analytics",
+     "sks": 3,
+     "courseId": "47873"
+    }
+   ]
+  }
+ ],
+ "minors": [
+  {
+   "name": "Program Minor Matematika",
+   "sks": 16,
+   "note": "Program minor matematika disediakan untuk mahasiswa program sarjana dari program studi lain. Peserta program diharuskan mengambil paling sedikit lima mata kuliah berikut dengan bobot 12-18 SKS: 1. MA2121 Aljabar Linier Elementer atau yang setara; 2. MA2231 Kalkulus Peubah Banyak atau yang setara; 3. Salah satu dari MA2181 Analisis Data, MA2271 Pengantar Persamaan Diferensial atau MA2251 Matematika Diskret atau yang setara. 4. Salah satu dari MA3131 Pengantar Analisis Real, MA3022 Aljabar Linier atau MA3021 Struktur Aljabar; 5. Satu mata kuliah matematika dengan nomor 3xxx atau 4xxx. Menu lain program minor dapat disusun berdasarkan kesepakatan dengan prodi yang membutuhkan program minor matematika. Untuk dapat mengikuti program minor, mahasiswa dari luar PS Sarjana Matematika harus memiliki nilai rata-rata 2,50 untuk semua mata kuliah matematika yang telah diambilnya (termasuk Matematika I dan Matematika II).",
+   "courses": [
+    {
+     "code": "MA2121",
+     "name": "Aljabar Linier Elementer",
+     "sks": 4,
+     "courseId": "47474"
+    },
+    {
+     "code": "MA2181",
+     "name": "Analisis Data",
+     "sks": 4,
+     "courseId": "47476"
+    },
+    {
+     "code": "MA2231",
+     "name": "Kalkulus Peubah Banyak",
+     "sks": 4,
+     "courseId": "47477"
+    },
+    {
+     "code": "MA3131",
+     "name": "Pengantar Analisis Real",
+     "sks": 4,
+     "courseId": "47501"
+    }
+   ],
+   "faculty": "FMIPA",
+   "program": "Matematika"
+  },
+  {
+   "name": "Minor Fisika",
+   "sks": 17,
+   "note": "Minor Fisika disediakan untuk mahasiswa dari luar program Sarjana Fisika untuk mempelajari sejumlah aspek fundamental dari Fisika.",
+   "courses": [
+    {
+     "code": "FI1201",
+     "name": "Fisika Dasar IIA",
+     "sks": 3,
+     "courseId": "47108"
+    },
+    {
+     "code": "FI1204",
+     "name": "Laboratorium Fisika Dasar II",
+     "sks": 1,
+     "courseId": "47215"
+    },
+    {
+     "code": "FI2102",
+     "name": "Mekanika",
+     "sks": 3,
+     "courseId": "47111"
+    },
+    {
+     "code": "FI2103",
+     "name": "Fisika Modern dan Relativitas Khusus",
+     "sks": 3,
+     "courseId": "47119"
+    },
+    {
+     "code": "FI2202",
+     "name": "Medan Elektromagnetik",
+     "sks": 4,
+     "courseId": "47118"
+    },
+    {
+     "code": "FI2203",
+     "name": "Termodinamika",
+     "sks": 3,
+     "courseId": "47136"
+    }
+   ],
+   "faculty": "FMIPA",
+   "program": "Fisika"
+  },
+  {
+   "name": "Astronomi Observasional",
+   "sks": 12,
+   "note": null,
+   "courses": [
+    {
+     "code": "AS2101",
+     "name": "Astrofisika",
+     "sks": 3,
+     "courseId": "49335"
+    },
+    {
+     "code": "AS2103",
+     "name": "Astronomi Posisi",
+     "sks": 3,
+     "courseId": "49338"
+    },
+    {
+     "code": "AS2203",
+     "name": "Laboratorium Astronomi Dasar I",
+     "sks": 3,
+     "courseId": "49342"
+    },
+    {
+     "code": "AS3103",
+     "name": "Laboratorium Astronomi Dasar II",
+     "sks": 3,
+     "courseId": "49347"
+    }
+   ],
+   "faculty": "FMIPA",
+   "program": "Astronomi"
+  },
+  {
+   "name": "Komputasi Astronomi",
+   "sks": 12,
+   "note": null,
+   "courses": [
+    {
+     "code": "AS3102",
+     "name": "Mekanika Benda Langit",
+     "sks": 3,
+     "courseId": "49341"
+    },
+    {
+     "code": "AS3109",
+     "name": "Statistika dan Data Mining",
+     "sks": 3,
+     "courseId": "49427"
+    },
+    {
+     "code": "AS3204",
+     "name": "Astronomi Komputasi Lanjut",
+     "sks": 3,
+     "courseId": "49381"
+    },
+    {
+     "code": "AS4202",
+     "name": "Dinamika Sistem Bintang",
+     "sks": 3,
+     "courseId": "49423"
+    }
+   ],
+   "faculty": "FMIPA",
+   "program": "Astronomi"
+  },
+  {
+   "name": "Sains Keplanetan",
+   "sks": 12,
+   "note": null,
+   "courses": [
+    {
+     "code": "AS2101",
+     "name": "Astrofisika",
+     "sks": 3,
+     "courseId": "49335"
+    },
+    {
+     "code": "AS2205",
+     "name": "Tata Surya",
+     "sks": 3,
+     "courseId": "49343"
+    },
+    {
+     "code": "AS3205",
+     "name": "Benda Kecil Tata Surya",
+     "sks": 3,
+     "courseId": "49351"
+    },
+    {
+     "code": "AS4205",
+     "name": "Eksoplanet",
+     "sks": 3,
+     "courseId": "49430"
+    }
+   ],
+   "faculty": "FMIPA",
+   "program": "Astronomi"
+  },
+  {
+   "name": "Program Minor",
+   "sks": 17,
+   "note": "Program minor yang ditawarkan oleh Program Studi Kimia, FMIPA, ITB bagi mahasiswa Program Studi lainnya adalah sebanyak 17 SKS yang terdistribusi atas matakuliah-matakuliah yang ditawarkan oleh kelima bidang kimia",
+   "courses": [
+    {
+     "code": "KI1201",
+     "name": "Kimia Dasar 2A",
+     "sks": 3,
+     "courseId": "50503"
+    },
+    {
+     "code": "KI2051",
+     "name": "Kimia Organik",
+     "sks": 3,
+     "courseId": "50014"
+    },
+    {
+     "code": "KI2121",
+     "name": "Dasar-dasar Kimia Analitik",
+     "sks": 3,
+     "courseId": "50359"
+    },
+    {
+     "code": "KI2162",
+     "name": "Biokimia Umum",
+     "sks": 3,
+     "courseId": "50339"
+    },
+    {
+     "code": "KI2231",
+     "name": "Struktur dan Kereaktifan Anorganik",
+     "sks": 3,
+     "courseId": "50419"
+    }
+   ],
+   "faculty": "FMIPA",
+   "program": "Kimia"
+  },
+  {
+   "name": "Asuransi Jiwa",
+   "sks": 18,
+   "note": null,
+   "courses": [
+    {
+     "code": "AK2281",
+     "name": "Teori Peluang Aktuaria",
+     "sks": 4,
+     "courseId": "47850"
+    },
+    {
+     "code": "AK3081",
+     "name": "Pengantar Model Kesintasan",
+     "sks": 3,
+     "courseId": "47185"
+    },
+    {
+     "code": "AK3183",
+     "name": "Model Risiko I",
+     "sks": 3,
+     "courseId": "47191"
+    },
+    {
+     "code": "AK3185",
+     "name": "Asuransi Jiwa I",
+     "sks": 3,
+     "courseId": "47204"
+    },
+    {
+     "code": "AK3283",
+     "name": "Model Risiko II dan Simulasi",
+     "sks": 3,
+     "courseId": "47203"
+    },
+    {
+     "code": "AK3285",
+     "name": "Asuransi Jiwa II",
+     "sks": 3,
+     "courseId": "47207"
+    },
+    {
+     "code": "MA2181",
+     "name": "Analisis Data",
+     "sks": 4,
+     "courseId": "47476"
+    }
+   ],
+   "faculty": "FMIPA",
+   "program": "Aktuaria"
+  },
+  {
+   "name": "Matematika Keuangan",
+   "sks": 18,
+   "note": null,
+   "courses": [
+    {
+     "code": "AK2161",
+     "name": "Teori Suku Bunga",
+     "sks": 3,
+     "courseId": "47848"
+    },
+    {
+     "code": "AK2171",
+     "name": "Metode Numerik Aktuaria",
+     "sks": 3,
+     "courseId": "47184"
+    },
+    {
+     "code": "AK2261",
+     "name": "Pendahuluan Matematika Keuangan",
+     "sks": 3,
+     "courseId": "47849"
+    },
+    {
+     "code": "AK3161",
+     "name": "Pendahuluan Optimisasi Keuangan",
+     "sks": 3,
+     "courseId": "47851"
+    },
+    {
+     "code": "AK3261",
+     "name": "Optimisasi Matematika Keuangan",
+     "sks": 3,
+     "courseId": "47205"
+    },
+    {
+     "code": "AK4062",
+     "name": "Investasi dan Manajemen Aset",
+     "sks": 3,
+     "courseId": "47193"
+    }
+   ],
+   "faculty": "FMIPA",
+   "program": "Aktuaria"
+  },
+  {
+   "name": "Mikrobiologi",
+   "sks": 18,
+   "note": null,
+   "courses": [
+    {
+     "code": "BM2101",
+     "name": "Mikrobiologi Dasar",
+     "sks": 4,
+     "courseId": "47580"
+    },
+    {
+     "code": "BM2202",
+     "name": "Genetika dan Rekayasa Genetika Mikroba",
+     "sks": 3,
+     "courseId": "48940"
+    },
+    {
+     "code": "BM2204",
+     "name": "Fisiologi Mikroba",
+     "sks": 3,
+     "courseId": "48942"
+    },
+    {
+     "code": "BM3101",
+     "name": "Ekologi Mikroba",
+     "sks": 2,
+     "courseId": "48945"
+    },
+    {
+     "code": "BM3102",
+     "name": "Evolusi dan Biosistematika Mikroba",
+     "sks": 2,
+     "courseId": "48946"
+    },
+    {
+     "code": "BM3201",
+     "name": "Teknologi Bioproses Mikroba",
+     "sks": 4,
+     "courseId": "48952"
+    }
+   ],
+   "faculty": "SITH",
+   "program": "Mikrobiologi"
+  },
+  {
+   "name": "Biologi Hewan",
+   "sks": 18,
+   "note": null,
+   "courses": [
+    {
+     "code": "BI1201",
+     "name": "Konsep Biologi A",
+     "sks": 2,
+     "courseId": "47584"
+    },
+    {
+     "code": "BI2101",
+     "name": "Biologi Sel",
+     "sks": 2,
+     "courseId": "47588"
+    },
+    {
+     "code": "BI2203",
+     "name": "Anatomi dan Fisiologi Hewan",
+     "sks": 3,
+     "courseId": "47598"
+    },
+    {
+     "code": "BI2207",
+     "name": "Bioetika A",
+     "sks": 2,
+     "courseId": "47603"
+    },
+    {
+     "code": "BI3101",
+     "name": "Perkembangan Hewan",
+     "sks": 2,
+     "courseId": "47604"
+    },
+    {
+     "code": "BI3102",
+     "name": "Praktikum Perkembangan Hewan",
+     "sks": 1,
+     "courseId": "47605"
+    },
+    {
+     "code": "BI3106",
+     "name": "Anatomi Mikroskopik",
+     "sks": 3,
+     "courseId": "47596"
+    },
+    {
+     "code": "BI3116",
+     "name": "Praktikum Anatomi Mikroskopik",
+     "sks": 1,
+     "courseId": "51253"
+    },
+    {
+     "code": "BI3206",
+     "name": "Bioteknologi Hewan",
+     "sks": 2,
+     "courseId": "47614"
+    },
+    {
+     "code": "BI3207",
+     "name": "Endokrinologi",
+     "sks": 2,
+     "courseId": "47615"
+    },
+    {
+     "code": "BI4103",
+     "name": "Imunologi",
+     "sks": 2,
+     "courseId": "50839"
+    },
+    {
+     "code": "BI4104",
+     "name": "Neurobiologi",
+     "sks": 2,
+     "courseId": "50841"
+    },
+    {
+     "code": "BI4105",
+     "name": "Metode Analisis Biomedik",
+     "sks": 2,
+     "courseId": "50840"
+    },
+    {
+     "code": "BI4106",
+     "name": "Biologi Sel Punca",
+     "sks": 2,
+     "courseId": "50843"
+    },
+    {
+     "code": "BI4201",
+     "name": "Toksikologi Dasar",
+     "sks": 4,
+     "courseId": "50838"
+    },
+    {
+     "code": "BI4202",
+     "name": "Fisiologi Peredaran Darah",
+     "sks": 2,
+     "courseId": "50842"
+    },
+    {
+     "code": "BI4221",
+     "name": "Praktikum Toksikologi Dasar",
+     "sks": 1,
+     "courseId": "51254"
+    }
+   ],
+   "faculty": "SITH",
+   "program": "Biologi"
+  },
+  {
+   "name": "Biologi Sel dan Molekuler",
+   "sks": 18,
+   "note": null,
+   "courses": [
+    {
+     "code": "BI1201",
+     "name": "Konsep Biologi A",
+     "sks": 2,
+     "courseId": "47584"
+    },
+    {
+     "code": "BI2101",
+     "name": "Biologi Sel",
+     "sks": 2,
+     "courseId": "47588"
+    },
+    {
+     "code": "BI2102",
+     "name": "Biologi Molekuler",
+     "sks": 2,
+     "courseId": "47589"
+    },
+    {
+     "code": "BI2103",
+     "name": "Genetika",
+     "sks": 3,
+     "courseId": "47590"
+    },
+    {
+     "code": "BI2104",
+     "name": "Praktikum Genetika",
+     "sks": 1,
+     "courseId": "47592"
+    },
+    {
+     "code": "BI2105",
+     "name": "Pengantar Bioinformatika untuk Biologi",
+     "sks": 2,
+     "courseId": "47593"
+    },
+    {
+     "code": "BI2106",
+     "name": "Praktikum Bioinformatika untuk Biologi",
+     "sks": 1,
+     "courseId": "47594"
+    },
+    {
+     "code": "BI2207",
+     "name": "Bioetika A",
+     "sks": 2,
+     "courseId": "47603"
+    },
+    {
+     "code": "BI3210",
+     "name": "Filogenetik Molekular",
+     "sks": 2,
+     "courseId": "51145"
+    },
+    {
+     "code": "BI4109",
+     "name": "Genetika Populasi",
+     "sks": 2,
+     "courseId": "50946"
+    },
+    {
+     "code": "BI4110",
+     "name": "Biologi Sintetik",
+     "sks": 2,
+     "courseId": "51144"
+    },
+    {
+     "code": "BI4111",
+     "name": "Pengembangan Diagnostik Molekular",
+     "sks": 3,
+     "courseId": "51142"
+    },
+    {
+     "code": "BI4113",
+     "name": "Bioteknologi Tumbuhan",
+     "sks": 2,
+     "courseId": "51149"
+    },
+    {
+     "code": "BI4117",
+     "name": "Biologi Molekular Kelautan",
+     "sks": 2,
+     "courseId": "50938"
+    },
+    {
+     "code": "BI4118",
+     "name": "Pengantar Analisis Big Data Hayati",
+     "sks": 2,
+     "courseId": "51146"
+    },
+    {
+     "code": "BI4208",
+     "name": "Genomik dan Proteomik",
+     "sks": 2,
+     "courseId": "51126"
+    },
+    {
+     "code": "BI4209",
+     "name": "Dasar Rekayasa Protein",
+     "sks": 2,
+     "courseId": "51128"
+    },
+    {
+     "code": "BI4210",
+     "name": "Rekayasa Metabolik berbasis Rekombinan",
+     "sks": 2,
+     "courseId": "51143"
+    },
+    {
+     "code": "BI4215",
+     "name": "Genetika Akuakultur",
+     "sks": 2,
+     "courseId": "50892"
+    },
+    {
+     "code": "BI4216",
+     "name": "Bioteknologi Kelautan",
+     "sks": 2,
+     "courseId": "50936"
+    }
+   ],
+   "faculty": "SITH",
+   "program": "Biologi"
+  },
+  {
+   "name": "Biologi Tumbuhan",
+   "sks": 18,
+   "note": null,
+   "courses": [
+    {
+     "code": "BI1201",
+     "name": "Konsep Biologi A",
+     "sks": 2,
+     "courseId": "47584"
+    },
+    {
+     "code": "BI2101",
+     "name": "Biologi Sel",
+     "sks": 2,
+     "courseId": "47588"
+    },
+    {
+     "code": "BI2107",
+     "name": "Struktur dan Perkembangan Tumbuhan",
+     "sks": 3,
+     "courseId": "47595"
+    },
+    {
+     "code": "BI2202",
+     "name": "Fisiologi Tumbuhan",
+     "sks": 3,
+     "courseId": "47597"
+    },
+    {
+     "code": "BI2207",
+     "name": "Bioetika A",
+     "sks": 2,
+     "courseId": "47603"
+    },
+    {
+     "code": "BI3107",
+     "name": "Teknik Analisis Mikroskopis Tumbuhan",
+     "sks": 2,
+     "courseId": "51150"
+    },
+    {
+     "code": "BI3108",
+     "name": "Struktur, Sifat, dan Penggunaan Kayu",
+     "sks": 2,
+     "courseId": "51154"
+    },
+    {
+     "code": "BI4112",
+     "name": "Tumbuhan sebagai Bioindikator Lingkungan",
+     "sks": 3,
+     "courseId": "51153"
+    },
+    {
+     "code": "BI4113",
+     "name": "Bioteknologi Tumbuhan",
+     "sks": 2,
+     "courseId": "51149"
+    },
+    {
+     "code": "BI4114",
+     "name": "Plant Specialized Metabolism",
+     "sks": 2,
+     "courseId": "51152"
+    },
+    {
+     "code": "BI4211",
+     "name": "Formulasi Media dan Nutrisi Tumbuhan",
+     "sks": 2,
+     "courseId": "51147"
+    },
+    {
+     "code": "BI4212",
+     "name": "Reproduksi dan Pemuliaan Tumbuhan",
+     "sks": 2,
+     "courseId": "51151"
+    },
+    {
+     "code": "BI4213",
+     "name": "Teknik Kultur In Vitro Tumbuhan",
+     "sks": 2,
+     "courseId": "51148"
+    }
+   ],
+   "faculty": "SITH",
+   "program": "Biologi"
+  },
+  {
+   "name": "Ekologi",
+   "sks": 18,
+   "note": null,
+   "courses": [
+    {
+     "code": "BI1201",
+     "name": "Konsep Biologi A",
+     "sks": 2,
+     "courseId": "47584"
+    },
+    {
+     "code": "BI2205",
+     "name": "Biosistematik",
+     "sks": 2,
+     "courseId": "47600"
+    },
+    {
+     "code": "BI2207",
+     "name": "Bioetika A",
+     "sks": 2,
+     "courseId": "47603"
+    },
+    {
+     "code": "BI3103",
+     "name": "Ekologi",
+     "sks": 3,
+     "courseId": "47606"
+    },
+    {
+     "code": "BI3109",
+     "name": "Pengantar GIS untuk Biologi",
+     "sks": 2,
+     "courseId": "50944"
+    },
+    {
+     "code": "BI3201",
+     "name": "Biologi Perilaku",
+     "sks": 2,
+     "courseId": "47610"
+    },
+    {
+     "code": "BI3202",
+     "name": "Praktikum Biologi Perilaku",
+     "sks": 1,
+     "courseId": "47611"
+    },
+    {
+     "code": "BI3203",
+     "name": "Evolusi Biologi: Konsep dan Aplikasi",
+     "sks": 2,
+     "courseId": "47612"
+    },
+    {
+     "code": "BI3208",
+     "name": "Ekologi Tanah",
+     "sks": 3,
+     "courseId": "51121"
+    },
+    {
+     "code": "BI3209",
+     "name": "Preservasi Koleksi Hayati",
+     "sks": 2,
+     "courseId": "50947"
+    },
+    {
+     "code": "BI4107",
+     "name": "Biokonservasi",
+     "sks": 3,
+     "courseId": "50939"
+    },
+    {
+     "code": "BI4108",
+     "name": "Biologi Serangga dan Penanganannya",
+     "sks": 2,
+     "courseId": "50941"
+    },
+    {
+     "code": "BI4109",
+     "name": "Genetika Populasi",
+     "sks": 2,
+     "courseId": "50946"
+    },
+    {
+     "code": "BI4112",
+     "name": "Tumbuhan sebagai Bioindikator Lingkungan",
+     "sks": 3,
+     "courseId": "51153"
+    },
+    {
+     "code": "BI4115",
+     "name": "Akuakultur",
+     "sks": 3,
+     "courseId": "50845"
+    },
+    {
+     "code": "BI4116",
+     "name": "Marikultur",
+     "sks": 3,
+     "courseId": "50897"
+    },
+    {
+     "code": "BI4203",
+     "name": "Analisis Mengenai Dampak Lingkungan (AMDAL)",
+     "sks": 2,
+     "courseId": "50942"
+    },
+    {
+     "code": "BI4204",
+     "name": "Ekologi Bentang Alam",
+     "sks": 3,
+     "courseId": "50945"
+    },
+    {
+     "code": "BI4205",
+     "name": "Etnobotani",
+     "sks": 2,
+     "courseId": "50943"
+    },
+    {
+     "code": "BI4206",
+     "name": "Biogeografi",
+     "sks": 2,
+     "courseId": "50940"
+    },
+    {
+     "code": "BI4207",
+     "name": "Pengelolaan Hama Pemukiman",
+     "sks": 2,
+     "courseId": "51122"
+    },
+    {
+     "code": "BI4214",
+     "name": "Pengelolaan Ekosistem Pesisir dan Laut Tropika",
+     "sks": 3,
+     "courseId": "50893"
+    },
+    {
+     "code": "BI4217",
+     "name": "Ekologi Laut",
+     "sks": 3,
+     "courseId": "50937"
+    }
+   ],
+   "faculty": "SITH",
+   "program": "Biologi"
+  },
+  {
+   "name": "Program Minor Rekayasa Hayati",
+   "sks": 15,
+   "note": "Program minor dalam Program Studi Rekayasa Hayati dirancang untuk memberikan mahasiswa pengetahuan tambahan dan keterampilan khusus yang mendukung keahlian utama mereka. Skema Program Minor ini menawarkan lima mata kuliah inti yang dirancang untuk memperluas wawasan dan kemampuan teknis dalam berbagai aspek rekayasa hayati.",
+   "courses": [
+    {
+     "code": "BE2102",
+     "name": "Biologi Sel",
+     "sks": 3,
+     "courseId": "47988"
+    },
+    {
+     "code": "BE2103",
+     "name": "Rekayasa Bioreaksi",
+     "sks": 3,
+     "courseId": "47989"
+    },
+    {
+     "code": "BE2203",
+     "name": "Rekayasa Bioproduk",
+     "sks": 3,
+     "courseId": "47992"
+    },
+    {
+     "code": "BE3102",
+     "name": "Prinsip-prinsip pemisahan bioproduk",
+     "sks": 3,
+     "courseId": "47997"
+    },
+    {
+     "code": "BE3202",
+     "name": "Pemodelan Dinamik Rekayasa Hayati",
+     "sks": 3,
+     "courseId": "48001"
+    }
+   ],
+   "faculty": "SITH",
+   "program": "Rekayasa Hayati"
+  },
+  {
+   "name": "Sistem Pertanian Presisi",
+   "sks": 12,
+   "note": "Program Minor Sistem Pertanian Presisi dirancang untuk memberikan pengetahuan dan keterampilan dalam penggunaan teknologi terkini untuk meningkatkan efisiensi, produktivitas, dan keberlanjutan dalam sistem pertanian. Program ini menekankan integrasi antara instrumentasi, otomasi, analisis data, dan teknologi penginderaan jauh untuk menciptakan sistem pertanian yang presisi dan optimal. Mahasiswa akan mempelajari berbagai aspek penting dalam pertanian presisi, mulai dari pengendalian sistem hingga pemanfaatan big data",
+   "courses": [
+    {
+     "code": "BA2204",
+     "name": "Instrumentasi dan Pengendalian Sistem Pertanian",
+     "sks": 3,
+     "courseId": "47353"
+    },
+    {
+     "code": "BA3102",
+     "name": "Prinsip Pertanian Presisi",
+     "sks": 2,
+     "courseId": "47358"
+    },
+    {
+     "code": "BA3104",
+     "name": "Otomasi Sistem Pertanian",
+     "sks": 2,
+     "courseId": "47360"
+    },
+    {
+     "code": "BA3221",
+     "name": "Penginderaan Jauh dan SIG",
+     "sks": 2,
+     "courseId": "47379"
+    },
+    {
+     "code": "BA4121",
+     "name": "Big Data untuk Pertanian",
+     "sks": 3,
+     "courseId": "47381"
+    }
+   ],
+   "faculty": "SITH",
+   "program": "Rekayasa Pertanian"
+  },
+  {
+   "name": "Sistem Pertanian Terpadu",
+   "sks": 13,
+   "note": "Program Minor Sistem Pertanian Terpadu bertujuan untuk membekali mahasiswa dengan pengetahuan dan keterampilan dalam mengembangkan dan mengelola sistem pertanian yang holistik, efisien, dan berkelanjutan. Program ini mengintegrasikan prinsip-prinsip agroekologi, perancangan pertanian terpadu, dan teknologi terkini untuk menciptakan sistem pertanian yang produktif sekaligus menjaga keseimbangan lingkungan. Mahasiswa akan mempelajari berbagai aspek penting dalam sistem pertanian terpadu, mulai dari agroekologi hingga pemanfaatan big data.",
+   "courses": [
+    {
+     "code": "BA2201",
+     "name": "Agroekologi",
+     "sks": 3,
+     "courseId": "47350"
+    },
+    {
+     "code": "BA2202",
+     "name": "Teknik Perlindungan Pertanian Terpadu",
+     "sks": 2,
+     "courseId": "47351"
+    },
+    {
+     "code": "BA3103",
+     "name": "Perancangan Pertanian Terpadu",
+     "sks": 3,
+     "courseId": "47359"
+    },
+    {
+     "code": "BA4111",
+     "name": "Rekayasa Pertanian Regeneratif dan Organik",
+     "sks": 2,
+     "courseId": "47375"
+    },
+    {
+     "code": "BA4121",
+     "name": "Big Data untuk Pertanian",
+     "sks": 3,
+     "courseId": "47381"
+    }
+   ],
+   "faculty": "SITH",
+   "program": "Rekayasa Pertanian"
+  },
+  {
+   "name": "Teknologi Reforestasi",
+   "sks": 14,
+   "note": "Menyediakan layanan untuk mengasah kompetisi lulusan yang memiliki keterampilan handal dalam melakukan kegiatan rehabilitasi, restorasi dan reklamasi hutan dan lahan",
+   "courses": [
+    {
+     "code": "BW2204",
+     "name": "Ekologi Hutan Tropika",
+     "sks": 2,
+     "courseId": "47904"
+    },
+    {
+     "code": "BW2206",
+     "name": "Ilmu Tanah dan Sumberdaya Lahan",
+     "sks": 2,
+     "courseId": "47906"
+    },
+    {
+     "code": "BW3242",
+     "name": "Teknik Agroforestri",
+     "sks": 2,
+     "courseId": "49964"
+    },
+    {
+     "code": "BW4103",
+     "name": "Pengelolaan Jasa Ekosistem",
+     "sks": 2,
+     "courseId": "49982"
+    },
+    {
+     "code": "BW4104",
+     "name": "Teknik Rehabilitasi DAS",
+     "sks": 2,
+     "courseId": "49983"
+    },
+    {
+     "code": "BW4141",
+     "name": "Restorasi Hutan dan Lahan",
+     "sks": 2,
+     "courseId": "49998"
+    },
+    {
+     "code": "BW4143",
+     "name": "Teknologi Pembibitan Tanaman Hutan",
+     "sks": 2,
+     "courseId": "50002"
+    }
+   ],
+   "faculty": "SITH",
+   "program": "Rekayasa Kehutanan"
+  },
+  {
+   "name": "Teknologi Pasca Panen",
+   "sks": 15,
+   "note": "Mahasiswa yang mengambil program minor teknologi pascapanen mendapatkan tambahan ilmu dan prinsip penanganan pasca panen suatu produk dengan melihat hubungan antara karakteristik dasar bahan dengan teknologi yang tepat dengan tujuan untuk mengurangi kehilangan hasil, memperpanjang umur simpan, mempertahankan kualitas, dan meningkatkan nilai tambah produk.",
+   "courses": [
+    {
+     "code": "PP2105",
+     "name": "Fisiologi Pasca Panen",
+     "sks": 3,
+     "courseId": "47320"
+    },
+    {
+     "code": "PP2202",
+     "name": "Teknologi Pengawetan",
+     "sks": 2,
+     "courseId": "47323"
+    },
+    {
+     "code": "PP2203",
+     "name": "Pengendalian Hama dan Patogen Pasca Panen",
+     "sks": 3,
+     "courseId": "47322"
+    },
+    {
+     "code": "PP3101",
+     "name": "Teknologi Pengeringan",
+     "sks": 2,
+     "courseId": "47347"
+    },
+    {
+     "code": "PP3102",
+     "name": "Teknologi Penyimpanan Produk Pasca Panen",
+     "sks": 2,
+     "courseId": "47338"
+    },
+    {
+     "code": "PP3103",
+     "name": "Teknologi Pengemasan Produk Pasca Panen",
+     "sks": 3,
+     "courseId": "47324"
+    }
+   ],
+   "faculty": "SITH",
+   "program": "Teknologi Pasca Panen"
+  },
+  {
+   "name": "Minor Pengembangan Obat",
+   "sks": 17,
+   "note": "Skema minor ini dirancang untuk memperkenalkan mahasiswa sarjana dengan proses penemuan senyawa obat. Proses untuk menemukan senyawa baru ini merupakan suatu rangkaian tahap yang sangat panjang, sehingga memerlukan metode untuk meningkatkan efisiensi. Minor ini akan memperkenalkan tahap awal penemuan obat berupa penentuan target, desain atau modifikasi senyawa pemandu (lead compound), hingga metode untuk menguji efikasi dan keamanan senyawa obat secara in silico, in vitro maupun in vivo. Mahasiswa akan mengambil mata kuliah – mata kuliah yang terkait pada proses tersebut. Tujuannya adalah agar mahasiswa dapat mempelajari dasar-dasar penemuan, modifikasi struktur, pengembangan sediaan, dan pengujian keamanan dan khasiat senyawa obat.",
+   "courses": [
+    {
+     "code": "FA2113",
+     "name": "Kimia Organik Obat",
+     "sks": 2,
+     "courseId": "52803"
+    },
+    {
+     "code": "FA3012",
+     "name": "Radiofarmasi",
+     "sks": 2,
+     "courseId": "52854"
+    },
+    {
+     "code": "FA3132",
+     "name": "Farmakokinetik",
+     "sks": 2,
+     "courseId": "52824"
+    },
+    {
+     "code": "FA3211",
+     "name": "Kimia Medisinal",
+     "sks": 2,
+     "courseId": "52828"
+    },
+    {
+     "code": "FA3221",
+     "name": "Fitokimia",
+     "sks": 2,
+     "courseId": "52829"
+    },
+    {
+     "code": "FA4011",
+     "name": "Sintesis Senyawa Obat",
+     "sks": 2,
+     "courseId": "52863"
+    },
+    {
+     "code": "FA4014",
+     "name": "Dasar Desain Obat berbasis Komputasi",
+     "sks": 3,
+     "courseId": "52866"
+    },
+    {
+     "code": "FK3041",
+     "name": "Metode Farmakologi dan Toksikologi",
+     "sks": 2,
+     "courseId": "53461"
+    }
+   ],
+   "faculty": "SF",
+   "program": "Sains dan Teknologi Farmasi"
+  },
+  {
+   "name": "Minor Pengembangan Sediaan Farmasi",
+   "sks": 17,
+   "note": "Skema minor pengembangan sediaan farmasi dirancang untuk memperkenalkan mahasiswa sarjana tentang pengembangan sediaan dari bahan alam, semi-sintetis, total sintetis ataupun hasil rekayasa genetik (senyawa berbasis bioteknologi) yang memanfaatkan keilmuan terkini. Proses ini dimulai dari pemilihan bahan aktif yang efektif dan aman, diikuti dengan formulasi yang tepat untuk memastikan kestabilan, efektivitas, dan keamanan produk akhir. Pengembangan sediaan farmasi juga mencakup uji coba dan evaluasi untuk memastikan bahwa produk memenuhi kualitas sesuai regulasi yang berlaku.",
+   "courses": [
+    {
+     "code": "FA2113",
+     "name": "Kimia Organik Obat",
+     "sks": 2,
+     "courseId": "52803"
+    },
+    {
+     "code": "FA2114",
+     "name": "Analisis Farmasi Dasar",
+     "sks": 2,
+     "courseId": "52804"
+    },
+    {
+     "code": "FA2131",
+     "name": "Dasar Formulasi Sediaan Likuid dan Semisolid Non-Steril",
+     "sks": 2,
+     "courseId": "52807"
+    },
+    {
+     "code": "FA3211",
+     "name": "Kimia Medisinal",
+     "sks": 2,
+     "courseId": "52828"
+    },
+    {
+     "code": "FA4032",
+     "name": "Terapi Rekombinan Mendatang",
+     "sks": 2,
+     "courseId": "52869"
+    },
+    {
+     "code": "FA4035",
+     "name": "Nanofarmasetika",
+     "sks": 2,
+     "courseId": "52872"
+    },
+    {
+     "code": "FA4121",
+     "name": "Teknologi Bahan Alam",
+     "sks": 3,
+     "courseId": "52839"
+    },
+    {
+     "code": "FK4143",
+     "name": "Evaluasi Khasiat dan Keamanan Obat",
+     "sks": 2,
+     "courseId": "53343"
+    }
+   ],
+   "faculty": "SF",
+   "program": "Sains dan Teknologi Farmasi"
+  },
+  {
+   "name": "Minor Kesehatan Olahraga",
+   "sks": 18,
+   "note": "Mata kuliah minor ini bertujuan memberikan pemahaman komprehensif tentang berbagai aspek olahraga, seperti teknologi, manajemen, dan kesehatan. Mahasiswa akan memperoleh keterampilan analitis dalam kinerja olahraga, manajemen event, penggunaan teknologi, serta pemahaman tentang nutrisi, pencegahan cedera, dan kesehatan mental.",
+   "courses": [
+    {
+     "code": "FK2041",
+     "name": "Fisiologi Olahraga",
+     "sks": 2,
+     "courseId": "53459"
+    },
+    {
+     "code": "FK3051",
+     "name": "Nutrisi dan Doping dalam Olahraga",
+     "sks": 2,
+     "courseId": "54314"
+    },
+    {
+     "code": "FK3052",
+     "name": "Olahraga Tradisional",
+     "sks": 2,
+     "courseId": "54315"
+    },
+    {
+     "code": "FK3053",
+     "name": "Penanganan Cedera dalam Olahraga",
+     "sks": 2,
+     "courseId": "54316"
+    },
+    {
+     "code": "FK3054",
+     "name": "Penggunaan Teknologi Olahraga",
+     "sks": 2,
+     "courseId": "54317"
+    },
+    {
+     "code": "FK3055",
+     "name": "Bisnis dan Management Event Olahraga",
+     "sks": 2,
+     "courseId": "54318"
+    },
+    {
+     "code": "FK3056",
+     "name": "Olahraga Rekreasi & Managemen Stress",
+     "sks": 2,
+     "courseId": "54319"
+    },
+    {
+     "code": "FK3057",
+     "name": "Sains Sepak Bola",
+     "sks": 2,
+     "courseId": "54320"
+    },
+    {
+     "code": "FK3058",
+     "name": "Teknologi dan Analisis Olahraga",
+     "sks": 2,
+     "courseId": "54321"
+    }
+   ],
+   "faculty": "SF",
+   "program": "Farmasi Klinik dan Komunitas"
+  },
+  {
+   "name": "Teknik Pengeboran",
+   "sks": 16,
+   "note": "Minor Teknik Pengeboran memberikan pemahaman dasar terhadap proses perancangan lubang sumur. Dapat diambil oleh mahasiswa Program Studi Sarjana Teknik Mesin",
+   "courses": [
+    {
+     "code": "TM2201",
+     "name": "Petrofisika Praktikum",
+     "sks": 3,
+     "courseId": "48131"
+    },
+    {
+     "code": "TM2202",
+     "name": "Fluida Reservoir Praktikum",
+     "sks": 3,
+     "courseId": "48265"
+    },
+    {
+     "code": "TM3101",
+     "name": "Teknik Pengeboran I Praktikum",
+     "sks": 4,
+     "courseId": "48268"
+    },
+    {
+     "code": "TM4021",
+     "name": "Teknik Pengeboran II",
+     "sks": 3,
+     "courseId": "48331"
+    },
+    {
+     "code": "TM4103",
+     "name": "Penyelesaian Sumur dan Kerja Ulang",
+     "sks": 2,
+     "courseId": "48287"
+    }
+   ],
+   "faculty": "FTTM",
+   "program": "Teknik Perminyakan"
+  },
+  {
+   "name": "Teknik Produksi",
+   "sks": 16,
+   "note": "Minor Teknik Produksi memberikan pemahaman mendasar sehubungan dengan fenomena aliran fluida reservoir dari reservoir ke dalam sumur atau sebaliknya serta aliran dari dasar sumur hingga ke permukaan atau sebaliknya. Teknik produksi adalah bagian dari teknik perminyakan yang berupaya untuk memaksimalkan produksi (atau injeksi) dengan mempertimbangkan keekonomian.",
+   "courses": [
+    {
+     "code": "TM2201",
+     "name": "Petrofisika Praktikum",
+     "sks": 3,
+     "courseId": "48131"
+    },
+    {
+     "code": "TM2202",
+     "name": "Fluida Reservoir Praktikum",
+     "sks": 3,
+     "courseId": "48265"
+    },
+    {
+     "code": "TM3104",
+     "name": "Teknik Produksi",
+     "sks": 4,
+     "courseId": "48276"
+    },
+    {
+     "code": "TM3205",
+     "name": "Pengolahan Lapangan dan Transportasi",
+     "sks": 2,
+     "courseId": "48285"
+    },
+    {
+     "code": "TM4037",
+     "name": "Stimulasi Sumur",
+     "sks": 3,
+     "courseId": "48306"
+    }
+   ],
+   "faculty": "FTTM",
+   "program": "Teknik Perminyakan"
+  },
+  {
+   "name": "Teknik Reservoir",
+   "sks": 18,
+   "note": "Paket Minor Teknik Reservoir memberikan pemahaman mendasar terkait dengan karakteristik fluida dan batuan, aliran fluida pada media berpori, serta pengujian sumur. Dapat diambil oleh mahasiswa Program Studi Sarjana Teknik Geologi dan Teknik Geofisika.",
+   "courses": [
+    {
+     "code": "TM2201",
+     "name": "Petrofisika Praktikum",
+     "sks": 3,
+     "courseId": "48131"
+    },
+    {
+     "code": "TM2202",
+     "name": "Fluida Reservoir Praktikum",
+     "sks": 3,
+     "courseId": "48265"
+    },
+    {
+     "code": "TM3102",
+     "name": "Teknik Reservoir I",
+     "sks": 3,
+     "courseId": "48274"
+    },
+    {
+     "code": "TM3103",
+     "name": "Analisis Log Sumur",
+     "sks": 3,
+     "courseId": "48275"
+    },
+    {
+     "code": "TM3105",
+     "name": "Pengujian Sumur",
+     "sks": 3,
+     "courseId": "48277"
+    },
+    {
+     "code": "TM3201",
+     "name": "Teknik Reservoir II",
+     "sks": 3,
+     "courseId": "48298"
+    }
+   ],
+   "faculty": "FTTM",
+   "program": "Teknik Perminyakan"
+  },
+  {
+   "name": "Teknik Geofisika",
+   "sks": 18,
+   "note": null,
+   "courses": [
+    {
+     "code": "TG1201",
+     "name": "Geofisika Dasar",
+     "sks": 3,
+     "courseId": "48602"
+    },
+    {
+     "code": "TG3110",
+     "name": "Analisis Sinyal Geofisika",
+     "sks": 3,
+     "courseId": "48813"
+    },
+    {
+     "code": "TG3218",
+     "name": "Komunikasi Geofisika",
+     "sks": 2,
+     "courseId": "48821"
+    },
+    {
+     "code": "TG4032",
+     "name": "Kapita Selekta Geofisika",
+     "sks": 2,
+     "courseId": "49699"
+    },
+    {
+     "code": "TG4120",
+     "name": "Geofisika Teknik dan Lingkungan",
+     "sks": 2,
+     "courseId": "49615"
+    },
+    {
+     "code": "TG4122",
+     "name": "Kuliah Lapangan",
+     "sks": 3,
+     "courseId": "49640"
+    },
+    {
+     "code": "TG4123",
+     "name": "Vulkanologi dan Geotermal",
+     "sks": 3,
+     "courseId": "49641"
+    }
+   ],
+   "faculty": "FTTM",
+   "program": "Teknik Geofisika"
+  },
+  {
+   "name": "Teknik Metalurgi",
+   "sks": 16,
+   "note": "Paket mata kuliah minor ini merupakan paket mata kuliah yang memberikan pengetahuan dasar terkait Teknik Metalurgi.",
+   "courses": [
+    {
+     "code": "MG2112",
+     "name": "Termodinamika Metalurgi",
+     "sks": 3,
+     "courseId": "48020"
+    },
+    {
+     "code": "MG2216",
+     "name": "Metalurgi Fisik",
+     "sks": 3,
+     "courseId": "48029"
+    },
+    {
+     "code": "MG3011",
+     "name": "Pengolahan Bahan Galian",
+     "sks": 3,
+     "courseId": "48031"
+    },
+    {
+     "code": "MG3021",
+     "name": "Metalurgi Ekstraksi",
+     "sks": 4,
+     "courseId": "48073"
+    },
+    {
+     "code": "MG4010",
+     "name": "Kebijakan Industri Metalurgi",
+     "sks": 3,
+     "courseId": "48057"
+    }
+   ],
+   "faculty": "FTTM",
+   "program": "Teknik Metalurgi"
+  },
+  {
+   "name": "Geologi Dasar",
+   "sks": 18,
+   "note": "Geologi Dasar merupakan fondasi utama dari semua spesialisasi dalam geologi dan mencakup berbagai konsep dan prinsip yang digunakan untuk memahami bumi dan proses yang membentuknya. Ilmu dasar geologi memberikan kerangka kerja yang diperlukan untuk memahami berbagai fenomena geologi dan merupakan dasar bagi penelitian dan aplikasi praktis dalam berbagai bidang geologi.",
+   "courses": [
+    {
+     "code": "GL1201",
+     "name": "Geologi Fisik",
+     "sks": 3,
+     "courseId": "53524"
+    },
+    {
+     "code": "GL2104",
+     "name": "Geologi Struktur",
+     "sks": 3,
+     "courseId": "53540"
+    },
+    {
+     "code": "GL2105",
+     "name": "Paleontologi",
+     "sks": 3,
+     "courseId": "53545"
+    },
+    {
+     "code": "GL2106",
+     "name": "Petrologi",
+     "sks": 3,
+     "courseId": "53549"
+    },
+    {
+     "code": "GL2107",
+     "name": "Sedimentologi",
+     "sks": 3,
+     "courseId": "53554"
+    },
+    {
+     "code": "GL3105",
+     "name": "Volkanologi",
+     "sks": 3,
+     "courseId": "53521"
+    }
+   ],
+   "faculty": "FITB",
+   "program": "Teknik Geologi"
+  },
+  {
+   "name": "Meteorologi Dasar",
+   "sks": 18,
+   "note": "Paket minor ini diarahkan untuk menambah wawasan mahasiswa tentang Meteorologi dengan tidak meninggalkan dasar-dasar dinamika dan sistem cuaca. Paket ini juga mengikutsertakan pengetahuan tentang diseminasi informasi cuaca; yang dirasa penting dalam pemahaman mengenai berbagai isu-isu cuaca dan iklim yang banyak tersebar melalui media massa dan sosial sekarang ini.",
+   "courses": [
+    {
+     "code": "ME1201",
+     "name": "Pengantar Meteorologi dan Klimatologi",
+     "sks": 2,
+     "courseId": "49638"
+    },
+    {
+     "code": "ME1202",
+     "name": "Observasi Meteorologi",
+     "sks": 3,
+     "courseId": "51316"
+    },
+    {
+     "code": "ME2104",
+     "name": "Meteorologi Dinamik",
+     "sks": 3,
+     "courseId": "51327"
+    },
+    {
+     "code": "ME2205",
+     "name": "Sistem Cuaca",
+     "sks": 2,
+     "courseId": "51381"
+    },
+    {
+     "code": "ME2206",
+     "name": "Teledeteksi Atmosfer",
+     "sks": 2,
+     "courseId": "51382"
+    },
+    {
+     "code": "ME3204",
+     "name": "Meteorologi Lingkungan",
+     "sks": 3,
+     "courseId": "51407"
+    },
+    {
+     "code": "ME4101",
+     "name": "Diseminasi Informasi Meteorologi",
+     "sks": 3,
+     "courseId": "51410"
+    }
+   ],
+   "faculty": "FITB",
+   "program": "Meteorologi"
+  },
+  {
+   "name": "Kebencanaan Pesisir dan Laut",
+   "sks": 13,
+   "note": null,
+   "courses": [
+    {
+     "code": "OS1201",
+     "name": "Pengantar Oseanografi Fisis",
+     "sks": 2,
+     "courseId": "52176"
+    },
+    {
+     "code": "OS2004",
+     "name": "Perubahan Iklim Laut dan Pesisir",
+     "sks": 2,
+     "courseId": "52202"
+    },
+    {
+     "code": "OS3016",
+     "name": "Tsunami dan Gelombang Ekstrem",
+     "sks": 2,
+     "courseId": "52206"
+    },
+    {
+     "code": "OS3101",
+     "name": "Gelombang Laut",
+     "sks": 3,
+     "courseId": "52184"
+    },
+    {
+     "code": "OS3106",
+     "name": "Mitigasi dan Bencana Laut",
+     "sks": 2,
+     "courseId": "52193"
+    },
+    {
+     "code": "OS3203",
+     "name": "Manajemen Pesisir dan Laut",
+     "sks": 2,
+     "courseId": "52190"
+    }
+   ],
+   "faculty": "FITB",
+   "program": "Oseanografi"
+  },
+  {
+   "name": "Oseanografi Fisika",
+   "sks": 15,
+   "note": null,
+   "courses": [
+    {
+     "code": "OS1201",
+     "name": "Pengantar Oseanografi Fisis",
+     "sks": 2,
+     "courseId": "52176"
+    },
+    {
+     "code": "OS2207",
+     "name": "Arus Laut",
+     "sks": 3,
+     "courseId": "52187"
+    },
+    {
+     "code": "OS3002",
+     "name": "Oseanografi Pantai",
+     "sks": 3,
+     "courseId": "52209"
+    },
+    {
+     "code": "OS3101",
+     "name": "Gelombang Laut",
+     "sks": 3,
+     "courseId": "52184"
+    },
+    {
+     "code": "OS3102",
+     "name": "Pasang Surut",
+     "sks": 3,
+     "courseId": "52186"
+    },
+    {
+     "code": "OS3202",
+     "name": "Dinamika Gelombang Panjang",
+     "sks": 3,
+     "courseId": "52191"
+    },
+    {
+     "code": "OS4001",
+     "name": "Estuaria",
+     "sks": 2,
+     "courseId": "52173"
+    }
+   ],
+   "faculty": "FITB",
+   "program": "Oseanografi"
+  },
+  {
+   "name": "Pemodelan Oseanografi",
+   "sks": 14,
+   "note": null,
+   "courses": [
+    {
+     "code": "OS1201",
+     "name": "Pengantar Oseanografi Fisis",
+     "sks": 2,
+     "courseId": "52176"
+    },
+    {
+     "code": "OS2103",
+     "name": "Pemrograman dan Oseanografi Komputasi",
+     "sks": 3,
+     "courseId": "52182"
+    },
+    {
+     "code": "OS2201",
+     "name": "Metode Numerik Oseanografi",
+     "sks": 3,
+     "courseId": "52232"
+    },
+    {
+     "code": "OS3013",
+     "name": "Pengantar Pemodelan Lingkungan Laut",
+     "sks": 3,
+     "courseId": "52212"
+    },
+    {
+     "code": "OS3014",
+     "name": "Pengantar Pemodelan Ekosistem Laut",
+     "sks": 3,
+     "courseId": "52201"
+    },
+    {
+     "code": "OS3103",
+     "name": "Pemodelan Oseanografi I",
+     "sks": 3,
+     "courseId": "52185"
+    }
+   ],
+   "faculty": "FITB",
+   "program": "Oseanografi"
+  },
+  {
+   "name": "Analisis Spasial untuk Ketahanan Pangan",
+   "sks": 15,
+   "note": "Teknik Geodesi dan Geomatika merupakan kelilmuan yang mengintegrasikan ilmu observasi bumi, termasuk keterlibatan teknologi relevan, dan pembangkitan informasi geospasial. Hal ini mencakup berbagai subdisiplin dan aplikasi terkait seperti kadaster, penginderaan jauh, fotogrametri, Sistem Informasi Geografis, survei, hidrografi, geodinamika, dan banyak lainnya. Sesuai dengan konteks nasional, subdisiplin tersebut menghadapi era baru dalam berkontribusi lebih besar terhadap permasalahan dinamika bumi dan lapisan kehidupan. Salah satu tantangan yang dihadapi oleh Indonesia saat ini adalah adanya ancaman krisis pangan. Krisis pangan merupakan masalah yang akan dihadapi setiap negara di dunia, termasuk Indonesia. Ketersediaan lahan tumbuh yang terus berkurang seiring dengan meningkatnya kebutuhan pangan akan mengakibatkan terjadinya krisis pangan di kemudian hari. Perencanaan yang baik diperlukan untuk menghadapi krisis pangan di masa depan. Belum adanya kajian pengembangan model spasial dalam memperkirakan status pangan suatu daerah di masa depan membuat perencanaan penanganan krisis pangan menjadi kurang optimal. Prediksi ketahanan pangan dapat dilakukan dengan mengintegrasikan ketersediaan lahan pertanian dengan faktor lingkungan untuk menentukan status pangan. Pemodelan status pangan dapat dilakukan dengan mengintegrasikan prediksi perubahan tutupan lahan, jumlah penduduk, produktivitas lahan pertanian, dan mengidentifikasi pengaruh faktor lingkungan.",
+   "courses": [
+    {
+     "code": "GD3202",
+     "name": "Penginderaan Jauh",
+     "sks": 3,
+     "courseId": "48668"
+    },
+    {
+     "code": "GD3203",
+     "name": "Pemetaan Tematik",
+     "sks": 3,
+     "courseId": "48669"
+    },
+    {
+     "code": "GD4103",
+     "name": "Sistem Informasi Geografis",
+     "sks": 3,
+     "courseId": "48673"
+    },
+    {
+     "code": "GD4104",
+     "name": "Sistem Kadaster",
+     "sks": 3,
+     "courseId": "48674"
+    },
+    {
+     "code": "GD4202",
+     "name": "Geografi Lingkungan",
+     "sks": 3,
+     "courseId": "49925"
+    }
+   ],
+   "faculty": "FITB",
+   "program": "Teknik Geodesi dan Geomatika"
+  },
+  {
+   "name": "Core Chemical Engineering",
+   "sks": 18,
+   "note": "Berisi materi inti dari teknik kimia, yang memberikan dasar-dasar ilmu rekayasa proses, dimulai dari pemahaman mengenai neraca massa dan energi, konsep termodinamika dan kinetika reaksi, unit operasi kimia seperti reaktor, penukar panas, pemisahan, serta konsep pengendalian proses industri.",
+   "courses": [
+    {
+     "code": "TK2102",
+     "name": "Neraca Massa dan Energi",
+     "sks": 3,
+     "courseId": "47878"
+    },
+    {
+     "code": "TK2103",
+     "name": "Termodinamika Teknik Kimia",
+     "sks": 3,
+     "courseId": "47880"
+    },
+    {
+     "code": "TK2202",
+     "name": "Teknik Reaksi Kimia I",
+     "sks": 3,
+     "courseId": "47884"
+    },
+    {
+     "code": "TK2203",
+     "name": "Operasi Perpindahan Kalor",
+     "sks": 3,
+     "courseId": "47885"
+    },
+    {
+     "code": "TK3101",
+     "name": "Proses Pemisahan",
+     "sks": 3,
+     "courseId": "47924"
+    },
+    {
+     "code": "TK3202",
+     "name": "Pengendalian Proses",
+     "sks": 3,
+     "courseId": "47938"
+    }
+   ],
+   "faculty": "FTI",
+   "program": "Teknik Kimia"
+  },
+  {
+   "name": "Sustainable Chemical Engineering",
+   "sks": 17,
+   "note": "Berisi materi yang memberikan dasar-dasar ilmu rekayasa proses, dengan pendekatan aplikasi konsep teknik kimia dalam industri proses yang sustainable. Pembelajaran dimulai dari pemahaman mengenai neraca massa dan energi, dilanjutkan dengan strategi dalam mencapai efisiensi energi dan strategi dalam pengelolaan limbah serta konsep ekonomi sirkular untuk mencapai industri yang lebih sustainable, kemudian diikuti dengan topik industri-industri teknik kimia yang berkembang, dan diakhiri dengan konsep keamanan dan keselamatan proses sebagai bagian dari K3L (Keamanan, Keselamatan, dan Kesehatan Lingkungan Hidup).",
+   "courses": [
+    {
+     "code": "TK2102",
+     "name": "Neraca Massa dan Energi",
+     "sks": 3,
+     "courseId": "47878"
+    },
+    {
+     "code": "TK3102",
+     "name": "Sistem Utilitas",
+     "sks": 3,
+     "courseId": "47929"
+    },
+    {
+     "code": "TK3104",
+     "name": "Pengelolaan Lingkungan Industri & Ekonomi Sirkular",
+     "sks": 2,
+     "courseId": "47931"
+    },
+    {
+     "code": "TK3112",
+     "name": "Kapita Selekta Industri Kimia",
+     "sks": 3,
+     "courseId": "47933"
+    },
+    {
+     "code": "TK3221",
+     "name": "Bioproses Industrial",
+     "sks": 3,
+     "courseId": "47940"
+    },
+    {
+     "code": "TK4102",
+     "name": "Keselamatan Pabrik Proses",
+     "sks": 3,
+     "courseId": "47944"
+    }
+   ],
+   "faculty": "FTI",
+   "program": "Teknik Kimia"
+  },
+  {
+   "name": "Rekayasa Bangunan dan Lingkungan Berkelanjutan",
+   "sks": 14,
+   "note": "Rekayasa Bangunan dan Lingkungan Berkelanjutan adalah bidang multidisiplin dan interdisiplin yang berfokus pada desain, konstruksi, pengoperasian, dan pemeliharaan bangunan dan infrastruktur dengan cara yang meminimalkan dampak lingkungan dan mendorong keberlanjutan. Bidang ini mengintegrasikan prinsip-prinsip teknik/kerekayasaan, fisika bangunan, arsitektur, ilmu lingkungan, dan manajemen untuk menciptakan lingkungan binaan yang berkinerja tinggi, hemat energi, hemat sumber daya, dan sehat bagi para penghuninya. Konsentrasi ini memberikan pengetahuan kepada mahasiswa mengenai prinsip-prinsip prediksi kinerja bangunan, desain lingkungan binaan berbasis kinerja, serta konstruksi dan pemeliharaan bangunan secara umum. Konsentrasi ini juga memberikan kemampuan untuk mengidentifikasi dan memecahkan masalah kerekayasaan kompleks yang terkait dengan kinerja dan keberlanjutan bangunan, Selain itu, pada konsentrasi ini juga dilatih untuk mengembangkan pemikiran inovatif terkait teknologi dan praktik-praktik yang berkelanjutan di bidang lingkungan binaan, termasuk penggunaan sistem cerdas, serta kemampuan untuk mengkomunikasikan hal-hal teknis ke berbagai pihak pemangku kepentingan. Bidang kerja yang relevan dengan konsentrasi ini antara lain: Sustainable design consultant, Building manager, Green Building Engineer, Facilities manager, Acoustic engineer, lighting engineer/designer, HVAC engineer, Mechanical-electrical consultant, Smart building developer, dll.",
+   "courses": [
+    {
+     "code": "TF3004",
+     "name": "Dasar Fisika Teknik-M",
+     "sks": 2,
+     "courseId": "51496"
+    },
+    {
+     "code": "TF3202",
+     "name": "Fisika Bangunan",
+     "sks": 4,
+     "courseId": "49437"
+    },
+    {
+     "code": "TF3210",
+     "name": "Konservasi Energi dan Keberlanjutan",
+     "sks": 2,
+     "courseId": "49462"
+    },
+    {
+     "code": "TF4103",
+     "name": "Akustik Lingkungan",
+     "sks": 2,
+     "courseId": "49474"
+    },
+    {
+     "code": "TF4104",
+     "name": "Teknik Pencahayaan",
+     "sks": 2,
+     "courseId": "49478"
+    },
+    {
+     "code": "TF4105",
+     "name": "Rekayasa Lingkungan Termal",
+     "sks": 2,
+     "courseId": "49515"
+    }
+   ],
+   "faculty": "FTI",
+   "program": "Teknik Fisika"
+  },
+  {
+   "name": "Rekayasa Instrumentasi dan Kontrol",
+   "sks": 12,
+   "note": "Konsentrasi ini berfokus pada pengembangan, implementasi, dan pengelolaan sistem instrumentasi yang digunakan untuk mengukur dan mengendalikan variabel fisik dalam berbagai proses industri yang terkait dengan sistem kontrol dan otomasi meliputi desain, analisis, dan implementasi sistem yang komplek untuk dapat beroperasi secara independen atau supervisi dan intervensi manusia yang minimal, menggunakan teori kontrol, sensor dan instumentasi, aktuator, dan algoritma tingkat lanjut. Pengetahun yang akan didapatkan oleh mahasiswa dengan mengambil konsentrasi ini: • Pengetahuan dan penguasaan terkait sensor dan transduser, kalibrasi dan akuisisi data • Kontrol Umpan Balik, Kontrol Umpan Maju, Kontrol Adaptif, Kontrol Robus • Penguasaan Aspek Kunci Sistem Otonom: Penginderaan, persepsi, pengambilan keputusan, aksi dan pembelajaran & adaptasi Bidang kerja berkaitan dengan konsentrasi ini adalah Instrument and control engineer, Robotic and automation developers, Aerospace engineer, Automotive engineer.",
+   "courses": [
+    {
+     "code": "TF3004",
+     "name": "Dasar Fisika Teknik-M",
+     "sks": 2,
+     "courseId": "51496"
+    },
+    {
+     "code": "TF3204",
+     "name": "Instrumentasi dan Integrasi Sistem Industri",
+     "sks": 4,
+     "courseId": "49620"
+    },
+    {
+     "code": "TF3215",
+     "name": "Instrumentasi Optik dan Ultrasonik",
+     "sks": 3,
+     "courseId": "49622"
+    },
+    {
+     "code": "TF4107",
+     "name": "Robotik dan Otomasi",
+     "sks": 3,
+     "courseId": "49626"
+    }
+   ],
+   "faculty": "FTI",
+   "program": "Teknik Fisika"
+  },
+  {
+   "name": "Rekayasa Sistem Energi",
+   "sks": 12,
+   "note": "Konsentrasi ini menggabungkan prinsip fisika dan teknik untuk mengatasi tantangan terkait produksi, konversi, distribusi, dan konsumsi energi. Hal ini bertujuan untuk mengembangkan solusi energi yang efisien, berkelanjutan, dan inovatif untuk memenuhi permintaan energi global yang terus meningkat sekaligus meminimalkan dampak terhadap lingkungan Dengan mengambil konsentrasi Rekayasa Sistem Energi, mahasiswa mendapakan pengetahuan secara khusus mengenai teknologi pembangkitan, konversi, dan penyimpanan energi, kemampuan untuk menganalisis sistem energi yang kompleks dan mengoptimalkan kinerjanya, penggunaan alat komputasi dan simulasi untuk memecahkan masalah terkait energi, Inovasi dalam solusi energi berkelanjutan dan terbarukan dan komunikasi terkait hal-hal teknis terkait sistem energi ke pihak-pihak lain. Bidang-bidang pekerjaan terkait dengan konsentrasi ini adalah Renewable Energy Engineer, Energy Systems Analyst, power systems engineer, Energy Storage Engineer, Research and Development (R&D) Engineer, renewable energy consultant, Energy policy analyst, regulatory affairs specialist, consultant.",
+   "courses": [
+    {
+     "code": "TF3004",
+     "name": "Dasar Fisika Teknik-M",
+     "sks": 2,
+     "courseId": "51496"
+    },
+    {
+     "code": "TF3203",
+     "name": "Sistem Energi Hibrida",
+     "sks": 4,
+     "courseId": "49438"
+    },
+    {
+     "code": "TF3212",
+     "name": "Energi Terbarukan",
+     "sks": 3,
+     "courseId": "49464"
+    },
+    {
+     "code": "TF4106",
+     "name": "Sistem Manajemen Energi",
+     "sks": 3,
+     "courseId": "49516"
+    }
+   ],
+   "faculty": "FTI",
+   "program": "Teknik Fisika"
+  },
+  {
+   "name": "Rekayasa Sistem Instrumen Bio dan Medis",
+   "sks": 12,
+   "note": "Rekayasa sistem instrumentasi bio dan medis dirancang untuk mengintegrasikan prinsip-prinsip biologi, kesehatan, dan teknik untuk memecahkan masalah di bidang kedokteran dan bioteknologi. Dengan konsentrasi ini, mahasiswa diharapkan memiliki pengetahuan dan ketrampilan terkait: • Desain, pengoperasian, dan pemeliharaan instrumen dan perangkat biomedis. • Desain eksperimen untuk menguji dan menyempurnakan perangkat biomedis • Kemampuan untuk mengintegrasikan aspek manusia, perangkat/perangkat keras,dan lingkungan untuk memenuhi kebutuhan bidang hayati dan medis Setelah menyelesaikan konsentrasi ini, mahasiswa dapat menempuh karir di bidang Biomedical engineer, Product Development Engineer, R&D engineer.",
+   "courses": [
+    {
+     "code": "TF3004",
+     "name": "Dasar Fisika Teknik-M",
+     "sks": 2,
+     "courseId": "51496"
+    },
+    {
+     "code": "TF3205",
+     "name": "Instrumentasi Bio dan Medik",
+     "sks": 4,
+     "courseId": "49619"
+    },
+    {
+     "code": "TF3216",
+     "name": "Biosensor dan Monitoring Fisiologis",
+     "sks": 3,
+     "courseId": "49624"
+    },
+    {
+     "code": "TF3217",
+     "name": "Pencitraan Bio dan Medik",
+     "sks": 3,
+     "courseId": "49625"
+    }
+   ],
+   "faculty": "FTI",
+   "program": "Teknik Fisika"
+  },
+  {
+   "name": "Teknologi Nano dan Rekayasa Material",
+   "sks": 13,
+   "note": "Konsentrasi ini berkaitan dengan kajian interdisipliner yang mengintegrasikan prinsip-prinsip dari nanoteknologi dan ilmu material untuk berinovasi dan mengembangkan material maju (advanced materials). Bidang ini sangat penting untuk kemajuan di berbagai industri termasuk elektronik, otomotif, kesehatan, energi, dan lingkungan keberlanjutan melalui: • Manipulasi material pada skala atomik atau molekuler untuk mengembangkan nanomaterial dan nanodevices. • Studi sifat dan aplikasi material untuk mengembangkan material baru dengan sifat tertent Dengan mengambil konsentrasi Teknologi Nano dan Rekayasa Material, mahasiswa akan memiliki kemampuan teknis terkait Sintesis Nanomaterial, Teknik Karakterisasi, Keterampilan Fabrikasi, Analisis Material, Pemodelan Komputasi, Desain Eksperimental, dan Analisis Data. Bidang pekerjaan terkait dengan konsentrasi ini di antaranya: Nanotechnology Engineer, Semiconductor Process Engineer, Environmental Nanotechnologist, Materials Engineer, Research and Development (R&D) Engineer, Consultant, dll.",
+   "courses": [
+    {
+     "code": "TF3004",
+     "name": "Dasar Fisika Teknik-M",
+     "sks": 2,
+     "courseId": "51496"
+    },
+    {
+     "code": "TF3201",
+     "name": "Pemrosesan Material",
+     "sks": 4,
+     "courseId": "51425"
+    },
+    {
+     "code": "TF3206",
+     "name": "Nanodivais",
+     "sks": 2,
+     "courseId": "50301"
+    },
+    {
+     "code": "TF3207",
+     "name": "Teknik Karakterisasi Material",
+     "sks": 3,
+     "courseId": "50302"
+    },
+    {
+     "code": "TF4102",
+     "name": "Desain Material Komputasional",
+     "sks": 2,
+     "courseId": "50306"
+    }
+   ],
+   "faculty": "FTI",
+   "program": "Teknik Fisika"
+  },
+  {
+   "name": "Teknik Industri",
+   "sks": 13,
+   "note": "+ mk pilihan TI 3 SKS",
+   "courses": [
+    {
+     "code": "TI2202",
+     "name": "Penelitian Operasional I",
+     "sks": 3,
+     "courseId": "52909"
+    },
+    {
+     "code": "TI2204",
+     "name": "Rekayasa Sistem Kerja",
+     "sks": 2,
+     "courseId": "52911"
+    },
+    {
+     "code": "TI2205",
+     "name": "Perencanaan dan Pengendalian Produksi",
+     "sks": 2,
+     "courseId": "52912"
+    },
+    {
+     "code": "TI3004",
+     "name": "Ekonomi Teknik",
+     "sks": 2,
+     "courseId": "52915"
+    },
+    {
+     "code": "TI3202",
+     "name": "Sistem Rantai Pasok",
+     "sks": 2,
+     "courseId": "52924"
+    },
+    {
+     "code": "TI4001",
+     "name": "Proyek Rekayasa Inter-Disiplin",
+     "sks": 2,
+     "courseId": "52930"
+    }
+   ],
+   "faculty": "FTI",
+   "program": "Teknik Industri"
+  },
+  {
+   "name": "Teknik Pangan",
+   "sks": 16,
+   "note": "Skema minor pada Teknik Pangan ditujukan pada mahasiswa program studi sarjana lain yang ingin mendapatkan gambaran mengenai aplikasi ilmu rekayasa dalam pemrosesan pangan, dimulai dari pengenalan komponen-komponen dalam bahan pangan, teknik-teknik untuk mengekstraksi komponen tersebut, reaksi-reaksi yang terjadi pada komponen pangan saat pemrosesan, hingga aplikasi komponen pangan sebagai bahan aditif di industri pangan. Selain itu, aplikasi mikroorganisme dalam produksi berbagai produk pangan terfermentasi juga akan dipelajari. Pengetahuan tentang teknologi pengemasan pangan untuk menjaga kualitas produk pangan akan melengkapi ilmu pemrosesan pangan dalam skema ini.",
+   "courses": [
+    {
+     "code": "PG2102",
+     "name": "Kimia Pangan",
+     "sks": 3,
+     "courseId": "51972"
+    },
+    {
+     "code": "PG2104",
+     "name": "Kinetika Reaksi & Enzim Proses Pangan",
+     "sks": 3,
+     "courseId": "51974"
+    },
+    {
+     "code": "PG2202",
+     "name": "Teknik Ekstraksi Bahan Pangan",
+     "sks": 2,
+     "courseId": "51978"
+    },
+    {
+     "code": "PG2204",
+     "name": "Pangan Terfermentasi",
+     "sks": 2,
+     "courseId": "51980"
+    },
+    {
+     "code": "PG2205",
+     "name": "Reaksi-Reaksi Kimia Pemrosesan Pangan",
+     "sks": 2,
+     "courseId": "51981"
+    },
+    {
+     "code": "PG3103",
+     "name": "Kimia dan Teknologi Aditif Pangan",
+     "sks": 2,
+     "courseId": "51986"
+    },
+    {
+     "code": "PG3204",
+     "name": "Pengemasan Pangan",
+     "sks": 2,
+     "courseId": "51993"
+    }
+   ],
+   "faculty": "FTI",
+   "program": "Teknik Pangan"
+  },
+  {
+   "name": "Manajemen Rekayasa",
+   "sks": 15,
+   "note": "Program minor adalah satu paket mata kuliah yang berisikan dasar keilmuan Manajemen Rekayasa. Berdasarkan paket mata kuliah ini diharapkan mahasiswa, yang mengambil program minor MR, memiliki cukup wawasan dan pengetahuan terkait disiplin MR, sehingga dapat memperkaya aplikasi pengetahuan, ketrampilan, dan sikap yang telah diperoleh di program studi utamanya, meskipun tidak menguasai dengan detail pengetahuan dan atau tidak menguasai tools-tools analisa yang lebih spesifik terkait tersebut.",
+   "courses": [
+    {
+     "code": "MR2201",
+     "name": "Riset Pemasaran",
+     "sks": 4,
+     "courseId": "51741"
+    },
+    {
+     "code": "MR2205",
+     "name": "Ekonomi Manajerial",
+     "sks": 2,
+     "courseId": "51745"
+    },
+    {
+     "code": "MR2206",
+     "name": "Manajemen Teknologi",
+     "sks": 3,
+     "courseId": "51746"
+    },
+    {
+     "code": "MR3202",
+     "name": "Manajemen Proyek Pengembangan Produk",
+     "sks": 3,
+     "courseId": "51754"
+    },
+    {
+     "code": "MR4061",
+     "name": "Pengembangan Produk dan Bisnis",
+     "sks": 3,
+     "courseId": "54089"
+    }
+   ],
+   "faculty": "FTI",
+   "program": "Manajemen Rekayasa"
+  },
+  {
+   "name": "Teknologi Pengolahan Bahan Nabati",
+   "sks": 13,
+   "note": "Paket mata kuliah ini membentuk topik pengetahuan bidang studi atau disiplin ilmu Teknik Bioenergi dan Kemurgi yang dapat mendukung atau melengkapi pengetahuan bidang studi utama dari mahasiswa.",
+   "courses": [
+    {
+     "code": "TB1201",
+     "name": "Ilmu Kimia Bahan Nabati",
+     "sks": 3,
+     "courseId": "48764"
+    },
+    {
+     "code": "TB2101",
+     "name": "Teknologi Proses Bioenergi",
+     "sks": 2,
+     "courseId": "48872"
+    },
+    {
+     "code": "TB3103",
+     "name": "Produk Kimia Basis Nabati",
+     "sks": 3,
+     "courseId": "48799"
+    },
+    {
+     "code": "TB3201",
+     "name": "Konversi Termal Biomassa",
+     "sks": 2,
+     "courseId": "48807"
+    },
+    {
+     "code": "TB4013",
+     "name": "Topik-topik Pilihan Teknologi Kemurgi",
+     "sks": 3,
+     "courseId": "52229"
+    }
+   ],
+   "faculty": "FTI",
+   "program": "Teknik Bioenergi dan Kemurgi"
+  },
+  {
+   "name": "Teknik Elektro Analog",
+   "sks": 14,
+   "note": "Program minor Teknik Elektro Analog disediakan untuk mahasiswa program sarjana dari program studi lain di ITB. Peserta program diharuskan mengambil dan lulus 5 matakuliah dengan bobot 14 SKS. Pada program minor stream analog, mahasiswa akan dikenalkan pada dasar-dasar teknik elektro dengan penekanan pada aplikasi analog.",
+   "courses": [
+    {
+     "code": "EL1200",
+     "name": "Pengantar Analisis Rangkaian",
+     "sks": 2,
+     "courseId": "51228"
+    },
+    {
+     "code": "EL2001",
+     "name": "Rangkaian Elektrik",
+     "sks": 4,
+     "courseId": "51230"
+    },
+    {
+     "code": "EL2005",
+     "name": "Elektronika I",
+     "sks": 3,
+     "courseId": "53262"
+    },
+    {
+     "code": "EL2101",
+     "name": "Praktikum Rangkaian Elektrik",
+     "sks": 1,
+     "courseId": "51231"
+    },
+    {
+     "code": "EL2205",
+     "name": "Praktikum Elektronika I",
+     "sks": 1,
+     "courseId": "53263"
+    },
+    {
+     "code": "EL3012",
+     "name": "Sistem Mikroprosesor",
+     "sks": 3,
+     "courseId": "53269"
+    }
+   ],
+   "faculty": "STEI",
+   "program": "Teknik Elektro"
+  },
+  {
+   "name": "Teknik Elektro Digital",
+   "sks": 15,
+   "note": "Program minor Teknik Elektro Digital disediakan untuk mahasiswa program sarjana dari program studi lain di ITB. Peserta program diharuskan mengambil dan lulus 5 matakuliah dengan bobot 15 sks. Pada program minor stream digital, mahasiswa akan dikenalkan pada dasar-dasar teknik elektro dengan penekanan pada aplikasi digital.",
+   "courses": [
+    {
+     "code": "EL1200",
+     "name": "Pengantar Analisis Rangkaian",
+     "sks": 2,
+     "courseId": "51228"
+    },
+    {
+     "code": "EL2002",
+     "name": "Sistem Digital",
+     "sks": 4,
+     "courseId": "53258"
+    },
+    {
+     "code": "EL2008",
+     "name": "Pemecahan Masalah dengan Pemrograman",
+     "sks": 3,
+     "courseId": "53264"
+    },
+    {
+     "code": "EL3012",
+     "name": "Sistem Mikroprosesor",
+     "sks": 3,
+     "courseId": "53269"
+    },
+    {
+     "code": "IF1210",
+     "name": "Algoritma dan Pemrograman 1",
+     "sks": 3,
+     "courseId": "51820"
+    }
+   ],
+   "faculty": "STEI",
+   "program": "Teknik Elektro"
+  },
+  {
+   "name": "Ilmu Data & Inteligensi Artifisial",
+   "sks": 13,
+   "note": null,
+   "courses": [
+    {
+     "code": "IF2211",
+     "name": "Strategi Algoritma",
+     "sks": 3,
+     "courseId": "51831"
+    },
+    {
+     "code": "IF3170",
+     "name": "Inteligensi Artifisial",
+     "sks": 4,
+     "courseId": "51844"
+    },
+    {
+     "code": "IF3270",
+     "name": "Pembelajaran Mesin",
+     "sks": 3,
+     "courseId": "51845"
+    },
+    {
+     "code": "IF4041",
+     "name": "Penambangan Data",
+     "sks": 3,
+     "courseId": "51846"
+    }
+   ],
+   "faculty": "STEI",
+   "program": "Teknik Informatika"
+  },
+  {
+   "name": "Rekayasa Perangkat Lunak",
+   "sks": 13,
+   "note": null,
+   "courses": [
+    {
+     "code": "IF2010",
+     "name": "Pemrograman Berorientasi Objek",
+     "sks": 3,
+     "courseId": "51822"
+    },
+    {
+     "code": "IF2150",
+     "name": "Rekayasa Perangkat Lunak",
+     "sks": 4,
+     "courseId": "51852"
+    },
+    {
+     "code": "IF2240",
+     "name": "Basis Data",
+     "sks": 3,
+     "courseId": "51837"
+    },
+    {
+     "code": "IF3110",
+     "name": "Pengembangan Aplikasi Web",
+     "sks": 3,
+     "courseId": "51823"
+    }
+   ],
+   "faculty": "STEI",
+   "program": "Teknik Informatika"
+  },
+  {
+   "name": "Konversi Energi Listrik",
+   "sks": 18,
+   "note": "Paket minor konversi energi listrik di Program Studi Sarjana Teknik Tenaga Listrik merupakan paket pengetahuan dasar yang dibutuhkan untuk bidang pemanfaatan energi listrik di industri. Pada paket minor konversi energi listrik, mahasiswa akan diberikan pengetahuan fundamental bidang elektroteknik yaitu pemahaman rangkaian listrik dan medan elektromagnetik, kemudian diberikan dasar pemahaman tentang konversi energi listrik melalui mata kuliah Mesin-Mesin Listrik, Pembangkit Tenaga Listrik, dan Elektronika Daya. Setelah mengikuti minor ini, diharapkan mahasiswa memiliki pemahaman awal pemanfaatan mesin listrik di industri, baik sebagai pembangkit maupun sebagai penggerak.",
+   "courses": [
+    {
+     "code": "EL1200",
+     "name": "Pengantar Analisis Rangkaian",
+     "sks": 2,
+     "courseId": "51228"
+    },
+    {
+     "code": "EL2001",
+     "name": "Rangkaian Elektrik",
+     "sks": 4,
+     "courseId": "51230"
+    },
+    {
+     "code": "EP2003",
+     "name": "Elektromagnetika",
+     "sks": 3,
+     "courseId": "49966"
+    },
+    {
+     "code": "EP3001",
+     "name": "Mesin-Mesin Listrik",
+     "sks": 3,
+     "courseId": "50006"
+    },
+    {
+     "code": "EP3004",
+     "name": "Elektronika Daya",
+     "sks": 3,
+     "courseId": "51240"
+    },
+    {
+     "code": "EP3007",
+     "name": "Pembangkit Tenaga Listrik",
+     "sks": 3,
+     "courseId": "53484"
+    }
+   ],
+   "faculty": "STEI",
+   "program": "Teknik Tenaga Listrik"
+  },
+  {
+   "name": "Sistem Tenaga Listrik",
+   "sks": 18,
+   "note": "Paket minor sistem tenaga listrik di Program Studi Sarjana Teknik Tenaga Listrik merupakan paket pengetahuan dasar yang dibutuhkan untuk bidang sistem tenaga listrik. Pada paket minor sistem tenaga listrik, mahasiswa akan diberikan pengetahuan fundamental bidang elektroteknik yaitu pemahaman rangkaian listrik dan medan elektromagnetik, kemudian diberikan dasar pemahaman tentang sistem tenaga melalui mata kuliah Analisis Sistem Tenaga, Pembangkit Tenaga Listrik, dan Proteksi Sistem Tenaga. Setelah mengikuti minor ini, diharapkan mahasiswa memiliki pemahaman awal tentang operasi sistem tenaga listrik.",
+   "courses": [
+    {
+     "code": "EL1200",
+     "name": "Pengantar Analisis Rangkaian",
+     "sks": 2,
+     "courseId": "51228"
+    },
+    {
+     "code": "EL2001",
+     "name": "Rangkaian Elektrik",
+     "sks": 4,
+     "courseId": "51230"
+    },
+    {
+     "code": "EP2003",
+     "name": "Elektromagnetika",
+     "sks": 3,
+     "courseId": "49966"
+    },
+    {
+     "code": "EP3002",
+     "name": "Analisis Sistem Tenaga",
+     "sks": 3,
+     "courseId": "50017"
+    },
+    {
+     "code": "EP3006",
+     "name": "Proteksi Sistem Tenaga",
+     "sks": 3,
+     "courseId": "51258"
+    },
+    {
+     "code": "EP3007",
+     "name": "Pembangkit Tenaga Listrik",
+     "sks": 3,
+     "courseId": "53484"
+    }
+   ],
+   "faculty": "STEI",
+   "program": "Teknik Tenaga Listrik"
+  },
+  {
+   "name": "Teknologi Tegangan Tinggi",
+   "sks": 17,
+   "note": "Paket minor Teknik Tegangan Tinggi di Program Studi Sarjana Teknik Tenaga Listrik merupakan paket pengetahuan dasar yang dibutuhkan untuk bidang pemanfaatan teknologi tegangan tinggi pada sistem tenaga listrik. Pada paket minor ini, mahasiswa akan diberikan pengetahuan fundamental bidang elektroteknik yaitu pemahaman rangkaian listrik dan medan elektromagnetik, kemudian diberikan dasar pemahaman tentang teknologi tegangan tinggi melalui mata kuliah Teknik Tegangan Tinggi, Material Elektroteknik, mahasiswa bisa mendalami dengan mengambil minimal dua mata kuliah dari mata kuliah berikut Pentanahan dan Proteksi Tegangan Tinggi, Teknik Isolasi Peralatan Tegangan Tinggi, Peliharaan Peralataan Tegangan Tinggi, dan Peralatan dan Pengujian Tegangan Tinggi. Setelah mengikuti minor ini, diharapkan mahasiswa memiliki pemahaman awal prinsip kerja dan operasional peralatan tegangan tinggi.",
+   "courses": [
+    {
+     "code": "EL1200",
+     "name": "Pengantar Analisis Rangkaian",
+     "sks": 2,
+     "courseId": "51228"
+    },
+    {
+     "code": "EL2001",
+     "name": "Rangkaian Elektrik",
+     "sks": 4,
+     "courseId": "51230"
+    },
+    {
+     "code": "EP2003",
+     "name": "Elektromagnetika",
+     "sks": 3,
+     "courseId": "49966"
+    },
+    {
+     "code": "EP3003",
+     "name": "Material Elektroteknik",
+     "sks": 2,
+     "courseId": "50030"
+    },
+    {
+     "code": "EP3005",
+     "name": "Teknik Tegangan Tinggi",
+     "sks": 3,
+     "courseId": "51242"
+    },
+    {
+     "code": "EP4021",
+     "name": "Peralatan & Pengujian Tegangan Tinggi",
+     "sks": 3,
+     "courseId": "52080"
+    },
+    {
+     "code": "EP4022",
+     "name": "Teknik Isolasi Peralatan Tegangan Tinggi",
+     "sks": 3,
+     "courseId": "52081"
+    },
+    {
+     "code": "EP4023",
+     "name": "Pemeliharaan Peralatan Tegangan Tinggi",
+     "sks": 3,
+     "courseId": "52085"
+    }
+   ],
+   "faculty": "STEI",
+   "program": "Teknik Tenaga Listrik"
+  },
+  {
+   "name": "Minor 1 : Sistem Komunikasi",
+   "sks": 18,
+   "note": "Minor ini cocok untuk mahasiswa yang ingin memperdalam pengetahuan mereka dalam teknologi komunikasi dan aplikasi praktisnya, baik untuk aplikasi industri maupun penelitian. Mahasiswa diharapkan mampu menganalisis berbagai jaringan komunikasi serta menyelesaikan masalah teknik dalam sistem komunikasi. Probabilitas dan Statistik diperlukan untuk menganalisis sistem komunikasi serta kinerja jaringan. Pengolahan Sinyal Waktu Kontinu penting untuk desain dan analisis sistem komunikasi. Pada minor ini juga akan diperlajara sistem komunikasi analog dan digital. Selain jaringan akses nirkabel yang melibatkan teknologi yang memungkinkan memungkinkan akses tanpe kabel, jaringan optik sebagai infrastruktur sistem komunikasi berkecepatan tinggi dengan teknologi lanjut juga akan dipelajari pada minor ini.",
+   "courses": [
+    {
+     "code": "ET2101",
+     "name": "Probabilitas dan Statistik",
+     "sks": 3,
+     "courseId": "53376"
+    },
+    {
+     "code": "ET2103",
+     "name": "Pengolahan Sinyal dalam Waktu Kontinyu",
+     "sks": 3,
+     "courseId": "53378"
+    },
+    {
+     "code": "ET2202",
+     "name": "Elektromagnetika",
+     "sks": 3,
+     "courseId": "53382"
+    },
+    {
+     "code": "ET3101",
+     "name": "Sistem Komunikasi Digital Modern",
+     "sks": 3,
+     "courseId": "53357"
+    },
+    {
+     "code": "ET3201",
+     "name": "Jaringan Optik",
+     "sks": 3,
+     "courseId": "53363"
+    },
+    {
+     "code": "ET3202",
+     "name": "Jaringan Akses Nirkabel",
+     "sks": 3,
+     "courseId": "53364"
+    }
+   ],
+   "faculty": "STEI",
+   "program": "Teknik Telekomunikasi"
+  },
+  {
+   "name": "Minor 2 : Jaringan Komunikasi dan Keamanan",
+   "sks": 17,
+   "note": "Jaringan Komunikasi dan Keamanan Minor ini dirancang untuk mahasiswa yang ingin mendalami mengenai jaringan komunikasi serta bagaimana melindunginya dari ancaman dan resiko serta mempersiapkan mereka untuk berkarir dalam teknologi jaringan, keamanan siber dan manajemen jaringan. Mahasiswa diharapkan mampu merancang dan menerapkan jaringan komputer yang efektif, mengelola dan memelihara jaringan serta sistem komputasi awan, juga melindungi jaringan dan data dari ancaman dan pelanggaran keamanan. Probabilitas dan Statistik diperlukan untuk menganalisis jaringan komunikasi serta kinerja jaringan. Pada Jaringan Komputer dipelajari dasar jaringan komputer mencakup pemahaman tentang protokol jaringan, topologi, serangkat jaringan serta desain, implementasi dan manajemen jaringan. Kuliah Rekayasa Kinerja untuk Telekomunikasi diperlukan dalam menganalisis dan merancang sistem telekomunikasi serta memastikan kinerja yang optimal . Pada Otomasi Jaringan dan Software Defined Networking (SDN) mempelajari bagaimana otomasi dan SDN dapat meningkatkan fleksibilitas dan efisiensi jaringan. Pada Layanan Tersambung dan Komputasi Awan , mahasiswa dapat memahami layanan berbasis awan yang menyediakan akses ke sumber daya komputasi dan penyimpanan melalui internet. Keamanan Jaringan Telekomunikasi mempelajari teknik dan strategi untuk melindungi jaringan telekomunikasi dari berbagai ancaman keamanan.",
+   "courses": [
+    {
+     "code": "ET2101",
+     "name": "Probabilitas dan Statistik",
+     "sks": 3,
+     "courseId": "53376"
+    },
+    {
+     "code": "ET2104",
+     "name": "Jaringan Komputer",
+     "sks": 3,
+     "courseId": "53379"
+    },
+    {
+     "code": "ET3104",
+     "name": "Rekayasa Kinerja untuk Telekomunikasi",
+     "sks": 3,
+     "courseId": "53360"
+    },
+    {
+     "code": "ET3203",
+     "name": "Otomasi Jaringan dan Software Defined Networking",
+     "sks": 2,
+     "courseId": "53365"
+    },
+    {
+     "code": "ET3204",
+     "name": "Layanan Tersambung dan Komputasi Awan",
+     "sks": 3,
+     "courseId": "53366"
+    },
+    {
+     "code": "ET4135",
+     "name": "Keamanan Jaringan Telekomunikasi",
+     "sks": 3,
+     "courseId": "53409"
+    }
+   ],
+   "faculty": "STEI",
+   "program": "Teknik Telekomunikasi"
+  },
+  {
+   "name": "Teknik Biomedis",
+   "sks": 16,
+   "note": null,
+   "courses": [
+    {
+     "code": "EB2101",
+     "name": "Dasar Teknik Biomedis",
+     "sks": 2,
+     "courseId": "47734"
+    },
+    {
+     "code": "EB2201",
+     "name": "Anatomi dan Fisiologi Manusia",
+     "sks": 3,
+     "courseId": "47733"
+    },
+    {
+     "code": "EB3031",
+     "name": "Pengukuran dan Instrumentasi Biomedis",
+     "sks": 3,
+     "courseId": "54069"
+    },
+    {
+     "code": "EB3032",
+     "name": "Proyek Teknik Biomedis",
+     "sks": 3,
+     "courseId": "54070"
+    },
+    {
+     "code": "EB3204",
+     "name": "Pembelajaran Mesin dalam Teknik Biomedis",
+     "sks": 2,
+     "courseId": "54048"
+    },
+    {
+     "code": "EB4006",
+     "name": "Sistem Pencitraan Biomedis",
+     "sks": 3,
+     "courseId": "54056"
+    }
+   ],
+   "faculty": "STEI",
+   "program": "Teknik Biomedis"
+  },
+  {
+   "name": "Minor Teknik Lingkungan",
+   "sks": 15,
+   "note": "Memberikan dasar-dasar Teknik Lingkungan yang meliputi : Kesehatan Lingkungan, Kesehatan Lingkungan Kerja, Laboratorium Lingkungan dan Pengolahan Fisik dan Kimia, Rekayasa Proses Biologi dan Kebijakan dan Hukum Lingkungan.",
+   "courses": [
+    {
+     "code": "TL2105",
+     "name": "Kesehatan Lingkungan",
+     "sks": 3,
+     "courseId": "49519"
+    },
+    {
+     "code": "TL2202",
+     "name": "Kebijakan dan Hukum Lingkungan",
+     "sks": 2,
+     "courseId": "49535"
+    },
+    {
+     "code": "TL3101",
+     "name": "Pengolahan Fisik dan Kimia",
+     "sks": 3,
+     "courseId": "49543"
+    },
+    {
+     "code": "TL3102",
+     "name": "Rekayasa Proses Biologi",
+     "sks": 2,
+     "courseId": "49544"
+    },
+    {
+     "code": "TL3103",
+     "name": "Laboratorium Lingkungan",
+     "sks": 3,
+     "courseId": "49545"
+    },
+    {
+     "code": "TL3106",
+     "name": "Kesehatan Lingkungan Kerja",
+     "sks": 2,
+     "courseId": "49553"
+    }
+   ],
+   "faculty": "FTSL",
+   "program": "Teknik Lingkungan"
+  },
+  {
+   "name": "Teknik Kelautan",
+   "sks": 16,
+   "note": "Skema minor Teknik Kelautan adalah skema pengambilan beberapa mata kuliah inti Teknik Kelautan yang diperlukan sebagai pendukung program studi mayor mahasiswa di luat Program Studi Sarjana Teknik Kelautan.",
+   "courses": [
+    {
+     "code": "KL2101",
+     "name": "Mekanika Fluida",
+     "sks": 3,
+     "courseId": "49401"
+    },
+    {
+     "code": "KL2201",
+     "name": "Mekanika Gelombang Air",
+     "sks": 3,
+     "courseId": "49617"
+    },
+    {
+     "code": "KL3101",
+     "name": "Hidrodinamika",
+     "sks": 2,
+     "courseId": "49001"
+    },
+    {
+     "code": "KL3103",
+     "name": "Akustik Bawah Air",
+     "sks": 3,
+     "courseId": "49023"
+    },
+    {
+     "code": "KL3200",
+     "name": "Proses Pantai",
+     "sks": 3,
+     "courseId": "49623"
+    },
+    {
+     "code": "KL4112",
+     "name": "Manajemen Kawasan Pesisir",
+     "sks": 2,
+     "courseId": "49052"
+    }
+   ],
+   "faculty": "FTSL",
+   "program": "Teknik Kelautan"
+  },
+  {
+   "name": "Minor Rekayasa Infrastruktur Lingkungan",
+   "sks": 16,
+   "note": null,
+   "courses": [
+    {
+     "code": "IL2104",
+     "name": "Infrastruktur Wilayah dan Lingkungan",
+     "sks": 3,
+     "courseId": "47799"
+    },
+    {
+     "code": "IL2105",
+     "name": "Kesehatan Masyarakat",
+     "sks": 2,
+     "courseId": "49029"
+    },
+    {
+     "code": "IL2202",
+     "name": "Laboratorium Air dan Persampahan",
+     "sks": 3,
+     "courseId": "47801"
+    },
+    {
+     "code": "IL2204",
+     "name": "Satuan Operasi",
+     "sks": 3,
+     "courseId": "47803"
+    },
+    {
+     "code": "IL2205",
+     "name": "Satuan Proses",
+     "sks": 3,
+     "courseId": "47804"
+    },
+    {
+     "code": "IL3203",
+     "name": "Sanitasi Berbasis Masyarakat",
+     "sks": 2,
+     "courseId": "47813"
+    }
+   ],
+   "faculty": "FTSL",
+   "program": "Rekayasa Infrastruktur Lingkungan"
+  },
+  {
+   "name": "Sumber Daya Air",
+   "sks": 15,
+   "note": "Mempelajari suatu proses koordinasi pengembangan dan pengelolaan sumber daya air, tanah, dan sumber daya manusia dalam upaya mengoptimalkan pemanfaatannya dengan cara-cara yang tepat, tanpa mengganggu kestabilan ekosistem sumber daya air tersebut, selain itu pengelolaan sumber daya air terpadu juga merupakan aplikasi dari cara struktural dan non struktural untuk mengendalikan sistem sumber daya air, baik alami maupun buatan, untuk kepentingan manusia dan tujuan-tujuan lingkungan.",
+   "courses": [
+    {
+     "code": "SA3112",
+     "name": "Teknologi Tepat Guna SDA",
+     "sks": 2,
+     "courseId": "49781"
+    },
+    {
+     "code": "SA3201",
+     "name": "Rekayasa Pesisir",
+     "sks": 3,
+     "courseId": "49496"
+    },
+    {
+     "code": "SA4111",
+     "name": "Manajemen Konstruksi Bangunan Air",
+     "sks": 2,
+     "courseId": "50024"
+    },
+    {
+     "code": "SA4112",
+     "name": "Analisis Sistem SDA dan Hidroinformatika",
+     "sks": 3,
+     "courseId": "50028"
+    },
+    {
+     "code": "SA4211",
+     "name": "Operasi dan Pemeliharaan Bangunan Air",
+     "sks": 3,
+     "courseId": "50106"
+    },
+    {
+     "code": "SA4214",
+     "name": "Konservasi Air dan Lahan",
+     "sks": 2,
+     "courseId": "50137"
+    }
+   ],
+   "faculty": "FTSL",
+   "program": "Teknik dan Pengelolaan Sumber Daya Air"
+  },
+  {
+   "name": "Manajemen Proyek Berkelanjutan",
+   "sks": 12,
+   "note": "Paket minor ini membekali mahasiswa dengan dasar-dasar pengetahuan dan keterampilan manajemen proyek yang berkelanjutan, menekankan pada pelaksanaan proyek konstruksi bangunan gedung yang memerhatikan keberlanjutan lingkungan binaan.",
+   "courses": [
+    {
+     "code": "AR3121",
+     "name": "Manajemen Proyek Konstruksi Berkelanjutan",
+     "sks": 3,
+     "courseId": "46031"
+    },
+    {
+     "code": "AR3221",
+     "name": "Arsitektur Modular dan Prefabrikasi",
+     "sks": 3,
+     "courseId": "46018"
+    },
+    {
+     "code": "AR3242",
+     "name": "Ekonomi Bangunan dan Properti",
+     "sks": 3,
+     "courseId": "46021"
+    },
+    {
+     "code": "AR4121",
+     "name": "Pengantar BIM dan Manajemen Informasi",
+     "sks": 3,
+     "courseId": "46044"
+    }
+   ],
+   "faculty": "SAPPK",
+   "program": "Arsitektur"
+  },
+  {
+   "name": "Perancangan Berpusat pada Manusia",
+   "sks": 12,
+   "note": "Paket minor ini memberikan pemahaman dalam mendesain yang berpusat pada manusia, sehingga mahasiswa memiliki keterampilan dan kepekaan dalam merancangan dengan pendekatan perilaku, sosial budaya, partisipatif, dan placemaking.",
+   "courses": [
+    {
+     "code": "AR2211",
+     "name": "Pendekatan Perilaku dalam Desain",
+     "sks": 3,
+     "courseId": "46000"
+    },
+    {
+     "code": "AR3114",
+     "name": "Isu Sosial Budaya dalam Perancangan Arsitektur",
+     "sks": 3,
+     "courseId": "46017"
+    },
+    {
+     "code": "AR4111",
+     "name": "Placemaking dan Eksperimen Sosial",
+     "sks": 3,
+     "courseId": "46029"
+    },
+    {
+     "code": "AR4242",
+     "name": "Partisipasi Masyarakat dalam Penyediaan Perumahan",
+     "sks": 3,
+     "courseId": "46040"
+    }
+   ],
+   "faculty": "SAPPK",
+   "program": "Arsitektur"
+  },
+  {
+   "name": "Perancangan dan Rekayasa Tapak",
+   "sks": 12,
+   "note": "Paket minor ini memberikan dasar-dasar perancangan tapak yang meliputi rekayasa tapak, prinsip ekologi dan budaya.",
+   "courses": [
+    {
+     "code": "AR3111",
+     "name": "Prinsip Dasar Arsitektur Lanskap",
+     "sks": 3,
+     "courseId": "46009"
+    },
+    {
+     "code": "AR3113",
+     "name": "Rekayasa Tapak dan Ruang Luar",
+     "sks": 3,
+     "courseId": "46046"
+    },
+    {
+     "code": "AR3215",
+     "name": "Perancangan Arsitektur Berbasis Ekologi",
+     "sks": 3,
+     "courseId": "46047"
+    },
+    {
+     "code": "AR4112",
+     "name": "Pengantar Tanaman dalam Perancangan Tapak",
+     "sks": 3,
+     "courseId": "46048"
+    }
+   ],
+   "faculty": "SAPPK",
+   "program": "Arsitektur"
+  },
+  {
+   "name": "Perumahan Bertumpu pada Masyarakat",
+   "sks": 12,
+   "note": "Paket minor ini memberikan pengetahuan dalam merencanakan penyediaan perumahan yang bertumpu pada masyarakat.",
+   "courses": [
+    {
+     "code": "AR3141",
+     "name": "Permukiman Berkelanjutan",
+     "sks": 3,
+     "courseId": "46020"
+    },
+    {
+     "code": "AR3241",
+     "name": "Perancangan Perumahan Permukiman",
+     "sks": 3,
+     "courseId": "46066"
+    },
+    {
+     "code": "AR4142",
+     "name": "Prasarana Perumahan dan Permukiman",
+     "sks": 3,
+     "courseId": "46071"
+    },
+    {
+     "code": "AR4242",
+     "name": "Partisipasi Masyarakat dalam Penyediaan Perumahan",
+     "sks": 3,
+     "courseId": "46040"
+    }
+   ],
+   "faculty": "SAPPK",
+   "program": "Arsitektur"
+  },
+  {
+   "name": "Perumahan Komersial",
+   "sks": 12,
+   "note": "Paket minor ini memberikan pengetahuan dalam merencanakan penyediaan perumahan komersial yang bertumpu pada ekonomi dan bisnis properti yang mengikuti perkembangan industri perumahan.",
+   "courses": [
+    {
+     "code": "AR3221",
+     "name": "Arsitektur Modular dan Prefabrikasi",
+     "sks": 3,
+     "courseId": "46018"
+    },
+    {
+     "code": "AR3241",
+     "name": "Perancangan Perumahan Permukiman",
+     "sks": 3,
+     "courseId": "46066"
+    },
+    {
+     "code": "AR3242",
+     "name": "Ekonomi Bangunan dan Properti",
+     "sks": 3,
+     "courseId": "46021"
+    },
+    {
+     "code": "AR4143",
+     "name": "Pengantar Real Estat dan Properti",
+     "sks": 3,
+     "courseId": "46034"
+    }
+   ],
+   "faculty": "SAPPK",
+   "program": "Arsitektur"
+  },
+  {
+   "name": "Perumahan Terjangkau",
+   "sks": 12,
+   "note": "Paket minor ini memberikan pengetahuan dalam merencanakan penyediaan perumahan yang terjangkau bagi masyarakat berpenghasilan rendah.",
+   "courses": [
+    {
+     "code": "AR3142",
+     "name": "Permukiman Masyarakat Berpenghasilan Rendah",
+     "sks": 3,
+     "courseId": "46035"
+    },
+    {
+     "code": "AR3241",
+     "name": "Perancangan Perumahan Permukiman",
+     "sks": 3,
+     "courseId": "46066"
+    },
+    {
+     "code": "AR4141",
+     "name": "Pengantar Transformasi dan Adaptasi Perumahan",
+     "sks": 3,
+     "courseId": "46070"
+    },
+    {
+     "code": "AR4241",
+     "name": "Perumahan Terpadu",
+     "sks": 3,
+     "courseId": "46041"
+    }
+   ],
+   "faculty": "SAPPK",
+   "program": "Arsitektur"
+  },
+  {
+   "name": "Ruang Publik",
+   "sks": 12,
+   "note": "Paket minor ini memberi pengantar arsitektur kota serta pengetahuan tentang ruang publik baik indoor maupun outdoor dan cara mengaktifkannya, melalui observasi visual dan sosial eksperimen.",
+   "courses": [
+    {
+     "code": "AR3112",
+     "name": "Arsitektur Guna Ulang Adaptif",
+     "sks": 3,
+     "courseId": "46013"
+    },
+    {
+     "code": "AR3211",
+     "name": "Pengantar Arsitektur Kota",
+     "sks": 3,
+     "courseId": "46028"
+    },
+    {
+     "code": "AR3212",
+     "name": "Eksplorasi Ruang Publik",
+     "sks": 3,
+     "courseId": "46023"
+    },
+    {
+     "code": "AR4111",
+     "name": "Placemaking dan Eksperimen Sosial",
+     "sks": 3,
+     "courseId": "46029"
+    }
+   ],
+   "faculty": "SAPPK",
+   "program": "Arsitektur"
+  },
+  {
+   "name": "Sejarah Arsitektur Indonesia",
+   "sks": 12,
+   "note": "Paket minor ini membekali calon asisten mula arsitek dengan pengetahuan tentang perkembangan arsitektur di Indonesia yang meliputi beberapa periode dengan kekhasan artefak dan proses pembentukannya.",
+   "courses": [
+    {
+     "code": "AR2131",
+     "name": "Sejarah dan Tradisi Arsitektur Indonesia",
+     "sks": 3,
+     "courseId": "45994"
+    },
+    {
+     "code": "AR3131",
+     "name": "Arsitektur Kolonial",
+     "sks": 3,
+     "courseId": "46012"
+    },
+    {
+     "code": "AR3232",
+     "name": "Arsitektur Modern",
+     "sks": 3,
+     "courseId": "46065"
+    },
+    {
+     "code": "AR4131",
+     "name": "Arsitektur Kontemporer",
+     "sks": 3,
+     "courseId": "46004"
+    }
+   ],
+   "faculty": "SAPPK",
+   "program": "Arsitektur"
+  },
+  {
+   "name": "Teknologi Bangunan Berkelanjutan",
+   "sks": 12,
+   "note": "Paket minor ini membekali mahasiswa dengan pemahaman tentang teknologi bangunan berkelanjutan serta aplikasinya pada desain bangunan yang memerhatikan keandalan, penggunaan material berkelanjutan, dan penerapan prinsip-prinsip bangunan gedung hijau.",
+   "courses": [
+    {
+     "code": "AR3216",
+     "name": "Pengantar Pemodelan dan Simulasi Kinerja Desain",
+     "sks": 3,
+     "courseId": "46033"
+    },
+    {
+     "code": "AR3222",
+     "name": "Pengantar Arsitektur Hijau",
+     "sks": 3,
+     "courseId": "46011"
+    },
+    {
+     "code": "AR4121",
+     "name": "Pengantar BIM dan Manajemen Informasi",
+     "sks": 3,
+     "courseId": "46044"
+    },
+    {
+     "code": "AR4222",
+     "name": "Arsitektur Tanggap Bencana",
+     "sks": 3,
+     "courseId": "46038"
+    }
+   ],
+   "faculty": "SAPPK",
+   "program": "Arsitektur"
+  },
+  {
+   "name": "Infastruktur Wilayah dan Kota",
+   "sks": 16,
+   "note": "Skema Minor Infrastruktur Wilayah dan Kota menjadi dasar dalam perencanaan yang mendukung segala aktivitas manusia yang sesuai dengan prioritas, kebutuhan, dan perkembangan wilayah dan kota. Pembangunan infrastruktur yang tepat guna dan tepat sasaran akan mendorong produktivitas masyarakat. Perencana dilatih untuk memecahkan permasalahan infrastruktur dan merancang infrastruktur secara kreatif, inovatif, serta ramah lingkungan.",
+   "courses": [
+    {
+     "code": "PL2212",
+     "name": "Perencanaan Kota",
+     "sks": 3,
+     "courseId": "48971"
+    },
+    {
+     "code": "PL2232",
+     "name": "Perencanaan Infrastruktur Wilayah dan Kota",
+     "sks": 4,
+     "courseId": "48985"
+    },
+    {
+     "code": "PL3032",
+     "name": "Ekonomi Infrastruktur dan Transportasi",
+     "sks": 3,
+     "courseId": "49252"
+    },
+    {
+     "code": "PL4034",
+     "name": "Kelembagaan Transportasi",
+     "sks": 3,
+     "courseId": "49134"
+    },
+    {
+     "code": "PL4037",
+     "name": "Pemodelan Transportasi",
+     "sks": 3,
+     "courseId": "49106"
+    }
+   ],
+   "faculty": "SAPPK",
+   "program": "Perencanaan Wilayah dan Kota"
+  },
+  {
+   "name": "Manajemen Pembangunan Kota",
+   "sks": 18,
+   "note": "Skema Minor Manajemen Pembangunan Kota untuk memahami proses yang kompleks dan dinamis dalam hal untuk mencapai pembangunan kota yang berkelanjutan. Pembangunan kota dilakukan dengan melibatkan semua pemangku kepentingan dan dengan memperhatikan prinsip-prinsip akuntabilitas, transparansi, dan keberlanjutan.",
+   "courses": [
+    {
+     "code": "PL2212",
+     "name": "Perencanaan Kota",
+     "sks": 3,
+     "courseId": "48971"
+    },
+    {
+     "code": "PL2232",
+     "name": "Perencanaan Infrastruktur Wilayah dan Kota",
+     "sks": 4,
+     "courseId": "48985"
+    },
+    {
+     "code": "PL3042",
+     "name": "Pembiayaan Pembangunan",
+     "sks": 3,
+     "courseId": "49254"
+    },
+    {
+     "code": "PL3142",
+     "name": "Hukum Perencanaan",
+     "sks": 2,
+     "courseId": "49086"
+    },
+    {
+     "code": "PL3144",
+     "name": "Manajemen Administrasi Pembangunan",
+     "sks": 2,
+     "courseId": "49087"
+    },
+    {
+     "code": "PL3205",
+     "name": "Teknik Evaluasi Perencanaan",
+     "sks": 2,
+     "courseId": "49104"
+    },
+    {
+     "code": "PL4111",
+     "name": "Pengendalian Pembangunan",
+     "sks": 2,
+     "courseId": "49113"
+    }
+   ],
+   "faculty": "SAPPK",
+   "program": "Perencanaan Wilayah dan Kota"
+  },
+  {
+   "name": "Perencanaan Kota",
+   "sks": 18,
+   "note": "Skema Minor Perencanaan Kota membantu untuk memahami prinsip-prinsip perencanaan kota yang berkelanjutan dan inklusif dengan mempertimbangkan berbagai isu dan tantangan yang dihadapi terutama berkaitan dengan lahan di perkotaan. Skema ini dapat menjadi solusi perencanaan yang efektif dan kontekstual agar perencana kota mampu berkontribusi pada pembangunan kota yang berkelanjutan dan tanggap terhadap perubahan.",
+   "courses": [
+    {
+     "code": "PL2106",
+     "name": "Lokasi dan Guna Lahan",
+     "sks": 3,
+     "courseId": "48806"
+    },
+    {
+     "code": "PL2153",
+     "name": "Pengantar Ekonomi dan Ruang",
+     "sks": 4,
+     "courseId": "48965"
+    },
+    {
+     "code": "PL2212",
+     "name": "Perencanaan Kota",
+     "sks": 3,
+     "courseId": "48971"
+    },
+    {
+     "code": "PL3013",
+     "name": "Pengembangan Lahan",
+     "sks": 3,
+     "courseId": "49248"
+    },
+    {
+     "code": "PL3114",
+     "name": "Pengantar Sistem Perumahan",
+     "sks": 2,
+     "courseId": "49126"
+    },
+    {
+     "code": "PL4013",
+     "name": "Perancangan Kota",
+     "sks": 3,
+     "courseId": "49258"
+    }
+   ],
+   "faculty": "SAPPK",
+   "program": "Perencanaan Wilayah dan Kota"
+  },
+  {
+   "name": "Perencanaan Wilayah dan Kota",
+   "sks": 18,
+   "note": "Skema Minor Perencanaan Wilayah dan Kota memberikan pengetahuan mengenai pentingnya melakukan pembangunan yang berkelanjutan, berwawasan lingkungan, dan berorientasi pada peningkatan kualitas hidup masyarakat. Skema ini papat memberikan pemahaman yang lebih baik tentang perencanaan tata ruang, kemampuan dalam hal menganalisis dan memecahkan masalah, serta kemampuan dalam berkomunikasi dan berkolaborasi.",
+   "courses": [
+    {
+     "code": "PL2106",
+     "name": "Lokasi dan Guna Lahan",
+     "sks": 3,
+     "courseId": "48806"
+    },
+    {
+     "code": "PL2153",
+     "name": "Pengantar Ekonomi dan Ruang",
+     "sks": 4,
+     "courseId": "48965"
+    },
+    {
+     "code": "PL2212",
+     "name": "Perencanaan Kota",
+     "sks": 3,
+     "courseId": "48971"
+    },
+    {
+     "code": "PL2232",
+     "name": "Perencanaan Infrastruktur Wilayah dan Kota",
+     "sks": 4,
+     "courseId": "48985"
+    },
+    {
+     "code": "PL3121",
+     "name": "Perencanaan Wilayah dan Perdesaan",
+     "sks": 4,
+     "courseId": "48988"
+    }
+   ],
+   "faculty": "SAPPK",
+   "program": "Perencanaan Wilayah dan Kota"
+  },
+  {
+   "name": "Perencanaan Wilayah dan Perdesaan",
+   "sks": 18,
+   "note": "Skema Minor Perencanaan Wilayah dan Perdesaan membekali kemampuan untuk menyeimbangkan berbagai aspek perencanaan yang berlandaskan pada potensi ekonomi dan kebutuhan lokal yang mampu mendorong kemajuan pembangunan di berbagai sektor. Skema ini dapat mengembangkan pemikiran perencana untuk mendesain perencanaan yang terintegrasi dalam mencapai tujuan pembangunan nasional.",
+   "courses": [
+    {
+     "code": "PL2106",
+     "name": "Lokasi dan Guna Lahan",
+     "sks": 3,
+     "courseId": "48806"
+    },
+    {
+     "code": "PL2153",
+     "name": "Pengantar Ekonomi dan Ruang",
+     "sks": 4,
+     "courseId": "48965"
+    },
+    {
+     "code": "PL2222",
+     "name": "Aspek Kependudukan dan Sosial",
+     "sks": 3,
+     "courseId": "48983"
+    },
+    {
+     "code": "PL2232",
+     "name": "Perencanaan Infrastruktur Wilayah dan Kota",
+     "sks": 4,
+     "courseId": "48985"
+    },
+    {
+     "code": "PL3121",
+     "name": "Perencanaan Wilayah dan Perdesaan",
+     "sks": 4,
+     "courseId": "48988"
+    }
+   ],
+   "faculty": "SAPPK",
+   "program": "Perencanaan Wilayah dan Kota"
+  },
+  {
+   "name": "Tata Kelola Seni",
+   "sks": 13,
+   "note": "Paket kuliah untuk mempelajari seni rupa",
+   "courses": [
+    {
+     "code": "SR2128",
+     "name": "Seni dan Ekonomi Pasar",
+     "sks": 2,
+     "courseId": "50108"
+    },
+    {
+     "code": "SR2204",
+     "name": "Tinjauan Seni Rupa",
+     "sks": 2,
+     "courseId": "49456"
+    },
+    {
+     "code": "SR3207",
+     "name": "Tata Kelola Ruang Seni dan Pameran",
+     "sks": 2,
+     "courseId": "50105"
+    },
+    {
+     "code": "SR3213",
+     "name": "Kesekarangan: Seni di Abad 21",
+     "sks": 2,
+     "courseId": "50537"
+    },
+    {
+     "code": "SR4115",
+     "name": "Publikasi Karya",
+     "sks": 3,
+     "courseId": "49480"
+    },
+    {
+     "code": "SR4118",
+     "name": "Komunikasi Seni",
+     "sks": 2,
+     "courseId": "49483"
+    }
+   ],
+   "faculty": "FSRD",
+   "program": "Seni Rupa"
+  },
+  {
+   "name": "Studi Kriya, Ruang, dan Komunitas",
+   "sks": 16,
+   "note": "Paket ini adalah paket yang disediakan oleh Program Studi Kriya untuk mahasiswa program studi dari Fakultas Seni Rupa dan Desain atau jurusan lain serumpun. Mahasiswa yang dapat mengikuti program ini minimal telah menyelesaikan 4 semester pada Prodi asal dengan minimal lulus 74 SKS, memiliki IP minimal 3,0. Persyaratan lainnya adalah tidak buta warna, memiliki kemampuan menggambar secara manual dan atau dengan secara digital dengan bantuan aplikasi atau semacamnya. Peserta yang mengikuti program ini wajib menyelesaikan seluruh Mata Kuliah dalam paket yang ditawarkan.",
+   "courses": [
+    {
+     "code": "KR2002",
+     "name": "Kriya dan Ruang",
+     "sks": 5,
+     "courseId": "49358"
+    },
+    {
+     "code": "KR2202",
+     "name": "Kriya Indonesia",
+     "sks": 2,
+     "courseId": "50540"
+    },
+    {
+     "code": "KR3004",
+     "name": "Prototipe Digital",
+     "sks": 3,
+     "courseId": "50548"
+    },
+    {
+     "code": "KR3102",
+     "name": "Eksplorasi Motif",
+     "sks": 3,
+     "courseId": "50894"
+    },
+    {
+     "code": "KR3202",
+     "name": "Komunitas Kriya",
+     "sks": 3,
+     "courseId": "50550"
+    }
+   ],
+   "faculty": "FSRD",
+   "program": "Kriya"
+  },
+  {
+   "name": "Desain Interior Pilihan A",
+   "sks": 14,
+   "note": null,
+   "courses": [
+    {
+     "code": "DI2201",
+     "name": "Metodologi Desain",
+     "sks": 2,
+     "courseId": "47415"
+    },
+    {
+     "code": "DI2207",
+     "name": "Sejarah Desain",
+     "sks": 2,
+     "courseId": "47410"
+    },
+    {
+     "code": "DI3005",
+     "name": "Desain Eksibisi",
+     "sks": 3,
+     "courseId": "47430"
+    },
+    {
+     "code": "DI4006",
+     "name": "Konservasi Interior Bersejarah",
+     "sks": 3,
+     "courseId": "47552"
+    },
+    {
+     "code": "DI4008",
+     "name": "Ruang dan Eksperimen Kreatif (A)",
+     "sks": 4,
+     "courseId": "47433"
+    }
+   ],
+   "faculty": "FSRD",
+   "program": "Desain Interior"
+  },
+  {
+   "name": "Desain Interior Pilihan B",
+   "sks": 14,
+   "note": null,
+   "courses": [
+    {
+     "code": "DI2207",
+     "name": "Sejarah Desain",
+     "sks": 2,
+     "courseId": "47410"
+    },
+    {
+     "code": "DI3101",
+     "name": "Tinjauan Desain",
+     "sks": 2,
+     "courseId": "47431"
+    },
+    {
+     "code": "DI4005",
+     "name": "Desain Interior Berkelanjutan",
+     "sks": 3,
+     "courseId": "47432"
+    },
+    {
+     "code": "DI4009",
+     "name": "Ruang dan Eksperimen Kreatif (B)",
+     "sks": 4,
+     "courseId": "47434"
+    },
+    {
+     "code": "DI4011",
+     "name": "Desain Interior dan Gaya Hidup",
+     "sks": 3,
+     "courseId": "54034"
+    }
+   ],
+   "faculty": "FSRD",
+   "program": "Desain Interior"
+  },
+  {
+   "name": "Branding Berbasis Digital",
+   "sks": 12,
+   "note": null,
+   "courses": [
+    {
+     "code": "DK3072",
+     "name": "Fotografi Fashion dan Produk",
+     "sks": 3,
+     "courseId": "50718"
+    },
+    {
+     "code": "DK3234",
+     "name": "Strategi Media",
+     "sks": 3,
+     "courseId": "50733"
+    },
+    {
+     "code": "DK4073",
+     "name": "Komunikasi Pemasaran",
+     "sks": 3,
+     "courseId": "50746"
+    },
+    {
+     "code": "DK4075",
+     "name": "Visual Branding",
+     "sks": 3,
+     "courseId": "50747"
+    }
+   ],
+   "faculty": "FSRD",
+   "program": "Desain Komunikasi Visual"
+  },
+  {
+   "name": "Narasi Visual",
+   "sks": 12,
+   "note": null,
+   "courses": [
+    {
+     "code": "DK2204",
+     "name": "Penceritaan Berbasis Visual",
+     "sks": 3,
+     "courseId": "50700"
+    },
+    {
+     "code": "DK3022",
+     "name": "Desain Karakter dan Latar Dunia",
+     "sks": 3,
+     "courseId": "50720"
+    },
+    {
+     "code": "DK3024",
+     "name": "Komik",
+     "sks": 3,
+     "courseId": "50752"
+    },
+    {
+     "code": "DK3080",
+     "name": "Ilustrasi Buku Anak",
+     "sks": 3,
+     "courseId": "50732"
+    }
+   ],
+   "faculty": "FSRD",
+   "program": "Desain Komunikasi Visual"
+  },
+  {
+   "name": "Manajemen Bisnis",
+   "sks": 18,
+   "note": null,
+   "courses": [
+    {
+     "code": "MB2105",
+     "name": "Pemasaran",
+     "sks": 3,
+     "courseId": "51896"
+    },
+    {
+     "code": "MB2203",
+     "name": "Manajemen Keuangan",
+     "sks": 4,
+     "courseId": "51895"
+    },
+    {
+     "code": "MB2204",
+     "name": "Manajemen Modal Insani",
+     "sks": 4,
+     "courseId": "51901"
+    },
+    {
+     "code": "MB2205",
+     "name": "Pengambilan Keputusan dan Negosiasi 1",
+     "sks": 2,
+     "courseId": "52043"
+    },
+    {
+     "code": "MB2207",
+     "name": "Teknologi dan Manajemen Operasi 1",
+     "sks": 3,
+     "courseId": "52041"
+    },
+    {
+     "code": "MB2208",
+     "name": "Kepemimpinan Wirausaha untuk Pertumbuhan Bisnis",
+     "sks": 2,
+     "courseId": "52039"
+    }
+   ],
+   "faculty": "SBM",
+   "program": "Manajemen"
+  },
+  {
+   "name": "Kewirausahaan Teknologi",
+   "sks": 15,
+   "note": null,
+   "courses": [
+    {
+     "code": "MK2002",
+     "name": "Wawasan Pelanggan dan Model Bisnis",
+     "sks": 4,
+     "courseId": "51494"
+    },
+    {
+     "code": "MK2003",
+     "name": "Pembelajaran dan Peramalan Teknologi untuk Pewirausaha Teknologi (P)",
+     "sks": 4,
+     "courseId": "51495"
+    },
+    {
+     "code": "MK2004",
+     "name": "Pengembangan Produk Baru",
+     "sks": 4,
+     "courseId": "51501"
+    },
+    {
+     "code": "MK3201",
+     "name": "Manajemen Strategi Bisnis untuk Pewirausaha Teknologi",
+     "sks": 3,
+     "courseId": "52150"
+    }
+   ],
+   "faculty": "SBM",
+   "program": "Kewirausahaan"
+  }
+ ],
+ "catalog": [
+  {
+   "code": "II1200",
+   "name": "Pengantar Sistem dan Teknologi Informasi",
+   "sks": 3,
+   "courseId": "47837",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II2100",
+   "name": "Komunikasi Interpersonal dan Publik",
+   "sks": 2,
+   "courseId": "47838",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II2110",
+   "name": "Matematika Diskret",
+   "sks": 3,
+   "courseId": "47839",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II2120",
+   "name": "Jaringan Komputer",
+   "sks": 3,
+   "courseId": "47841",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II2130",
+   "name": "Sistem dan Arsitektur Komputer",
+   "sks": 3,
+   "courseId": "47840",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II2210",
+   "name": "Teknologi Platform",
+   "sks": 3,
+   "courseId": "47853",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II2211",
+   "name": "Probabilitas dan Statistik",
+   "sks": 3,
+   "courseId": "47852",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II2221",
+   "name": "Analisis Kebutuhan Enterprise",
+   "sks": 3,
+   "courseId": "47854",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II2240",
+   "name": "Sistem Multimedia",
+   "sks": 3,
+   "courseId": "47855",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II2250",
+   "name": "Manajemen Basis Data",
+   "sks": 2,
+   "courseId": "47856",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II2260",
+   "name": "Internet of Things",
+   "sks": 3,
+   "courseId": "47857",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II3120",
+   "name": "Layanan Sistem dan Teknologi Informasi",
+   "sks": 3,
+   "courseId": "47862",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II3130",
+   "name": "Arsitektur Enterprise",
+   "sks": 3,
+   "courseId": "47860",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II3131",
+   "name": "Interaksi Manusia Komputer",
+   "sks": 3,
+   "courseId": "47859",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II3140",
+   "name": "Pengembangan Aplikasi Web dan Mobile",
+   "sks": 3,
+   "courseId": "47861",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II3160",
+   "name": "Teknologi Sistem Terintegrasi",
+   "sks": 3,
+   "courseId": "47863",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II3170",
+   "name": "Hukum dan Etika Teknologi Informasi",
+   "sks": 2,
+   "courseId": "47858",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II3220",
+   "name": "Tata Kelola Teknologi Informasi",
+   "sks": 3,
+   "courseId": "47865",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II3230",
+   "name": "Keamanan Informasi",
+   "sks": 3,
+   "courseId": "47866",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II3240",
+   "name": "Rekayasa Sistem dan Teknologi Informasi",
+   "sks": 4,
+   "courseId": "47864",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4010",
+   "name": "Manajemen Data",
+   "sks": 3,
+   "courseId": "47870",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4011",
+   "name": "Transformasi Digital",
+   "sks": 3,
+   "courseId": "47871",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4012",
+   "name": "Inteligensi Artifisial untuk Bisnis",
+   "sks": 3,
+   "courseId": "47872",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4013",
+   "name": "Data Analytics",
+   "sks": 3,
+   "courseId": "47873",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4021",
+   "name": "Kriptografi",
+   "sks": 3,
+   "courseId": "47874",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4022",
+   "name": "Rekayasa Privasi Digital",
+   "sks": 3,
+   "courseId": "47875",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4023",
+   "name": "Forensik Digital",
+   "sks": 3,
+   "courseId": "47876",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4024",
+   "name": "Hukum Siber",
+   "sks": 3,
+   "courseId": "47879",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4050",
+   "name": "Rekayasa Sistem Multimedia",
+   "sks": 2,
+   "courseId": "47882",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4051",
+   "name": "Manajemen Produk",
+   "sks": 2,
+   "courseId": "49926",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4052",
+   "name": "Analisis dan Perancangan Kinerja Sistem",
+   "sks": 2,
+   "courseId": "49931",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4053",
+   "name": "Audit Teknologi Informasi",
+   "sks": 2,
+   "courseId": "49954",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4071",
+   "name": "Pengembangan Keprofesian/Komunitas STI A",
+   "sks": 2,
+   "courseId": "50484",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4072",
+   "name": "Pengembangan Keprofesian/Komunitas STI B",
+   "sks": 3,
+   "courseId": "50485",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4073",
+   "name": "Pengembangan Keprofesian/Komunitas STI C",
+   "sks": 4,
+   "courseId": "50486",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4074",
+   "name": "Pengembangan Soft Skills STI",
+   "sks": 2,
+   "courseId": "50487",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4075",
+   "name": "Inovasi dan Studi Mandiri STI",
+   "sks": 3,
+   "courseId": "50489",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4077",
+   "name": "Pengembangan Wirausaha STI",
+   "sks": 4,
+   "courseId": "50490",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4078",
+   "name": "Penelitian STI",
+   "sks": 4,
+   "courseId": "50491",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4079",
+   "name": "Topik Khusus STI A",
+   "sks": 2,
+   "courseId": "50492",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4080",
+   "name": "Topik Khusus STI B",
+   "sks": 3,
+   "courseId": "50493",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4081",
+   "name": "Topik Khusus STI C",
+   "sks": 4,
+   "courseId": "50494",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4090",
+   "name": "Kerja Praktik",
+   "sks": 2,
+   "courseId": "47867",
+   "category": "Kerja Praktik"
+  },
+  {
+   "code": "II4091",
+   "name": "Proposal Tugas Akhir",
+   "sks": 2,
+   "courseId": "47868",
+   "category": "Kuliah"
+  },
+  {
+   "code": "II4092",
+   "name": "Tugas Akhir",
+   "sks": 4,
+   "courseId": "47869",
+   "category": "Tugas Akhir / Tesis / Disertasi"
+  }
+ ],
+ "registrations": [
+  {
+   "kind": "specialization",
+   "name": "Sistem Informasi Cerdas",
+   "program": "Sistem dan Teknologi Informasi",
+   "advisorApprovedOn": "2026-02-05",
+   "programApprovedOn": "2026-02-05",
+   "status": "On Progress"
+  }
+ ]
+}
