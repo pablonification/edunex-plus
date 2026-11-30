@@ -48,7 +48,25 @@ fn is_ident(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '-' || c == '_' || !c.is_ascii()
 }
 
+thread_local! {
+    /// Selectors already read on this thread: the readers ask the same few for every row of a table.
+    static SEEN: std::cell::RefCell<std::collections::HashMap<String, std::rc::Rc<Selector>>> =
+        std::cell::RefCell::default();
+}
+
 impl Selector {
+    /// `parse`, remembered on this thread.
+    pub fn cached(text: &str) -> std::rc::Rc<Selector> {
+        SEEN.with(|seen| {
+            if let Some(known) = seen.borrow().get(text) {
+                return known.clone();
+            }
+            let parsed = std::rc::Rc::new(Selector::parse(text));
+            seen.borrow_mut().insert(text.to_string(), parsed.clone());
+            parsed
+        })
+    }
+
     pub fn parse(text: &str) -> Selector {
         let mut list = Vec::new();
         for part in split_list(text) {

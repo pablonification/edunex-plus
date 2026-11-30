@@ -95,12 +95,12 @@ pub fn read_krs(html: &str, skipped: &Skipped) -> Result<KrsPlan> {
             "maximum SKS",
         )
     })?;
-    detail.note(
-        &max_sks
+    detail.note(|| {
+        max_sks
             .and_then(|c| c.parent())
             .map(|r| row_text(&cells_of(r)))
-            .unwrap_or_default(),
-    );
+            .unwrap_or_default()
+    });
 
     let (plan, change, ukt) = read_status(&page, status)?;
     let (list, sks) = match courses {
@@ -246,7 +246,7 @@ fn read_status(page: &Page<'_>, table: Node<'_>) -> Result<Status> {
                     undated.push(item);
                 }
             }
-            detail.note(&row_text(&[head, value]));
+            detail.note(|| row_text(&[head, value]));
         }
         // Sent, approved and made official are what the app shows: without one of them the state would be wrong.
         if let Some((name, _)) = known
@@ -319,7 +319,7 @@ fn read_courses(page: &Page<'_>, table: Node<'_>) -> Result<(Vec<KrsCourse>, Opt
             let approved = detail.of("approved", course.cell(cells, "approved"), |cell| {
                 Ok(!cell.find(".fa-check").is_empty())
             })?;
-            detail.note(&row_text(cells));
+            detail.note(|| row_text(cells));
             Ok(KrsCourse {
                 code,
                 name,
@@ -343,6 +343,6 @@ fn read_courses(page: &Page<'_>, table: Node<'_>) -> Result<(Vec<KrsCourse>, Opt
     let sks = detail.of("sks", course.cell(&total, "sks"), |cell| {
         int(page, &text_of(cell), "SKS total")
     })?;
-    detail.note(&row_text(&total));
+    detail.note(|| row_text(&total));
     Ok((list, sks))
 }

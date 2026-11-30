@@ -118,7 +118,7 @@ pub fn read_progress(html: &str, skipped: &Skipped) -> Result<(Progress, Option<
         };
         let mut detail = details(page);
         let value = detail.of_opt("figure", Some(cell), parse)?;
-        detail.note(&row_text(&cell.parent().map(cells_of).unwrap_or_default()));
+        detail.note(|| row_text(&cell.parent().map(cells_of).unwrap_or_default()));
         Ok(Figure {
             cell: Some(cell),
             value,
@@ -213,7 +213,7 @@ fn read_kinds(page: &Page<'_>, table: Node<'_>) -> Result<Vec<ProgressSksByKindI
             let sks = detail.of("sks", kind.cell(cells, "sks"), |cell| {
                 int(page, &text_of(cell), "SKS by kind")
             })?;
-            detail.note(&row_text(cells));
+            detail.note(|| row_text(cells));
             let known = if page.lang == Lang::Id {
                 kind_of_label(&label.to_lowercase())
             } else {
@@ -285,7 +285,7 @@ fn read_stages(page: &Page<'_>, table: Node<'_>) -> Result<Vec<ProgressStage>> {
                 bail!(page, "a course row comes before its header");
             };
             if let Some((course, unread)) =
-                list.item(&row_text(&cells), || read_course(page, under, &cells))?
+                list.item_with(|| row_text(&cells), || read_course(page, under, &cells))?
             {
                 stage
                     .semesters
@@ -373,7 +373,7 @@ fn read_stage_heading(page: &Page<'_>, cell: Node<'_>) -> Result<StageDraft> {
         };
         int(page, sks.split(' ').next_back().unwrap_or(""), "stage SKS")
     })?;
-    detail.note(&text);
+    detail.note(|| text.clone());
     Ok(draft(
         found[1].to_string(),
         ip_value,
@@ -469,6 +469,6 @@ fn read_course(
             base(status, grade, term, None)
         }
     };
-    detail.note(&row_text(cells));
+    detail.note(|| row_text(cells));
     Ok((course, detail.blank("grade")))
 }

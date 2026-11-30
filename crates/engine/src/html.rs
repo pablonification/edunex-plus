@@ -211,6 +211,29 @@ impl<'d> Node<'d> {
         out
     }
 
+    /// `clean(text())` in one pass, with no copy of the raw text.
+    pub fn clean_text(&self) -> String {
+        let mut out = String::new();
+        let mut space = false;
+        for node in &self.doc.nodes[self.id..self.doc.ends[self.id]] {
+            let Data::Text(text) = &node.data else {
+                continue;
+            };
+            for c in text.chars() {
+                if is_js_space(c) {
+                    space = true;
+                } else {
+                    if space && !out.is_empty() {
+                        out.push(' ');
+                    }
+                    space = false;
+                    out.push(c);
+                }
+            }
+        }
+        out
+    }
+
     /// Its text without the text of child elements: cheerio's `clone().children().remove().end().text()`.
     pub fn own_text(&self) -> String {
         let mut out = String::new();
@@ -224,7 +247,7 @@ impl<'d> Node<'d> {
 
     /// Its text leaving out what's inside elements matching `skip` (a nested table, say).
     pub fn text_without(&self, skip: &str) -> String {
-        let skip = Selector::parse(skip);
+        let skip = Selector::cached(skip);
         let mut out = String::new();
         let mut at = self.id + 1;
         while at < self.doc.ends[self.id] {
@@ -268,7 +291,7 @@ impl<'d> Node<'d> {
 
     /// The element children matching `selector` (cheerio's `.children("th, td")`).
     pub fn children_matching(&self, selector: &str) -> Vec<Node<'d>> {
-        let selector = Selector::parse(selector);
+        let selector = Selector::cached(selector);
         self.children()
             .into_iter()
             .filter(|child| selector.matches(self.doc, child.id))
@@ -285,12 +308,12 @@ impl<'d> Node<'d> {
     }
 
     pub fn is(&self, selector: &str) -> bool {
-        Selector::parse(selector).matches(self.doc, self.id)
+        Selector::cached(selector).matches(self.doc, self.id)
     }
 
     /// This node or its nearest ancestor matching `selector`.
     pub fn closest(&self, selector: &str) -> Option<Node<'d>> {
-        let selector = Selector::parse(selector);
+        let selector = Selector::cached(selector);
         let mut at = Some(self.id);
         while let Some(id) = at {
             if selector.matches(self.doc, id) {
@@ -354,7 +377,7 @@ impl<'d> Nodes<'d> {
 
     /// Every descendant of the selection matching `selector`, in document order.
     pub fn find(&self, selector: &str) -> Nodes<'d> {
-        let selector = Selector::parse(selector);
+        let selector = Selector::cached(selector);
         let mut ids = Vec::new();
         let mut done = 0;
         for &from in &self.ids {
@@ -384,7 +407,7 @@ impl<'d> Nodes<'d> {
     }
 
     pub fn filter_matching(&self, selector: &str) -> Nodes<'d> {
-        let selector = Selector::parse(selector);
+        let selector = Selector::cached(selector);
         self.filter(|node| selector.matches(self.doc, node.id))
     }
 
@@ -404,7 +427,7 @@ impl<'d> Nodes<'d> {
 
     /// Whether any node matches.
     pub fn is(&self, selector: &str) -> bool {
-        let selector = Selector::parse(selector);
+        let selector = Selector::cached(selector);
         self.ids.iter().any(|&id| selector.matches(self.doc, id))
     }
 

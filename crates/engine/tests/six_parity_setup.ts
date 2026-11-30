@@ -44,7 +44,6 @@ function wrap<F extends (...args: never[]) => unknown>(reader: string, fn: F, ar
   }) as F;
 }
 
-
 vi.mock("../../../src/engine/sources/six/status", async (original) => {
   const m = await original<typeof import("../../../src/engine/sources/six/status")>();
   return {
@@ -70,7 +69,13 @@ vi.mock("../../../src/engine/sources/six/timetable", async (original) => {
 });
 vi.mock("../../../src/engine/sources/six/check-in", async (original) => {
   const m = await original<typeof import("../../../src/engine/sources/six/check-in")>();
-  return { ...m, showsCheckIn: (html: string) => (note("checkIn", html, [], () => m.showsCheckIn(html)), m.showsCheckIn(html)) };
+  return {
+    ...m,
+    showsCheckIn: (html: string) => {
+      note("checkIn", html, [], () => m.showsCheckIn(html));
+      return m.showsCheckIn(html);
+    },
+  };
 });
 vi.mock("../../../src/engine/sources/six/readers/transcript", async (original) => {
   const m = await original<typeof import("../../../src/engine/sources/six/readers/transcript")>();

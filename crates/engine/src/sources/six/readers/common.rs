@@ -86,7 +86,7 @@ macro_rules! bail {
 pub(crate) use bail;
 
 pub fn text_of(node: Node<'_>) -> String {
-    clean(&node.text())
+    node.clean_text()
 }
 
 /// The rows of this table itself, not of tables nested in its cells, with or without thead and tbody.
@@ -443,9 +443,9 @@ impl<'d> Details<'_, 'd> {
     }
 
     /// After the row: a row with a detail the app couldn't read is noted, with what it shows.
-    pub fn note(&self, row: &str) {
+    pub fn note(&self, row: impl FnOnce() -> String) {
         if !self.why.is_empty() {
-            self.page.skipped.blanked(row, &self.why.join("; "));
+            self.page.skipped.blanked(&row(), &self.why.join("; "));
         }
     }
 }

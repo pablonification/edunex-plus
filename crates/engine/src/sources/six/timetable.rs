@@ -199,16 +199,17 @@ pub fn read_month(
                 .to_vec();
             for span in &plain {
                 let text = clean(&span.text());
-                match list.item(&format!("{day} · {text}"), || {
-                    read_plain_class(*span, date)
-                })? {
+                match list.item_with(
+                    || format!("{day} · {text}"),
+                    || read_plain_class(*span, date),
+                )? {
                     Some(session) => sessions.push(session),
                     None => left_out(&text, code_in(&text)),
                 }
             }
             for link in &meetings {
                 let text = clean(&link.text());
-                match list.item(&format!("{day} · {text}"), || read_meeting(*link, date))? {
+                match list.item_with(|| format!("{day} · {text}"), || read_meeting(*link, date))? {
                     Some(session) => sessions.push(session),
                     None => left_out(
                         &text,
@@ -247,9 +248,10 @@ pub fn read_month(
             let extra = times as i64 - meetings.len() as i64 - plain.len() as i64;
             for i in 0..extra.max(0) as usize {
                 let piece = loose.get(i).copied().unwrap_or(&said);
-                list.item(&format!("{day} · {piece}"), || {
-                    Err::<(), _>(changed(PAGE, "a time without its meeting"))
-                })?;
+                list.item_with(
+                    || format!("{day} · {piece}"),
+                    || Err::<(), _>(changed(PAGE, "a time without its meeting")),
+                )?;
                 left_out(piece, code_in(piece));
             }
         }

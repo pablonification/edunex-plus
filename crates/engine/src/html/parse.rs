@@ -216,7 +216,7 @@ struct Builder<'a> {
     input: &'a str,
     nodes: Vec<NodeData>,
     /// Open elements, innermost last (htmlparser2's `stack`, reversed; domhandler's `tagStack` alongside).
-    stack: Vec<(String, NodeId)>,
+    stack: Vec<NodeId>,
     foreign: Vec<bool>,
     /// The tag being opened, and its attributes.
     tagname: String,
@@ -255,7 +255,7 @@ impl<'a> Builder<'a> {
     }
 
     fn add(&mut self, data: Data) -> NodeId {
-        let parent = self.stack.last().map_or(0, |(_, id)| *id);
+        let parent = self.stack.last().copied().unwrap_or(0);
         let id = self.nodes.len();
         self.nodes.push(NodeData {
             data,
@@ -297,7 +297,7 @@ impl<'a> Builder<'a> {
         while self
             .stack
             .last()
-            .is_some_and(|(open, _)| closes.contains(&open.as_str()))
+            .is_some_and(|&open| closes.contains(&self.name_of(open)))
         {
             self.close_top();
         }
@@ -313,22 +313,27 @@ impl<'a> Builder<'a> {
     }
 
     /// The opening tag is complete: its element joins the tree (and a void one closes at once).
-    fn end_open_tag(&mut self) {
+    /// Whether it opened an element that stays open (not a void one).
+    fn end_open_tag(&mut self) -> bool {
         let name = std::mem::take(&mut self.tagname);
         let attrs = self.attribs.take().unwrap_or_default();
-        let id = self.add(Data::Element {
-            name: name.clone(),
-            attrs,
-        });
-        if !is_void(&name) {
-            self.stack.push((name.clone(), id));
+        let open = !is_void(&name);
+        let id = self.add(Data::Element { name, attrs });
+        if open {
+            self.stack.push(id);
         }
-        self.tagname = name;
+        open
+    }
+
+    fn name_of(&self, id: NodeId) -> &str {
+        match &self.nodes[id].data {
+            Data::Element { name, .. } => name,
+            _ => "",
+        }
     }
 
     fn on_open_tag_end(&mut self) {
         self.end_open_tag();
-        self.tagname.clear();
     }
 
     fn on_close_tag(&mut self, start: usize, end: usize) {
@@ -337,7 +342,11 @@ impl<'a> Builder<'a> {
             self.foreign.pop();
         }
         if !is_void(&name) {
-            if let Some(pos) = self.stack.iter().rposition(|(open, _)| *open == name) {
+            if let Some(pos) = self
+                .stack
+                .iter()
+                .rposition(|&open| self.name_of(open) == name)
+            {
                 while self.stack.len() > pos {
                     self.close_top();
                 }
@@ -362,13 +371,12 @@ impl<'a> Builder<'a> {
         }
     }
 
+    /// Opens the tag and closes it at once (htmlparser2's `closeCurrentTag`: the element just opened is on
+    /// top, unless it's void).
     fn close_current_tag(&mut self) {
-        let name = self.tagname.clone();
-        self.end_open_tag();
-        if self.stack.last().is_some_and(|(open, _)| *open == name) {
+        if self.end_open_tag() {
             self.close_top();
         }
-        self.tagname.clear();
     }
 
     fn on_attrib_end(&mut self) {

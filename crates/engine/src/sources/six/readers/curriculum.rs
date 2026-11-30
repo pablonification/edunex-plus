@@ -164,7 +164,7 @@ pub fn read_curriculum_list(html: &str, skipped: &Skipped) -> Result<Vec<Curricu
                 Some(q) if !q.is_empty() => format!("{}?{q}", path.path()),
                 _ => path.path().to_string(),
             };
-            detail.note(&row_text(cells));
+            detail.note(|| row_text(cells));
             Ok(CurriculumListEntry {
                 id: STRUCTURE_ID.captures(path.path()).map(|m| m[1].to_string()),
                 name: text_of(name),
@@ -254,9 +254,14 @@ fn course(page: &Page<'_>, under: &Columns, cells: &[Node<'_>]) -> Result<Curric
     let name = text_of(under.need(cells, "name")?);
     let mut detail = details(page);
     let sks = detail.of("sks", under.cell(cells, "sks"), |cell| {
-        int(page, &text_of(cell), &format!("SKS of {text}"))
+        // Its message only when it's needed: a 300 KB page has hundreds of these.
+        let sks = text_of(cell);
+        match sks.parse::<u64>() {
+            Ok(n) if !sks.starts_with('+') => Ok(n as f64),
+            _ => int(page, &sks, &format!("SKS of {text}")),
+        }
     })?;
-    detail.note(&row_text(cells));
+    detail.note(|| row_text(cells));
     Ok(CurriculumCourse {
         course_id: course_id_of(code),
         code: text,
@@ -336,19 +341,22 @@ fn read_required(page: &Page<'_>, pane: Node<'_>) -> Result<Vec<CurriculumRequir
                     if slot.iter().all(|cell| text_of(*cell).is_empty()) {
                         continue;
                     }
-                    let read = list.item(&row_text(&slot), || {
-                        if width_of(&slot) != *width {
-                            bail!(page, "a row of required courses doesn't fit its semesters");
-                        }
-                        let c = course(page, &groups[i], &slot)?;
-                        Ok(CurriculumRequiredItem {
-                            code: c.code,
-                            name: c.name,
-                            sks: c.sks,
-                            course_id: c.course_id,
-                            semester: *semester,
-                        })
-                    })?;
+                    let read = list.item_with(
+                        || row_text(&slot),
+                        || {
+                            if width_of(&slot) != *width {
+                                bail!(page, "a row of required courses doesn't fit its semesters");
+                            }
+                            let c = course(page, &groups[i], &slot)?;
+                            Ok(CurriculumRequiredItem {
+                                code: c.code,
+                                name: c.name,
+                                sks: c.sks,
+                                course_id: c.course_id,
+                                semester: *semester,
+                            })
+                        },
+                    )?;
                     out.extend(read);
                 }
             }
@@ -420,21 +428,24 @@ fn read_minors(page: &Page<'_>, pane: Node<'_>) -> Result<Vec<CurriculumMinorsIt
             faculty = Some(text_of(child));
         }
         for panel in child.find(".panel").iter() {
-            let minor = list.item(&panel_title(panel), || {
-                let read = read_package(page, panel)?;
-                let split = read.name.find(" - ");
-                let (Some(faculty), Some(split)) = (faculty.clone(), split) else {
-                    bail!(page, "minor \"{}\" isn't readable", read.name);
-                };
-                Ok(CurriculumMinorsItem {
-                    program: read.name[..split].to_string(),
-                    name: read.name[split + 3..].to_string(),
-                    sks: read.sks,
-                    note: read.note,
-                    courses: read.courses,
-                    faculty,
-                })
-            })?;
+            let minor = list.item_with(
+                || panel_title(panel),
+                || {
+                    let read = read_package(page, panel)?;
+                    let split = read.name.find(" - ");
+                    let (Some(faculty), Some(split)) = (faculty.clone(), split) else {
+                        bail!(page, "minor \"{}\" isn't readable", read.name);
+                    };
+                    Ok(CurriculumMinorsItem {
+                        program: read.name[..split].to_string(),
+                        name: read.name[split + 3..].to_string(),
+                        sks: read.sks,
+                        note: read.note,
+                        courses: read.courses,
+                        faculty,
+                    })
+                },
+            )?;
             out.extend(minor);
         }
     }
@@ -600,7 +611,7 @@ pub fn read_schemes(html: &str, skipped: &Skipped) -> Result<Vec<SchemeRegistrat
                 let status = detail.of("status", scheme.cell(cells, "status"), |cell| {
                     Ok(text_of(cell))
                 })?;
-                detail.note(&row_text(cells));
+                detail.note(|| row_text(cells));
                 Ok(SchemeRegistration {
                     kind,
                     name,

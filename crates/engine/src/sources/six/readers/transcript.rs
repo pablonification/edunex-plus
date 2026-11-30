@@ -119,7 +119,7 @@ pub fn read_transcript(
                     ip_blank: detail.blank("ip"),
                 });
             }
-            detail.note(&row_text(&cells));
+            detail.note(|| row_text(&cells));
         } else if cells.iter().all(|cell| cell.tag() == "th") {
             header = Some(columns(
                 &page,
@@ -135,7 +135,9 @@ pub fn read_transcript(
             let Some(under) = header.as_ref() else {
                 bail!(page, "a course row comes before its header");
             };
-            if let Some(course) = list.item(&row_text(&cells), || read_row(&page, under, &cells))? {
+            if let Some(course) =
+                list.item_with(|| row_text(&cells), || read_row(&page, under, &cells))?
+            {
                 current.rows.push(course);
             }
         }
@@ -204,7 +206,7 @@ fn read_row(page: &Page<'_>, header: &Columns, cells: &[Node<'_>]) -> Result<Row
         }
         bail!(page, "a transcript mark is neither ✓ nor ✗")
     })?;
-    detail.note(&row_text(cells));
+    detail.note(|| row_text(cells));
     Ok(Row {
         course: TranscriptCourse {
             code,

@@ -30,7 +30,9 @@ function serialize(node, parts) {
   return parts;
 }
 
-const pages = readdirSync(fixtures).filter((name) => name.endsWith(".html")).sort();
+const pages = readdirSync(fixtures)
+  .filter((name) => name.endsWith(".html"))
+  .sort();
 const trees = Object.fromEntries(pages.map((name) => [name, serialize(load(readFileSync(path.join(fixtures, name), "utf8")).root()[0], []).join("")]));
 
 writeFileSync(out, JSON.stringify({ trees }));

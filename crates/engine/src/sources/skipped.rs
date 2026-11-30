@@ -94,7 +94,7 @@ impl Skipped {
         let mut list = self.list();
         let mut out = Vec::new();
         for item in items {
-            if let Some(value) = list.item(&row(&item), || read(&item))? {
+            if let Some(value) = list.item_with(|| row(&item), || read(&item))? {
                 out.push(value);
             }
         }
@@ -118,6 +118,15 @@ impl SkipList<'_> {
         row: &str,
         read: impl FnOnce() -> Result<T, EngineError>,
     ) -> Result<Option<T>, EngineError> {
+        self.item_with(|| row.to_string(), read)
+    }
+
+    /// `item`, with what the row shows worked out only when it's left out.
+    pub fn item_with<T>(
+        &mut self,
+        row: impl FnOnce() -> String,
+        read: impl FnOnce() -> Result<T, EngineError>,
+    ) -> Result<Option<T>, EngineError> {
         match read() {
             Ok(value) => {
                 self.read += 1;
@@ -125,7 +134,7 @@ impl SkipList<'_> {
             }
             Err(error) if error.is(ErrorKind::VendorChanged) => {
                 self.left += 1;
-                self.into.left_out(row, &error.message);
+                self.into.left_out(&row(), &error.message);
                 self.first.get_or_insert(error);
                 Ok(None)
             }

@@ -102,12 +102,15 @@ pub fn read_bills(html: &str, skipped: &Skipped) -> Result<Vec<Bill>> {
             let Some(of) = year else {
                 bail!(page, "a bill row is out of place");
             };
-            let bill = list.item(&row_text(&cells), || {
-                if width_of(&cells) != table.width {
-                    bail!(page, "a bill row has {} cells", cells.len());
-                }
-                read_bill(&page, of, &table, &cells)
-            })?;
+            let bill = list.item_with(
+                || row_text(&cells),
+                || {
+                    if width_of(&cells) != table.width {
+                        bail!(page, "a bill row has {} cells", cells.len());
+                    }
+                    read_bill(&page, of, &table, &cells)
+                },
+            )?;
             bills.extend(bill);
         }
     }
@@ -144,7 +147,7 @@ fn read_bill(page: &Page<'_>, year: i64, table: &Columns, cells: &[Node<'_>]) ->
         };
         Ok((instalments, due_date))
     })?;
-    detail.note(&row_text(cells));
+    detail.note(|| row_text(cells));
     let (instalments, due_date) = due.unwrap_or_default();
     let due_at = due_date.as_deref().map(end_of_day_wib);
 

@@ -633,6 +633,7 @@ fn the_differential_entry_point_publishes_normalised_json() {
         BTreeMap::new(),
         false,
         &["six.status", "six.bills"],
+        None,
     )
     .unwrap();
     assert_eq!(runs.len(), 2);
@@ -650,4 +651,121 @@ fn the_differential_entry_point_publishes_normalised_json() {
         runs[0].datasets["six.student"]
             .starts_with("{\"name\":\"Dimas Pratama\",\"nim\":\"18223901\"")
     );
+}
+
+/// A popup with the button showing or not, as `shows` says.
+struct Button(Mutex<bool>);
+
+impl Transport for Button {
+    fn request(&self, request: &Request) -> Result<Response, NetworkError> {
+        let body = if *self.0.lock().unwrap() {
+            "<button>Tandai Hadir</button>"
+        } else {
+            "<p>Belum dibuka</p>"
+        };
+        Ok(Response {
+            status: 200,
+            headers: BTreeMap::new(),
+            body: body.into(),
+            url: request.url.clone(),
+        })
+    }
+}
+
+fn in_class(shows: bool) -> (Arc<MemoryContext>, Arc<Button>) {
+    let button = Arc::new(Button(Mutex::new(shows)));
+    let context = MemoryContext::new(button.clone(), Arc::new(JumpClock(Mutex::new(NOW))));
+    context.put("six.student", serde_json::to_value(student()).unwrap());
+    context.put(
+        "six.schedule",
+        serde_json::to_value(vec![class_on_now()]).unwrap(),
+    );
+    let shared: Arc<dyn SourceContext> = context.clone();
+    Six.start(
+        shared,
+        &json!({ "cookie": "khongguan=pretend-six-session" }),
+        true,
+    )
+    .unwrap();
+    (context, button)
+}
+
+fn press(
+    context: &Arc<MemoryContext>,
+    meeting: &str,
+) -> Option<Result<Value, edunex_engine::errors::EngineError>> {
+    let shared: Arc<dyn SourceContext> = context.clone();
+    Six.action(
+        "checkInPressed",
+        shared,
+        &json!({ "cookie": "khongguan=x" }),
+        &json!({ "meetingId": meeting }),
+    )
+}
+
+#[test]
+fn pressed_in_the_six_window_between_two_looks_is_read_again_at_once_and_said_as_pressed() {
+    let (context, _) = in_class(false);
+    context.run("six.checkIn").unwrap();
+    assert_eq!(
+        context.get::<ds::SixCheckIn>().unwrap()["2194342"].state,
+        SixCheckInState::Waiting
+    );
+    assert_eq!(press(&context, "2194342").unwrap().unwrap(), json!({}));
+    assert_eq!(
+        context.get::<ds::SixCheckIn>().unwrap()["2194342"].pressed_at,
+        Some(NOW as f64)
+    );
+    // The popup and SIX's count, read again at once.
+    assert_eq!(
+        context.take_asked(&["six.checkIn", "six.status"]),
+        ["six.status", "six.checkIn"]
+    );
+    context.run("six.checkIn").unwrap();
+    let seen = &context.get::<ds::SixCheckIn>().unwrap()["2194342"];
+    assert_eq!(
+        (seen.state, seen.pressed_at),
+        (SixCheckInState::Gone, Some(NOW as f64))
+    );
+}
+
+#[test]
+fn pressed_but_six_still_shows_the_button_is_open_without_the_press() {
+    let (context, _) = in_class(true);
+    press(&context, "2194342").unwrap().unwrap();
+    context.run("six.checkIn").unwrap();
+    let seen = &context.get::<ds::SixCheckIn>().unwrap()["2194342"];
+    assert_eq!((seen.state, seen.pressed_at), (SixCheckInState::Open, None));
+}
+
+#[test]
+fn a_press_on_no_meeting_or_a_class_not_on_does_nothing_and_a_bad_id_is_refused() {
+    let (context, _) = in_class(false);
+    press(&context, "999").unwrap().unwrap();
+    assert_eq!(context.get_value("six.checkIn"), None);
+    let refused = press(&context, "12a").unwrap().unwrap_err();
+    assert_eq!(
+        (refused.kind, refused.message.as_str()),
+        (ErrorKind::Rejected, "Not a SIX meeting")
+    );
+    let shared: Arc<dyn SourceContext> = context.clone();
+    assert!(
+        Six.action("somethingElse", shared, &json!({}), &json!({}))
+            .is_none()
+    );
+}
+
+#[test]
+fn a_class_six_shows_without_a_link_has_no_tandai_hadir_to_read() {
+    let plain = ClassSession {
+        no_meeting: Some(edunex_core::model_support::True),
+        ..class_on_now()
+    };
+    assert!(!edunex_engine::sources::six::check_in::checking_in(
+        &plain, NOW as f64
+    ));
+    assert!(edunex_engine::sources::six::check_in::checking_in(
+        &class_on_now(),
+        NOW as f64
+    ));
 }
