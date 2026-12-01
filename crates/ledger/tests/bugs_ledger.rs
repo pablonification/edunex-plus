@@ -148,7 +148,9 @@ fn every_fix_has_a_row_and_every_named_test_exists() {
         "ledger: {} of {} engine/core rows proven to fail before their fix ({}%)",
         c.engine_core_proven,
         c.engine_core,
-        (c.engine_core_proven * 100).checked_div(c.engine_core).unwrap_or(100)
+        (c.engine_core_proven * 100)
+            .checked_div(c.engine_core)
+            .unwrap_or(100)
     );
     assert!(
         problems.is_empty(),

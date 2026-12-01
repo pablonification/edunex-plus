@@ -215,7 +215,9 @@ pub fn row_problems(row: &Row) -> Vec<String> {
             ));
         }
         if row.get("test").is_empty() {
-            problems.push(format!("{label}: a `proof` is for a row whose test is written"));
+            problems.push(format!(
+                "{label}: a `proof` is for a row whose test is written"
+            ));
         }
     }
     if needs_proof(row) && row.get("status") == "done" && proof.is_empty() {
