@@ -80,6 +80,8 @@ async function linux(o) {
   copyFileSync(path.join(here, "edunex-plus.desktop"), path.join(appdir, "edunex-plus.desktop"));
   copyFileSync(path.join(repo, "assets/icon.png"), path.join(appdir, "edunex-plus.png"));
   const appImage = `Edunex-Plus-${o.version}-${imageArch}.AppImage`;
+  // Whatever the build machine's umask, the packages hold 0755 programs and folders and 0644 files.
+  run("chmod", ["-R", "u=rwX,go=rX", appdir]);
   if (o.runtime) {
     const squash = path.join(work, "app.squashfs");
     run("mksquashfs", [appdir, squash, "-root-owned", "-noappend", "-comp", "zstd", "-Xcompression-level", "19", "-quiet"]);
@@ -131,6 +133,7 @@ async function linux(o) {
     "#!/bin/sh\nset -e\n# edunex-plus:// opens the app.\ncommand -v update-desktop-database >/dev/null && update-desktop-database -q /usr/share/applications || true\n",
   );
   chmodSync(path.join(root, "DEBIAN/postinst"), 0o755);
+  run("chmod", ["-R", "u=rwX,go=rX", root]);
   const deb = `edunex-plus_${o.version}_${debArch}.deb`;
   run("fakeroot", ["dpkg-deb", "-Zxz", "-z9", "--build", root, path.join(o.out, deb)]);
 
