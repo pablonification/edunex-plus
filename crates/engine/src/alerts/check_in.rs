@@ -3,10 +3,11 @@
 //! still shows. On the phone only, a reminder at the start of every class SIX counts ([`six_class_start`]):
 //! with the app closed nothing reads SIX for the button.
 
-use super::shared::attendance::{CountedIn, counted_in, is_exam_activity};
+use super::shared::attendance::{CountedIn, counted_in};
 use super::shared::schedule::{hand_in_meetings, task_windows};
 use super::shared::time::{MINUTE, WIB, clock_time, fields};
 use super::{AlertDraft, Context, PlannedAlert, text};
+use edunex_core::attendance::is_exam_activity;
 use edunex_core::models::{
     AlertCheckIn, AlertKind, ClassSession, Route, SixCheckInState, SixStudent, SourceId,
 };

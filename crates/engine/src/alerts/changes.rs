@@ -4,13 +4,13 @@
 //! per SIX's timetable (urgent while that class is still to come or going on).
 
 use super::data::{Keyed, parse};
-use super::shared::js::sort_by;
 use super::shared::records::{
     edited_after_submit, intro_module, material_posted_id, newest_edit, task_edited_id,
     task_edited_text,
 };
 use super::shared::time::{DAY, clock_time, wib_day};
 use super::{AlertDraft, Change, Context, text};
+use edunex_core::js::sort_by;
 use edunex_core::models::{
     AlertKind, ClassSession, Material, Route, SourceId, Task, TaskChange, TaskEdit,
 };

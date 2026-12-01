@@ -14,11 +14,11 @@
 //! wall stands between them and the real ntfy.sh.
 
 use super::center::AlertNotice;
-use super::shared::digest::sha256_base64url;
 use super::shared::records::edunex_task_url;
 use super::shared::time::{DAY, HOUR, LocalZone, MINUTE, clock_time, date_vars, fields};
 use super::{PlannedAlert, alert_group, translate_text_with};
 use crate::http::transport::{Method, Request, Transport};
+use edunex_core::digest::sha256_base64url;
 use edunex_core::json::{number_to_string, stringify};
 use edunex_core::models::{
     AlertCheckIn, AlertGroup, AlertKind, AlertText, Course, LogLevel, QuietHours, Route,
@@ -391,7 +391,7 @@ pub fn click_url(target: &Route, courses: &[Course]) -> Option<String> {
         Route::Course { code, .. } => courses
             .iter()
             .find(|c| c.code == *code)
-            .map(|c| super::shared::attendance::edunex_course_url(c.edunex.course_id)),
+            .map(|c| edunex_core::links::edunex_course_url(c.edunex.course_id)),
         _ => None,
     }
 }

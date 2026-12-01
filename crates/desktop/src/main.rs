@@ -1,6 +1,7 @@
-//! The UI bake-off's Slint slice: Edunex Plus's shell and Beranda on the demo's snapshot (docs/adr/0019).
-//! Run: `cargo run -p edunex-desktop` (Ctrl+Shift+T light/dark, Ctrl+Shift+L id/en, Ctrl+Shift+S sign-in,
-//! Ctrl+Shift+P the PDF). Measurement hooks: see `script.rs`.
+//! Edunex Plus's native window (docs/adr/0019), drawing what the engine has saved and then what it reads
+//! (`edunex_desktop::data`). Run: `cargo run -p edunex-desktop` (`-- --demo`, or `EDUNEX_DEMO=1`: the demo's
+//! data, no network). Ctrl+Shift+T light/dark, Ctrl+Shift+L id/en, Ctrl+Shift+S sign-in, Ctrl+Shift+P the
+//! PDF. Measurement hooks: see `script.rs`.
 
 mod launcher;
 mod route;
@@ -13,6 +14,8 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use edunex_desktop::data::{DataLayer, Options};
+use edunex_desktop::notify;
 use slint::ComponentHandle;
 use ui::{course_color, filled, icon, model};
 use vm::Lang;
@@ -90,9 +93,14 @@ fn show(window: &AppWindow, data: &vm::Data, lang: Lang) {
     screens::show_all(window, data, lang);
 }
 
+/// Draws a snapshot the engine published, on the window's thread.
+type Apply = Box<dyn Fn(edunex_desktop::data::Snapshot)>;
+
 thread_local! {
     /// A scripted run waits here while a webview window is open.
     static WEBVIEW_OPEN: Cell<bool> = const { Cell::new(false) };
+    /// Draws a snapshot the engine published (set once the window is up).
+    static APPLY: RefCell<Option<Apply>> = const { RefCell::new(None) };
 }
 
 /// Opens a webview window; in a scripted run it closes itself, and the script goes on once its processes are gone.
@@ -124,10 +132,39 @@ fn open_window(kind: launcher::Kind, scripted: bool) {
 
 fn main() -> Result<(), slint::PlatformError> {
     let window = AppWindow::new()?;
-    let data = Rc::new(vm::Data::load());
+    // Saved data first: the engine loads what this computer kept and the window draws it before anything
+    // is read. Every change after that arrives here on the window's thread.
+    let data: Rc<RefCell<vm::Data>> = Rc::new(RefCell::new(vm::Data::load()));
     let (dark, english, scroll) = script::start();
     let lang = Rc::new(Cell::new(if english { Lang::En } else { Lang::Id }));
-    show(&window, &data, lang.get());
+    let layer = {
+        let weak = window.as_weak();
+        let data = data.clone();
+        let lang = lang.clone();
+        APPLY.with(|apply| {
+            *apply.borrow_mut() = Some(Box::new(move |snapshot| {
+                if let Some(w) = weak.upgrade() {
+                    *data.borrow_mut() = vm::Data::from_snapshot(snapshot);
+                    show(&w, &data.borrow(), lang.get());
+                }
+            }))
+        });
+        let deliver = std::sync::Arc::new(|snapshot: edunex_desktop::data::Snapshot| {
+            let _ = slint::invoke_from_event_loop(move || {
+                APPLY.with(|apply| {
+                    if let Some(apply) = &*apply.borrow() {
+                        apply(snapshot);
+                    }
+                })
+            });
+        });
+        DataLayer::start(Options::from_env(notify::system()), deliver)
+    };
+    match &layer {
+        Ok(layer) => *data.borrow_mut() = vm::Data::from_snapshot(layer.snapshot()),
+        Err(error) => eprintln!("data: couldn't start ({error}); showing the demo's"),
+    }
+    show(&window, &data.borrow(), lang.get());
     window.global::<Theme>().set_dark(dark);
     let tab_timer = slint::Timer::default();
     if script::tabs() > 0 {
@@ -171,7 +208,9 @@ fn main() -> Result<(), slint::PlatformError> {
     {
         let data = data.clone();
         let lang = lang.clone();
-        route::wire(&window, move |w| screens::show_all(w, &data, lang.get()));
+        route::wire(&window, move |w| {
+            screens::show_all(w, &data.borrow(), lang.get())
+        });
     }
     {
         let weak = window.as_weak();
@@ -204,10 +243,11 @@ fn main() -> Result<(), slint::PlatformError> {
                 } else {
                     Lang::Id
                 });
-                show(&w, &data, lang.get());
+                show(&w, &data.borrow(), lang.get());
             }
         });
     }
+
     window.on_sign_in(move |_| open_window(launcher::Kind::SignIn, false));
     window.on_open_pdf(move || open_window(launcher::Kind::Pdf, false));
     window.global::<HomePage>().on_step_clicked(|i| {
@@ -309,6 +349,9 @@ fn main() -> Result<(), slint::PlatformError> {
     }
 
     window.run()?;
+    if let Ok(layer) = &layer {
+        layer.stop();
+    }
     launcher::close_all();
     let summary = script::FRAMES.lock().expect("frames").summary();
     if script::frame_log() || scripted {

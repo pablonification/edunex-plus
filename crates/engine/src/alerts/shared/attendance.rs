@@ -1,29 +1,19 @@
 //! What the attendance alerts reason with, from `core/attendance.ts`: where a course's attendance counts,
 //! its usual weekly slots, the lecture period, a course's health against its target, what counts in a
-//! Presence window, and what SIX's count did after a class. Copied until `crates/core` has them.
+//! Presence window. Copied until `crates/core` has them (what SIX's count did after a class is core's
+//! `attendance` already).
 
-use super::js::sort_by;
 use super::time::{
-    DAY, HOUR, MINUTE, WIB, day_start, days_from_civil, wib_day, wib_minutes, wib_weekday,
+    DAY, MINUTE, WIB, day_start, days_from_civil, wib_day, wib_minutes, wib_weekday,
 };
-use crate::alerts::data::Keyed;
+use edunex_core::attendance::is_exam_activity;
+use edunex_core::js::sort_by;
 use edunex_core::models::{
-    AcademicCalendar, CalendarKind, ClassSession, PresenceSession, Settings, SixClassResult,
-    SixClassResultResult, SixCount, SixCourseAttendance, Task,
+    AcademicCalendar, CalendarKind, ClassSession, PresenceSession, Settings, SixCourseAttendance,
+    Task,
 };
-use regex::Regex;
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
-use std::sync::LazyLock;
-
-pub const EDUNEX_WEB: &str = "https://edunex.itb.ac.id";
-
-pub fn edunex_course_url(course_id: f64) -> String {
-    format!(
-        "{EDUNEX_WEB}/courses/{}",
-        edunex_core::json::number_to_string(course_id)
-    )
-}
 
 /// The course's own target when the Student set one, else the default. Percent.
 pub fn target_for(settings: &Settings, code: &str) -> f64 {
@@ -62,14 +52,6 @@ pub fn counted_in(
     } else {
         CountedIn::Both
     }
-}
-
-static EXAM: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)(?-u:\b)(UTS|UAS|Ujian|Kuis|Quiz|Exam)(?-u:\b)").unwrap());
-
-/// Exam sessions take a lecture slot; they aren't meetings.
-pub fn is_exam_activity(activity: &str) -> bool {
-    EXAM.is_match(activity)
 }
 
 /// A weekly slot: weekday from Sunday, minutes after midnight WIB, length in ms.
@@ -463,70 +445,4 @@ pub fn presence_action<'t>(
         None
     };
     (activity, task)
-}
-
-// ---------------------------------------------------------------- after a class
-
-/// When the app may say SIX didn't count a class: (at, until the day's end).
-pub fn result_gate(session: &ClassSession) -> (f64, f64) {
-    let day_end = day_start(&wib_day(session.start)) + DAY;
-    let at = (session.end + 30.0 * MINUTE).max((session.end + 3.0 * HOUR).min(day_end - HOUR));
-    (at, day_end)
-}
-
-fn after_class(before: &SixCount, now: &SixCount) -> SixClassResultResult {
-    if now.held > before.held {
-        if now.attended > before.attended {
-            SixClassResultResult::Counted
-        } else {
-            SixClassResultResult::Absent
-        }
-    } else if now.attended > before.attended {
-        SixClassResultResult::Counted
-    } else {
-        SixClassResultResult::Missing
-    }
-}
-
-/// What SIX's count says about one class so far (`judgeClass`).
-pub fn judge_class(
-    session: &ClassSession,
-    schedule: &[ClassSession],
-    log: &Keyed<Vec<SixCount>>,
-    previous: &Keyed<SixClassResult>,
-    read_at: f64,
-) -> Option<SixClassResultResult> {
-    let counts = log.get(&session.course_code).map_or(&[][..], Vec::as_slice);
-    let before = counts.iter().rfind(|c| c.at <= session.start)?;
-    let mut siblings: Vec<&ClassSession> = schedule
-        .iter()
-        .filter(|s| {
-            s.course_code == session.course_code
-                && s.id != session.id
-                && !is_exam_activity(&s.activity)
-        })
-        .collect();
-    sort_by(&mut siblings, &by_start);
-    if let Some(prev) = siblings.iter().rfind(|s| s.start < session.start)
-        && prev.end > before.at
-        && previous.get(&prev.id).map(|r| r.result) != Some(SixClassResultResult::Counted)
-    {
-        return None;
-    }
-    let horizon = siblings
-        .iter()
-        .find(|s| s.start > session.start)
-        .map_or(f64::INFINITY, |s| s.start);
-    let after = counts
-        .iter()
-        .rfind(|c| c.at > session.start && c.at <= horizon.min(read_at))
-        .unwrap_or(before);
-    let result = after_class(before, after);
-    if result == SixClassResultResult::Counted {
-        return Some(result);
-    }
-    if read_at <= session.end || horizon <= result_gate(session).0 {
-        return None;
-    }
-    Some(result)
 }

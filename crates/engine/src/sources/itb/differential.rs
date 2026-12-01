@@ -1,11 +1,11 @@
 //! For the differential harness (`test/differential`): runs ITB's feeds against a transport (the loopback
-//! pretend world through `HttpTransport::pretend` and [`crate::sources::six::differential::PretendWire`])
+//! pretend world through `HttpTransport::pretend` and [`crate::http::pretend::PretendWire`])
 //! and returns what they published, as normalised JSON, to compare with the TS engine's goldens.
 
 use crate::clock::Clock;
 use crate::errors::EngineError;
 use crate::http::transport::Transport;
-use crate::sources::six::differential::Published;
+use crate::sources::differential::Published;
 use crate::sources::source::{MemoryContext, Source, SourceContext, unnoted};
 use serde_json::Value;
 use std::collections::BTreeMap;

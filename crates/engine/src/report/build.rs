@@ -685,8 +685,7 @@ fn zero_ids(text: &str) -> String {
         let m = c.get(1).unwrap();
         let after = text[m.end()..].chars().next();
         let ends = after.is_none_or(|n| {
-            matches!(n, '/' | '?' | '#' | '&' | '"' | '\'' | ')')
-                || crate::alerts::shared::js::is_space(n)
+            matches!(n, '/' | '?' | '#' | '&' | '"' | '\'' | ')') || edunex_core::js::is_space(n)
         });
         if ends {
             format!("/{}", "0".repeat(m.as_str().len()))

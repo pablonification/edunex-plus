@@ -8,7 +8,7 @@
 //! JavaScript's regular expressions here look behind and ahead, which Rust's `regex` doesn't: those are
 //! matched by hand, each the way JavaScript's backtracking would end up matching it (said at each).
 
-use crate::alerts::shared::js::{collapse_spaces, is_space, js_len, to_fixed, trim};
+use edunex_core::js::{collapse_spaces, is_space, js_len, to_fixed, trim};
 use regex::{Captures, Regex};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
