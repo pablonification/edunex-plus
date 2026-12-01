@@ -1,0 +1,65 @@
+// Bug-ledger rules (docs/rust/bugs.toml) whose code is still TS-only in src/engine: held here as properties until
+// crates/engine has it (each row's `rust_test` is owed). Each `it` title is the row's `test`.
+import { describe, expect, it } from "vitest";
+import { MemoryStorage } from "../../pretend/memory";
+import type { UpdateNotice } from "../../../src/core/models";
+import type { Clock } from "../../../src/engine/clock";
+import type { Transport } from "../../../src/engine/http/transport";
+import { createUpdateCheck } from "../../../src/engine/updates";
+import { type Arbitrary, gen, Random } from "./check";
+
+/** `holds` for a predicate that awaits: same seeds, same message. */
+async function holdsAsync<T>(name: string, arbitrary: Arbitrary<T>, predicate: (value: T) => Promise<unknown>, runs = 200): Promise<void> {
+  const seed = Number(process.env.PROPERTY_SEED ?? [...name].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261));
+  const random = new Random(seed);
+  for (let run = 0; run < runs; run++) {
+    const value = arbitrary(random);
+    try {
+      await predicate(value);
+    } catch (error) {
+      expect.fail(`"${name}" fails on run ${run} (PROPERTY_SEED=${seed}) for ${JSON.stringify(value)}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+}
+
+const quietClock: Clock = { now: () => 1_791_421_920_000, setTimeout: () => ({ id: 0 }), clearTimeout: () => {} };
+const APK = /\.apk$/i;
+
+describe("the phone's update check (bugs.toml e6a4bb89)", () => {
+  const files = gen.array(gen.constantFrom("EdunexPlus.apk", "edunex-plus-arm64.APK", "EdunexPlus-Setup.exe", "EdunexPlus.dmg", "edunex-plus.AppImage", "latest.yml"), { maxLength: 3 });
+  const release = gen.tuple(gen.integer({ min: 0, max: 60 }), gen.boolean(), files);
+  const run = gen.tuple(gen.boolean(), gen.array(release, { minLength: 1, maxLength: 5 }), gen.integer({ min: 0, max: 30 }));
+
+  it("an update check offers only a release that carries the app's own installable file", async () => {
+    await holdsAsync("phone update", run, async ([prerelease, releases, at]) => {
+      // A pre-release reads the whole list; a release reads GitHub's latest (the list's first).
+      const version = prerelease ? `0.1.0-alpha.${at}` : `0.${at}.0`;
+      // Each release its own tag.
+      const numbered = releases.map(([n, pre, assets], i) => [n + 100 * i, pre, assets] as [number, boolean, string[]]);
+      const tag = ([n, pre]: [number, boolean, string[]]) => (prerelease ? `v0.1.0-alpha.${n}` : pre ? `v0.${n}.0-rc.1` : `v0.${n}.0`);
+      const body = prerelease
+        ? numbered.map((r) => ({ tag_name: tag(r), draft: false, assets: r[2].map((name) => ({ name })) }))
+        : { tag_name: tag(numbered[0]!), draft: false, prerelease: false, assets: numbered[0]![2].map((name) => ({ name })) };
+      const transport: Transport = { request: async () => ({ status: 200, headers: {}, body: JSON.stringify(body), url: "" }) } as unknown as Transport;
+      let published: UpdateNotice | null | undefined;
+      const check = createUpdateCheck({
+        transport,
+        clock: quietClock,
+        storage: new MemoryStorage(),
+        version,
+        userAgent: "EdunexPlus/test",
+        asset: APK,
+        publish: async (notice) => {
+          published = notice;
+        },
+      });
+      await check.checkNow();
+      if (published) {
+        // What's offered is a release that carries the phone's file.
+        const offered = (prerelease ? numbered : [numbered[0]!]).find((r) => tag(r).replace(/^v/, "") === published!.version);
+        expect(offered).toBeDefined();
+        expect(offered![2].some((name) => APK.test(name))).toBe(true);
+      }
+    });
+  });
+});
