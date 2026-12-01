@@ -930,10 +930,10 @@ mod tests {
     #[test]
     fn only_edunexs_storage() {
         assert!(is_storage_url(
-            "https://edunexfixture.blob.core.windows.net/edunex/x"
+            "https://edunexfixture.blob.core.windows.net/edunex/fixture-x"
         ));
         assert!(!is_storage_url(
-            "http://edunexfixture.blob.core.windows.net/edunex/x"
+            "http://edunexfixture.blob.core.windows.net/edunex/fixture-x"
         ));
         assert!(!is_storage_url("https://files.example.com/x.pdf"));
         assert!(!is_storage_url("not a url"));
@@ -946,8 +946,8 @@ mod tests {
             url: url.into(),
         };
         assert!(same_file(
-            &file("https://X.blob.core.windows.net/e/a%20b.pdf?sig=1"),
-            &file("https://x.blob.core.windows.net/e/a b.pdf")
+            &file("https://X.blob.core.windows.net/edunex/fixture-a%20b.pdf?sig=pretend"),
+            &file("https://x.blob.core.windows.net/edunex/fixture-a b.pdf")
         ));
     }
 }

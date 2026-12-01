@@ -19,7 +19,19 @@ vi.mock("../../../src/engine/report/report", async (original) => {
       const gets: Record<string, unknown> = {};
       const fetched: Record<string, number | null> = {};
       // Everything a report may read, noted before it runs (a read during it is of the same store).
-      for (const name of ["six.student", "six.progress", "six.krs", "edunex.account", "edunex.outline", "six.schedule", "six.checkIn", "six.courses", "six.transcript", "six.curriculum", "six.bills"])
+      for (const name of [
+        "six.student",
+        "six.progress",
+        "six.krs",
+        "edunex.account",
+        "edunex.outline",
+        "six.schedule",
+        "six.checkIn",
+        "six.courses",
+        "six.transcript",
+        "six.curriculum",
+        "six.bills",
+      ])
         gets[name] = input.get(name as never) ?? null;
       const report = await m.buildReport({
         ...input,

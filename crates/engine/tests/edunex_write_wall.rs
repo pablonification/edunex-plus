@@ -67,8 +67,7 @@ fn the_students_writes_never_leave_for_edunex_in_a_build_without_real_writes() {
             .get::<ds::EdunexTasks>()
             .is_some_and(|t| t.iter().any(|t| t.id == 117_003.0))
     );
-    let file =
-        json!({ "name": "a.pdf", "url": "https://edunexfixture.blob.core.windows.net/edunex/a" });
+    let file = json!({ "name": "a.pdf", "url": "https://edunexfixture.blob.core.windows.net/edunex/fixture-a" });
     let writes = [
         (
             "uploadFile",

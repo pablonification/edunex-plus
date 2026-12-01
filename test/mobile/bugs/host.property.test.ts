@@ -17,7 +17,7 @@ const name = gen.map(
 );
 /** A signed storage link that carries the file's name, as Edunex's do. */
 const signedLink = (file: string, ext: string) =>
-  `https://edunexfixture.blob.core.windows.net/edunex/fixture-5/${encodeURIComponent(file)}${ext}?sv=2024-01-01&se=2026-12-01&sig=abc`;
+  `https://edunexfixture.blob.core.windows.net/edunex/fixture-5/${encodeURIComponent(file)}${ext}?sv=2024-01-01&se=2026-12-01&sig=pretend`;
 /** The shapes of Android's download and open errors, each carrying the link. */
 const MESSAGES = [
   (link: string, status: number) => `Unable to download a file: response has status: ${status} for ${link}`,

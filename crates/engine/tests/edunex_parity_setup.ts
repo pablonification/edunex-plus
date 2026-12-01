@@ -34,7 +34,11 @@ function note(reader: string, args: unknown[], result: { ok: unknown } | { error
 function wrap<F extends (...args: never[]) => unknown>(reader: string, fn: F, arity: number): F {
   return ((...args: unknown[]) => {
     const kept = args.slice(0, arity);
-    note(reader, kept, outcome(() => (fn as (...a: unknown[]) => unknown)(...args)));
+    note(
+      reader,
+      kept,
+      outcome(() => (fn as (...a: unknown[]) => unknown)(...args)),
+    );
     return (fn as (...a: unknown[]) => unknown)(...args);
   }) as F;
 }
@@ -61,7 +65,13 @@ vi.mock("../../../src/engine/sources/edunex/client", async (original) => {
   /** The schemas no module exports, told apart by the path they read. */
   const schemaName = (schema: unknown, path: string, query: Record<string, unknown>) =>
     named.get(schema) ??
-    (/^\/course\/courses\/\d+$/.test(path) ? ("include" in query ? "CourseOutline" : "CourseRecord") : /^\/course\/modules\//.test(path) ? "ModuleRecord" : "unknown");
+    (/^\/course\/courses\/\d+$/.test(path)
+      ? "include" in query
+        ? "CourseOutline"
+        : "CourseRecord"
+      : /^\/course\/modules\//.test(path)
+        ? "ModuleRecord"
+        : "unknown");
   type Answer = { status: number; body: string; url: string };
   const answers = new Map<string, Answer>();
   const recording = (transport: { request(r: { url: string }): Promise<Answer> }) => ({
@@ -90,9 +100,11 @@ vi.mock("../../../src/engine/sources/edunex/client", async (original) => {
         noteIt({ ok: value === undefined ? null : value });
         return value;
       } catch (error) {
-        noteIt(outcome(() => {
-          throw error;
-        }));
+        noteIt(
+          outcome(() => {
+            throw error;
+          }),
+        );
         throw error;
       }
     }
@@ -101,7 +113,11 @@ vi.mock("../../../src/engine/sources/edunex/client", async (original) => {
     ...m,
     EdunexClient: Noted,
     read: (answer: { path: string; status: number; body: string }, schema: unknown) => {
-      note("read", [answer], outcome(() => m.read(answer, schema as never)));
+      note(
+        "read",
+        [answer],
+        outcome(() => m.read(answer, schema as never)),
+      );
       return m.read(answer, schema as never);
     },
   };
@@ -129,7 +145,11 @@ vi.mock("../../../src/core/task-edits", async (original) => {
     ...m,
     // Always given instructionsText as the reader of the instructions (task-records.ts).
     nextEdits: (...args: Parameters<typeof m.nextEdits>) => {
-      note("nextEdits", args.slice(0, 4), outcome(() => m.nextEdits(...args)));
+      note(
+        "nextEdits",
+        args.slice(0, 4),
+        outcome(() => m.nextEdits(...args)),
+      );
       return m.nextEdits(...args);
     },
   };

@@ -201,7 +201,7 @@ proptest! {
             "id": 123456, "name": s.name(), "username": s.nim, "code": s.nim.parse::<u64>().unwrap(),
             "email": s.email, "phone_number": s.phone, "user_id": 123456,
             "address": "Jl. Tamansari No. 73", "thumbnail": format!("https://cdn-edunex.itb.ac.id/avatar/{}.jpg", s.parts.join("-").to_lowercase()),
-            "files": [{ "name": format!("Tugas_{}_{}.pdf", s.nim, s.parts.join("_")), "url": format!("https://edunexstore.blob.core.windows.net/edunex/{}.pdf?sig=abc", s.parts.join("-")) }],
+            "files": [{ "name": format!("Tugas_{}_{}.pdf", s.nim, s.parts.join("_")), "url": format!("https://edunexstore.blob.core.windows.net/edunex/fixture-{}.pdf?sig=pretend", s.parts.join("-")) }],
             "note": format!("token {} dari {}", s.token, s.name()),
         });
         let edunex = KeptPage { url: "https://api-edunex.cognisia.id/login/me".into(), status: 200, body: me.to_string() };
@@ -296,7 +296,7 @@ proptest! {
         let name = parts.join(" ");
         let task = json!({ "data": { "type": "tasks", "id": "117003", "attributes": { "name": "Tugas 02",
             "answers": [{ "is_sent": true, "task_id": 117003, "files": [
-                { "name": format!("1792000000123_Laporan-{}-{nim}.pdf", parts.join("-")), "url": format!("https://edunexstore.blob.core.windows.net/edunex/production/task/314159/{}.pdf", parts.join("_").to_lowercase()) },
+                { "name": format!("1792000000123_Laporan-{}-{nim}.pdf", parts.join("-")), "url": format!("https://edunexstore.blob.core.windows.net/edunex/fixture-production/task/314159/{}.pdf", parts.join("_").to_lowercase()) },
                 { "name": format!("Tugas_{nim}_{}.pdf", parts.join("_")) },
                 { "name": format!("Revisi {}.pdf", parts[parts.len() - 1]) },
             ] }] } } });
