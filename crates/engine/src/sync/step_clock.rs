@@ -33,6 +33,51 @@ struct Inner {
     /// CPU time (ns) the clock's own settling spent on threads other than the driver's, so a bench can
     /// leave it out of the engine's.
     settle_ns: AtomicU64,
+    /// Answers handled one at a time, in the order their requests went out ([`StepClock::answer_ticket`]).
+    answers: Mutex<Answers>,
+    /// Told when an answer's turn comes.
+    answer_turn: Condvar,
+}
+
+#[derive(Default)]
+struct Answers {
+    /// Tickets handed out so far (the first is 1).
+    sent: u64,
+    /// The ticket whose answer is handled next.
+    next: u64,
+    /// Tickets given up without an answer handled (their turn is skipped).
+    dropped: std::collections::BTreeSet<u64>,
+}
+
+impl Answers {
+    fn pass(&mut self) {
+        self.next += 1;
+        while self.dropped.remove(&self.next) {
+            self.next += 1;
+        }
+    }
+}
+
+/// A request's place among the answers ([`StepClock::answer_ticket`]); one dropped unused gives up its turn.
+pub struct AnswerTicket {
+    inner: Arc<Inner>,
+    ticket: u64,
+    used: bool,
+}
+
+impl Drop for AnswerTicket {
+    fn drop(&mut self) {
+        if self.used {
+            return;
+        }
+        let mut answers = self.inner.answers.lock().unwrap_or_else(|e| e.into_inner());
+        if answers.next == self.ticket {
+            answers.pass();
+        } else {
+            answers.dropped.insert(self.ticket);
+        }
+        self.inner.answer_turn.notify_all();
+    }
 }
 
 /// (due, asked for at, order, seq): entries due at once go in the order they were asked for, as TS's timers
@@ -81,6 +126,11 @@ impl StepClock {
                 settling: Mutex::default(),
                 settled: Condvar::new(),
                 settle_ns: AtomicU64::new(0),
+                answers: Mutex::new(Answers {
+                    next: 1,
+                    ..Answers::default()
+                }),
+                answer_turn: Condvar::new(),
             }),
         }
     }
@@ -148,12 +198,47 @@ impl StepClock {
     }
 
     /// Holds an answer that came back while work is still being started in order ([`Timers::settle`]), as
-    /// TS handles an answer only once what runs at once has started: the wire calls it with each answer.
+    /// TS handles an answer only once what runs at once has started.
     pub fn hold_answer(&self) {
         let mut settling = self.inner.settling.lock().expect("settling");
         while !settling.is_empty() {
             settling = self.inner.settled.wait(settling).expect("settling");
         }
+    }
+
+    /// A request's place among the answers, taken as it goes out: the pretend world answers one request at
+    /// a time in the order they came, and TS handles answers one at a time in the order they arrive, each
+    /// going as far as it can before the next ([`StepClock::answer_in_turn`]).
+    pub fn answer_ticket(&self) -> AnswerTicket {
+        let mut answers = self.inner.answers.lock().expect("answers");
+        answers.sent += 1;
+        AnswerTicket {
+            inner: self.inner.clone(),
+            ticket: answers.sent,
+            used: false,
+        }
+    }
+
+    /// Holds an answer until it's handled as TS would: once what runs at once has started
+    /// ([`StepClock::hold_answer`]), after the answers to requests that went out before it, each of those
+    /// gone as far as it can first.
+    pub fn answer_in_turn(&self, mut ticket: AnswerTicket) {
+        self.hold_answer();
+        {
+            let mut answers = self.inner.answers.lock().expect("answers");
+            while answers.next != ticket.ticket {
+                answers = self.inner.answer_turn.wait(answers).expect("answers");
+            }
+        }
+        // The answer before this one has gone as far as it can (the clock's own work: not the engine's).
+        let before = thread_cpu_ns();
+        self.wait_quiet(true);
+        let spent = thread_cpu_ns().saturating_sub(before);
+        self.inner.settle_ns.fetch_add(spent, Ordering::Relaxed);
+        ticket.used = true;
+        let mut answers = self.inner.answers.lock().expect("answers");
+        answers.pass();
+        self.inner.answer_turn.notify_all();
     }
 
     /// Waits until nothing runs: no thread runnable but the caller, and for the driver nothing in flight and
@@ -229,6 +314,10 @@ impl Clock for StepClock {
         self.wait_quiet(true);
         let spent = thread_cpu_ns().saturating_sub(before);
         self.inner.settle_ns.fetch_add(spent, Ordering::Relaxed);
+    }
+
+    fn hold_result(&self) {
+        self.hold_answer();
     }
 
     fn settled(&self) {

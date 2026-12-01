@@ -232,6 +232,8 @@ impl SixClient {
             return flight.wait(ticket);
         }
         let result = self.read_status();
+        // Read at once (SIX's line paused): the others asking meanwhile still join it, as in TS.
+        self.clock.hold_result();
         *self.known.reading.lock().expect("known") = None;
         flight.finish(result.clone(), self.clock.as_ref());
         result
