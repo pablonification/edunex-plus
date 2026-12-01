@@ -56,12 +56,20 @@ const TITLE: usize = 36;
 pub const EDUNEX_WEB: &str = "https://edunex.itb.ac.id/";
 pub const SIX_WEB: &str = "https://six.itb.ac.id/";
 
+/// A long title cut at a word, as Electron's `cut` does (whitespace folded, the trailing punctuation dropped).
 fn cut(text: &str, most: usize) -> String {
-    if text.chars().count() <= most {
-        return text.to_string();
+    let clean = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let chars: Vec<char> = clean.chars().collect();
+    if chars.len() <= most {
+        return clean;
     }
-    let kept: String = text.chars().take(most - 1).collect();
-    format!("{}…", kept.trim_end())
+    let head: String = chars[..most.saturating_sub(1).max(1)].iter().collect();
+    let word = match head.rfind(' ') {
+        Some(space) if head[..space].chars().count() as f64 >= most as f64 * 0.6 => &head[..space],
+        _ => head.as_str(),
+    };
+    let word = word.trim_end_matches(|c: char| c.is_whitespace() || ",.;:·–-".contains(c));
+    format!("{word}…")
 }
 
 fn state<'a>(statuses: &'a [Value], source: &str) -> (&'a str, Option<f64>) {
