@@ -272,10 +272,15 @@ thread_local! {
     static TID: Option<u32> = read_tid();
 }
 
+#[cfg(target_os = "linux")]
 fn read_tid() -> Option<u32> {
-    // "/proc/thread-self" links to "<pid>/task/<tid>".
-    let link = std::fs::read_link("/proc/thread-self").ok()?;
-    link.file_name()?.to_str()?.parse().ok()
+    // SAFETY: gettid takes nothing and can't fail.
+    Some(unsafe { libc::gettid() } as u32)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn read_tid() -> Option<u32> {
+    None
 }
 
 /// This thread's id as the kernel knows it (Linux), for telling it apart in `/proc`.
@@ -283,12 +288,23 @@ pub fn current_tid() -> Option<u32> {
     TID.with(|tid| *tid)
 }
 
-/// CPU time this thread has used, in ns (Linux; 0 elsewhere).
+/// CPU time this thread has used, in ns (0 where there's no thread CPU clock).
+#[cfg(unix)]
 pub fn thread_cpu_ns() -> u64 {
-    std::fs::read_to_string("/proc/thread-self/schedstat")
-        .ok()
-        .and_then(|text| text.split_whitespace().next()?.parse().ok())
-        .unwrap_or(0)
+    // SAFETY: clock_gettime only writes the struct it's given.
+    let time = unsafe {
+        let mut time: libc::timespec = std::mem::zeroed();
+        if libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut time) != 0 {
+            return 0;
+        }
+        time
+    };
+    time.tv_sec as u64 * 1_000_000_000 + time.tv_nsec as u64
+}
+
+#[cfg(not(unix))]
+pub fn thread_cpu_ns() -> u64 {
+    0
 }
 
 /// Whether any thread of this process but `ignore` can run (or waits on the disk).
@@ -308,14 +324,31 @@ fn anyone_runnable(ignore: &HashSet<u32>) -> bool {
         if ignore.contains(&tid) {
             continue;
         }
-        let Ok(stat) = std::fs::read_to_string(task.path().join("stat")) else {
+        // The first few fields are enough, read into the stack ("/proc/self/task/<tid>/stat").
+        let mut path = [0u8; 48];
+        let mut at = 0;
+        for part in [b"/proc/self/task/".as_slice(), task.file_name().as_encoded_bytes(), b"/stat"] {
+            path[at..at + part.len()].copy_from_slice(part);
+            at += part.len();
+        }
+        let Ok(path) = std::str::from_utf8(&path[..at]) else {
             continue;
         };
-        // "tid (name) S ...": the name may hold spaces and parentheses, so the state follows the last ')'.
+        let mut buf = [0u8; 160];
+        let Ok(read) = std::fs::File::open(path).and_then(|mut f| {
+            use std::io::Read;
+            f.read(&mut buf)
+        }) else {
+            continue;
+        };
+        let stat = &buf[..read];
+        // "tid (name) S ...": the name may hold spaces and parentheses, so the state follows the last ')'
+        // (a thread's name is at most 15 bytes, so it's within what was read).
         let state = stat
-            .rfind(')')
-            .and_then(|at| stat[at + 1..].trim_start().chars().next());
-        if matches!(state, Some('R' | 'D')) {
+            .iter()
+            .rposition(|&b| b == b')')
+            .and_then(|at| stat[at + 1..].iter().find(|b| !b.is_ascii_whitespace()));
+        if matches!(state, Some(b'R' | b'D')) {
             return true;
         }
     }

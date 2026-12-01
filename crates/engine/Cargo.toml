@@ -18,6 +18,10 @@ serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 ureq = "3"
 url = "2"
 
+[target.'cfg(unix)'.dependencies]
+# A thread's CPU clock and id without reading /proc (the step clock's settling, the sync bench).
+libc = "0.2"
+
 [dev-dependencies]
 proptest = "1"
 libc = "0.2"
