@@ -6,3 +6,6 @@ release/
 .env.*
 .DS_Store
 .scratch/
+
+# Per-worktree cargo settings (scripts/rust/worktree-cargo.sh)
+/.cargo/config.toml

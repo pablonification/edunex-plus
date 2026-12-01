@@ -5,7 +5,6 @@
 //! course table changing is said where the courses are listed (`part`, ADR 0012), as the timetable changing
 //! is where it's shown (`shows`), and a meeting it can't read marks its day (ADR 0013).
 
-use super::attendance::{append_count, class_results};
 use super::client::SixClient;
 use super::dates::{HOUR, MINUTE};
 use super::pages::{SixPages, paths};
@@ -14,6 +13,7 @@ use crate::errors::EngineError;
 use crate::sources::skipped::Skipped;
 use crate::sources::source::{Datasets, Feed, SourceContext};
 use crate::sync::scheduler::Priority;
+use edunex_core::attendance::{append_count, class_results};
 use edunex_core::models::datasets as ds;
 use edunex_core::models::{ClassSession, SixCourse, SkippedRow, UnreadSession};
 use std::sync::{Arc, Weak};

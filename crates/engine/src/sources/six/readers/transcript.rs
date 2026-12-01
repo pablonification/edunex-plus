@@ -5,9 +5,9 @@
 //! IP and IPK then show unchecked, never next to a figure worked out without it.
 
 use super::common::*;
-use super::grades::{check_index, cumulative_index, is_letter_grade, term_index};
 use crate::html::{Node, parse};
 use crate::sources::skipped::Skipped;
+use edunex_core::grades::{check_index, cumulative_index, is_letter_grade, term_index};
 use edunex_core::models::{Standing, Transcript, TranscriptCourse, TranscriptTerm};
 
 const HEADER: [&str; 7] = [

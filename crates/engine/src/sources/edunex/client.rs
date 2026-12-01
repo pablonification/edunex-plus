@@ -5,9 +5,9 @@
 
 use super::schema::Schema;
 use crate::errors::{EngineError, ErrorKind};
+use crate::http::network_sign_in::{away_to, refreshes_away};
 use crate::http::pace::{Line, Place};
 use crate::http::transport::{FailReason, Request, Response, Transport};
-use crate::sources::six::gate::{away_to, refreshes_away};
 use crate::sources::source::{FeedRead, Noting, SourceContext};
 use serde_json::Value;
 use std::sync::Arc;

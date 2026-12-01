@@ -4,7 +4,7 @@
 //! the moment the button shows. One class means about one SIX request every two minutes, at human pace in
 //! SIX's shared line, and nothing at all outside class.
 
-use super::dates::{DAY, MINUTE};
+use super::dates::DAY;
 use super::html::{clean, parse};
 use super::pages::{SixPages, pages_for, paths};
 use crate::clock::Millis;
@@ -16,12 +16,8 @@ use regex::Regex;
 use std::collections::BTreeMap;
 use std::sync::{Arc, LazyLock, Weak};
 
-/// The popup is read from this long before the class starts…
-pub const CHECK_IN_EARLY: Millis = 5 * MINUTE;
-/// …to this long after it ends: a lecturer may open it at the end.
-pub const CHECK_IN_LATE: Millis = 10 * MINUTE;
-/// How often, while a class is on.
-pub const CHECK_IN_EVERY: Millis = 2 * MINUTE;
+/// How often the popup is read while a class is on (`CHECK_IN_EVERY` in `src/core/check-in.ts`).
+pub const CHECK_IN_EVERY: Millis = edunex_core::check_in::CHECK_IN_EVERY as Millis;
 /// What was seen is kept this long, so Beranda still knows after the class.
 const KEEP: f64 = (2 * DAY) as f64;
 
@@ -29,12 +25,8 @@ const KEEP: f64 = (2 * DAY) as f64;
 static BUTTON: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)^(tandai hadir|mark (as )?(present|attendance))$").unwrap());
 
-/// While the app reads the class's popup for its button (`checkingIn` in `src/core/check-in.ts`).
-pub fn checking_in(session: &ClassSession, now: f64) -> bool {
-    session.no_meeting.is_none()
-        && session.start - CHECK_IN_EARLY as f64 <= now
-        && now <= session.end + CHECK_IN_LATE as f64
-}
+/// While the app reads the class's popup for its button: core's rule, shared with Beranda.
+pub use edunex_core::check_in::checking_in;
 
 /// Whether a class's popup shows the "Tandai Hadir" button, ready to press.
 pub fn shows_check_in(html: &str) -> bool {

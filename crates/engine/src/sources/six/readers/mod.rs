@@ -4,7 +4,6 @@
 pub mod bills;
 pub mod common;
 pub mod curriculum;
-pub mod grades;
 pub mod krs;
 pub mod progress;
 pub mod syllabus;

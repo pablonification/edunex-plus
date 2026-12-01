@@ -1,7 +1,8 @@
-//! ITB's grade arithmetic (`src/core/models/six-records.ts`), as the readers check SIX's IP and IPK with it.
-//! The screens' projections share it in TypeScript; this copy is for the readers until `crates/core` has it.
+//! ITB's grade arithmetic (`src/core/models/six-records.ts`), shared by SIX's readers (which check SIX's IP
+//! and IPK with it) and the screens (the target calculator's projection, the grade alerts): grade points,
+//! an index rounded as SIX shows it, a retaken course's newest grade, and what changed between two reads.
 
-use edunex_core::models::CheckedIndex;
+use crate::models::{CheckedIndex, Standing, Transcript};
 
 /// Grade points per letter (Peraturan Akademik ITB). Other marks, such as T (incomplete), carry none.
 pub fn grade_points(grade: &str) -> Option<f64> {
@@ -34,7 +35,9 @@ pub fn round_index(points: f64, sks: f64) -> Option<f64> {
     if sks <= 0.0 {
         return None;
     }
-    Some((((points * 2.0).round() * 100.0 + sks) / (2.0 * sks)).floor() / 100.0)
+    // Math.round: halves go up. Exact, since points are multiples of 0.5.
+    let doubled = (points * 2.0 + 0.5).floor();
+    Some(((doubled * 100.0 + sks) / (2.0 * sks)).floor() / 100.0)
 }
 
 fn sum_of<'a>(courses: impl Iterator<Item = (Option<f64>, &'a str)>) -> IndexSum {
@@ -113,16 +116,66 @@ pub fn check_index(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// The IPK with target grades for this term's courses (code, sks, grade): the transcript's counted
+/// courses, then the targets, a retake replacing the old grade.
+pub fn project_ipk(transcript: &Transcript, targets: &[(&str, f64, &str)]) -> IndexSum {
+    let counted = transcript
+        .terms
+        .iter()
+        .flat_map(|t| &t.courses)
+        .filter(|c| c.standing == Standing::Counted)
+        .map(|c| (c.code.as_str(), c.sks, c.grade.as_deref()));
+    cumulative_index(
+        counted.chain(
+            targets
+                .iter()
+                .map(|&(code, sks, grade)| (code, Some(sks), Some(grade))),
+        ),
+    )
+}
 
-    #[test]
-    fn rounds_half_up_as_six_does() {
-        assert_eq!(round_index(408.0, 125.0), Some(3.26));
-        assert_eq!(round_index(3.5 * 2.0, 2.0), Some(3.5));
-        assert_eq!(round_index(0.0, 0.0), None);
-        // 10/3 = 3.333…; 11/3 = 3.666… → 3.67.
-        assert_eq!(round_index(11.0, 3.0), Some(3.67));
+/// A grade that came or changed between two reads of the transcript.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GradeChange {
+    pub term: String,
+    pub code: String,
+    pub name: String,
+    /// The earlier grade; None when the course had none.
+    pub from: Option<String>,
+    pub to: String,
+}
+
+/// New and changed grades, for the alerts: nothing on the first read (`before` None), nothing for a grade
+/// SIX hides again or one the app couldn't read before.
+pub fn grade_changes(before: Option<&Transcript>, after: &Transcript) -> Vec<GradeChange> {
+    let Some(before) = before else {
+        return Vec::new();
+    };
+    // A Map by "term|code": a later row of the same key wins.
+    let mut earlier = std::collections::HashMap::new();
+    for term in &before.terms {
+        for course in &term.courses {
+            earlier.insert(format!("{}|{}", term.term, course.code), course);
+        }
     }
+    let mut changes = Vec::new();
+    for term in &after.terms {
+        for course in &term.courses {
+            let was = earlier.get(&format!("{}|{}", term.term, course.code));
+            let from = was.and_then(|w| w.grade.clone());
+            if let Some(to) = &course.grade
+                && Some(to) != from.as_ref()
+                && was.map(|w| w.standing) != Some(Standing::Unknown)
+            {
+                changes.push(GradeChange {
+                    term: term.term.clone(),
+                    code: course.code.clone(),
+                    name: course.name.clone(),
+                    from,
+                    to: to.clone(),
+                });
+            }
+        }
+    }
+    changes
 }

@@ -2,6 +2,7 @@
 //! public pages) with its feeds, and how a read leaves out a row it doesn't understand ([`skipped`]).
 
 pub mod edunex;
+pub mod itb;
 pub mod six;
 pub mod skipped;
 pub mod source;
@@ -9,7 +10,11 @@ pub mod source;
 use source::Source;
 use std::sync::Arc;
 
-/// Every source the engine runs (Edunex's and ITB's join as they're ported).
+/// Every source the engine runs, in `src/engine/sources/index.ts`' order.
 pub fn sources() -> Vec<Arc<dyn Source>> {
-    vec![Arc::new(six::Six)]
+    vec![
+        Arc::new(edunex::Edunex),
+        Arc::new(six::Six),
+        Arc::new(itb::Itb),
+    ]
 }
