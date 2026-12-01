@@ -205,9 +205,9 @@ mod tests {
     #[test]
     fn days_and_times_read_as_the_ts_ones() {
         // 2026-10-08T08:12:00+07:00
-        let at = 1_791_335_520_000.0;
+        let at = 1_791_421_920_000.0;
         assert_eq!(wib_day(at), "2026-10-08");
-        assert_eq!(day_start("2026-10-08"), 1_791_306_000_000.0);
+        assert_eq!(day_start("2026-10-08"), 1_791_392_400_000.0);
         assert_eq!(week_start("2026-10-08"), "2026-10-05");
         assert_eq!(clock_time(&LocalZone::default(), at), "08:12");
         assert_eq!(

@@ -16,7 +16,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 const HOUR: f64 = 3_600_000.0;
-/// 2026-10-08T08:00:00+07:00
+/// 2026-10-07T08:00:00+07:00
 const T0: f64 = 1_791_334_800_000.0;
 
 fn settings() -> Settings {
