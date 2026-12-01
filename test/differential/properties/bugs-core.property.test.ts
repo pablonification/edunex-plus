@@ -2,12 +2,12 @@
 // crates/core has the function (each row's `rust_test` is owed). Each `it` title is the row's `test`.
 import { beforeAll, describe, expect, it } from "vitest";
 import { courseMeetings, wibDay } from "../../../src/core/course-meetings";
+import { dueOn, mergeExams } from "../../../src/core/exams";
 import type { ClassSession, Course, PresenceSession, SixCourse, Task } from "../../../src/core/models";
 import { type HomeWorld, type NeedDraft, needsRange } from "../../../src/core/needs";
-import { snoozable, snoozeChoices } from "../../../src/core/snooze";
-import { dueOn, mergeExams } from "../../../src/core/exams";
-import { termCourses } from "../../../src/core/term-courses";
 import { studentRecord } from "../../../src/core/planner";
+import { snoozable, snoozeChoices } from "../../../src/core/snooze";
+import { termCourses } from "../../../src/core/term-courses";
 import { type Records, records } from "../../engine/grades-records";
 import { gen, holds } from "./check";
 
@@ -56,7 +56,12 @@ describe("a Presence and its class (bugs.toml 5a0480af)", () => {
         expect(paired.six).toBeNull();
       }
       // Every class shows, once.
-      expect(meetings.filter((m) => m.six).map((m) => m.six!.id).sort()).toEqual(classes.map((c) => c.id).sort());
+      expect(
+        meetings
+          .filter((m) => m.six)
+          .map((m) => m.six!.id)
+          .sort(),
+      ).toEqual(classes.map((c) => c.id).sort());
       expect(wibDay(paired.start)).toBe("2026-10-08");
     });
   });
@@ -125,9 +130,7 @@ describe("this term's courses when SIX's list changed (bugs.toml 38cf6907)", () 
     holds("course list", run, ([edunex, listed, how]) => {
       const courses = edunex.map(([code, thisTerm]) => course(code, thisTerm ? "2026-1" : "2025-2"));
       const sixList =
-        how === "changed"
-          ? { term: "2026-1", courses: null }
-          : { term: "2026-1", courses: [...new Set(listed)].map(six), incomplete: how === "incomplete" };
+        how === "changed" ? { term: "2026-1", courses: null } : { term: "2026-1", courses: [...new Set(listed)].map(six), incomplete: how === "incomplete" };
       const shown = new Set((termCourses({ edunex: courses, catalog: undefined, six: sixList }) ?? []).map((c) => c.code));
       const thisTerm = courses.filter((c) => c.term === "2026-1").map((c) => c.code);
       // A list SIX changed, or one that lost a row: every one of this term's Edunex courses still shows.
@@ -179,12 +182,23 @@ describe("a take-home beside an exam's sitting (bugs.toml fa6de4ff)", () => {
     );
     holds("take-home apart", run, ([hour, edunexToo, dues]) => {
       const sitting = MIDNIGHT + hour * HOUR;
-      const schedule = [{ id: "u1", courseCode: "DK4073", courseName: "Komunikasi", start: sitting, end: sitting + 2 * HOUR, activity: "UTS", room: "9009" }] as unknown as ClassSession[];
+      const schedule = [
+        { id: "u1", courseCode: "DK4073", courseName: "Komunikasi", start: sitting, end: sitting + 2 * HOUR, activity: "UTS", room: "9009" },
+      ] as unknown as ClassSession[];
       // Edunex's own UTS sitting, when it lists one, is on SIX's day: the two agree.
       const edunexExams = edunexToo ? { DK4073: [{ id: 9, title: "UTS", start: sitting, end: sitting + 2 * HOUR }] } : {};
       const tasks = dues.map(
         ([day, h], i) =>
-          ({ id: i + 1, courseCode: "DK4073", kind: "uts", title: `Take-home ${i + 1}`, dueAt: MIDNIGHT + day * DAY + h * HOUR, answer: null, closed: false, lateAllowed: true }) as unknown as Task,
+          ({
+            id: i + 1,
+            courseCode: "DK4073",
+            kind: "uts",
+            title: `Take-home ${i + 1}`,
+            dueAt: MIDNIGHT + day * DAY + h * HOUR,
+            answer: null,
+            closed: false,
+            lateAllowed: true,
+          }) as unknown as Task,
       );
       const exams = mergeExams({ schedule, edunexExams: edunexExams as never, tasks, now: MIDNIGHT - 7 * DAY });
       const exam = exams.find((e) => e.id === "DK4073-UTS")!;
@@ -193,7 +207,10 @@ describe("a take-home beside an exam's sitting (bugs.toml fa6de4ff)", () => {
       expect(exam.disagree).toBe(false);
       // A take-home due on another day is the exam's second part: the soonest such deadline.
       const sixDays = new Set([wibDay(sitting)]);
-      const apart = tasks.map((t) => t.dueAt!).filter((t) => !dueOn(t, sixDays)).sort((a, b) => a - b);
+      const apart = tasks
+        .map((t) => t.dueAt!)
+        .filter((t) => !dueOn(t, sixDays))
+        .sort((a, b) => a - b);
       expect(exam.takeHomeApart).toBe(apart[0] ?? null);
     });
   });

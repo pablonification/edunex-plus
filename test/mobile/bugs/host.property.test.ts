@@ -11,7 +11,10 @@ import { personalHits } from "../../kit/privacy-rules";
 // Some words a cause is read from ("Network", "Reset", "Timeout"): in a file's name they say nothing about the download.
 const WORDS = ["Bab", "Slide", "Tugas", "Proposal", "Rekap", "Laporan", "Modul", "Pertemuan", "Network", "Reset", "Timeout", "Socket"];
 const EXTS = [".pdf", ".docx", ".pptx", ".xlsx", ".zip", ".png", ".mp4"];
-const name = gen.map(gen.tuple(gen.array(gen.constantFrom(...WORDS), { minLength: 1, maxLength: 3 }), gen.integer({ min: 1, max: 14 })), ([words, n]) => `${words.join(" ")} ${n}`);
+const name = gen.map(
+  gen.tuple(gen.array(gen.constantFrom(...WORDS), { minLength: 1, maxLength: 3 }), gen.integer({ min: 1, max: 14 })),
+  ([words, n]) => `${words.join(" ")} ${n}`,
+);
 /** A signed storage link that carries the file's name, as Edunex's do. */
 const signedLink = (file: string, ext: string) =>
   `https://edunexfixture.blob.core.windows.net/edunex/fixture-5/${encodeURIComponent(file)}${ext}?sv=2024-01-01&se=2026-12-01&sig=abc`;
