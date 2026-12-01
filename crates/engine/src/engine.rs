@@ -6,12 +6,14 @@
 //! the network), feeds independent of each other, a status per source, and writes only when the Student
 //! asks. Everything it publishes is the TS engine's JSON.
 //!
-//! Alerts (`src/engine/alerts`) and the problem report (`src/engine/report`) aren't ported yet: they plug in
-//! through [`EngineHooks`], which does nothing by default.
+//! Alerts (`src/engine/alerts`) and the problem report (`src/engine/report`) plug in through [`EngineHooks`],
+//! which does nothing by default; [`wiring::Wiring`] is the app's (alerts, the phone, kept pages, the
+//! outbox), as `engine.ts` wires them.
 
 pub mod app_log;
 pub mod settings;
 pub mod updates;
+pub mod wiring;
 
 use crate::clock::{Clock, Millis};
 use crate::errors::{Detail, EngineError, ErrorKind};
@@ -76,6 +78,26 @@ pub trait EngineHooks: Send + Sync {
     fn read_for(&self, _feed: &str, _shows: Option<&'static [&'static str]>) -> Arc<dyn FeedRead> {
         unnoted()
     }
+    /// That run ended (`read` is what [`EngineHooks::read_for`] gave it). `current`: false once the session
+    /// it ran under ended.
+    fn read_done(
+        &self,
+        _feed: &str,
+        _shows: Option<&'static [&'static str]>,
+        _read: &Arc<dyn FeedRead>,
+        _outcome: Result<(), &EngineError>,
+        _current: bool,
+    ) {
+    }
+    /// Saved data and the state are loaded (`feeds`: each feed's history as saved, or `{}`).
+    fn loaded(&self, _feeds: &Value) {}
+    /// Each feed's history to save with the state (`kept.histories()`); None keeps what was loaded.
+    fn histories(&self) -> Option<Value> {
+        None
+    }
+    /// Another Student's data arrived, or the source was signed out of: what its feeds' reads did is no
+    /// one's now (`kept.forgetReads`).
+    fn forget_reads(&self, _source: SourceId) {}
     /// A source's session ended (signed out, expired, replaced): what's kept for it goes.
     fn session_ended(&self, _source: SourceId) {}
     /// Signed out of everything: the alerts' and reports' own state goes too.
@@ -372,12 +394,19 @@ impl Engine {
         Self { inner }
     }
 
-    fn deps(&self) -> &EngineDeps {
+    /// What the engine was made with.
+    pub fn deps(&self) -> &EngineDeps {
         &self.inner.deps
     }
 
-    fn now(&self) -> Millis {
+    /// The engine's clock's reading.
+    pub fn now(&self) -> Millis {
         self.inner.deps.clock.now()
+    }
+
+    /// How the engine names itself to every site.
+    pub fn user_agent(&self) -> String {
+        self.inner.user_agent.clone()
     }
 
     fn source(&self, id: SourceId) -> Option<Arc<dyn Source>> {
@@ -386,6 +415,11 @@ impl Engine {
 
     fn liveness_of(&self, id: SourceId) -> Option<&'static str> {
         self.source(id).and_then(|s| s.liveness())
+    }
+
+    /// A handle that doesn't keep the engine alive (for what the engine itself holds, as its hooks).
+    pub fn downgrade(&self) -> WeakEngine {
+        WeakEngine(Arc::downgrade(&self.inner))
     }
 
     /// The app's own log.
@@ -442,7 +476,7 @@ impl Engine {
         let before = lock(&self.inner.students).insert(source, nim.to_string());
         if before.is_some_and(|before| before != nim) {
             self.inner.log.clear();
-            self.inner.hooks.session_ended(source);
+            self.inner.hooks.forget_reads(source);
         }
     }
 
@@ -458,7 +492,12 @@ impl Engine {
             "statuses".into(),
             serde_json::to_value(&*lock(&self.inner.statuses)).unwrap_or_default(),
         );
-        state.insert("feeds".into(), lock(&self.inner.feed_histories).clone());
+        let feeds = self
+            .inner
+            .hooks
+            .histories()
+            .unwrap_or_else(|| lock(&self.inner.feed_histories).clone());
+        state.insert("feeds".into(), feeds);
         if self.deps().start_due_only {
             let reads: Map<String, Value> = lock(&self.inner.last_reads)
                 .iter()
@@ -746,14 +785,19 @@ impl Engine {
             let current = || me.generation(source) == session;
             // Only a signed-in Student's pages are worth a report.
             let needs_session = me.source(source).is_some_and(|s| s.needs_session());
+            let shows = feed.shows.or(feed.part);
             let read = if needs_session {
-                me.inner
-                    .hooks
-                    .read_for(&feed.name, feed.shows.or(feed.part))
+                me.inner.hooks.read_for(&feed.name, shows)
             } else {
                 unnoted()
             };
-            match (feed.run)(&current, read) {
+            let outcome = (feed.run)(&current, read.clone());
+            if needs_session {
+                me.inner
+                    .hooks
+                    .read_done(&feed.name, shows, &read, outcome.as_ref().map(|_| ()), current());
+            }
+            match outcome {
                 Err(error) => {
                     if current() {
                         me.inner
@@ -991,6 +1035,8 @@ impl Engine {
                 }
             }
         }
+        let feeds = lock(&self.inner.feed_histories).clone();
+        self.inner.hooks.loaded(&feeds);
     }
 
     /// Starts the feeds (on the clock), the update check, and saves the datasets again under this build's
@@ -1116,6 +1162,7 @@ impl Engine {
                 continue;
             }
             self.end_session(id);
+            self.inner.hooks.forget_reads(id);
             lock(&self.inner.students).remove(&id);
             let _ = self.deps().vault.delete(&session_key(id));
             let _ = self.inner.store.remove(&format!("{}.", source_name(id)));
@@ -1306,6 +1353,16 @@ impl Engine {
             Some(updates) => updates.check_now(),
             None => UpdateCheckResult::Off,
         }
+    }
+}
+
+/// An [`Engine`] that may have stopped existing ([`Engine::downgrade`]).
+#[derive(Clone, Default)]
+pub struct WeakEngine(std::sync::Weak<Inner>);
+
+impl WeakEngine {
+    pub fn upgrade(&self) -> Option<Engine> {
+        self.0.upgrade().map(|inner| Engine { inner })
     }
 }
 
