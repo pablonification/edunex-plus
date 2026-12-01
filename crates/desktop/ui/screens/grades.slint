@@ -1,21 +1,542 @@
-// Grades: a placeholder until its screen child builds it (src/app/screens/ in Electron is the reference).
-// Owner: the screen child for this route. Data comes from GradesPage, set by src/screens/grades.rs.
+// Nilai (src/app/screens/grades.tsx): where the Student stands, answered first (the IPK as the one big figure,
+// the facts around it beside it), IP and IPK per semester on one chart with the target, this term's grades as a
+// what-if with the one target, and the transcript by term. Without SIX, this term's courses from Edunex and
+// what signing in to SIX unlocks. Owner: the schedule screen child. Data comes from GradesPage, set by
+// src/screens/grades.rs.
+import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { Kit, Icons, Glyph, KitButton, IconButton, Notice, SectionHead, Explained } from "schedule/kit.slint";
+import { NilaiFact, NilaiChart, NilaiTermRow, NilaiTarget, NilaiNote, NilaiTerm, NilaiSixNote, NilaiEdunexRow, NilaiPart } from "grades/data.slint";
+import { IpkChart, TermCourse, TargetControl, TranscriptTerm, HiddenLine, TermNoteLine, EdunexCourse, PartsLine, Hairline } from "grades/parts.slint";
+
+export { NilaiFact, NilaiPart, NilaiChart, NilaiTermRow, NilaiTarget, NilaiNote, NilaiTerm, NilaiSixNote, NilaiEdunexRow } from "grades/data.slint";
+export { NilaiPoint, NilaiSeg, NilaiGrid, NilaiCourse, NilaiTag } from "grades/data.slint";
 
 export global GradesPage {
     in property <string> title;
+    in property <bool> hidden;
+    // SIX's record was read: the page is about it; else the term's courses from Edunex.
+    in property <bool> record;
+    in property <[string]> letters;
+    in property <NilaiSixNote> six-note;
+    in property <string> unread;
+    in property <string> disagree-title;
+    in property <string> disagree-body;
+    in property <string> standing-said;
+    in property <string> standing-label;
+    in property <string> ipk;
+    in property <string> ipk-said;
+    in property <string> eye;
+    in property <[NilaiFact]> facts;
+    in property <string> hidden-text;
+    in property <string> hidden-button;
+    in property <string> hidden-said;
+    in property <string> chart-title;
+    in property <string> to-planner;
+    in property <bool> has-chart;
+    in property <NilaiChart> chart;
+    in property <string> honors;
+    in property <string> without-what-ifs;
+    in property <bool> has-term;
+    in property <string> term-title;
+    in property <string> term-description;
+    in property <[NilaiTermRow]> term-rows;
+    in property <string> ipk-after-label;
+    in property <string> ipk-after;
+    in property <NilaiTarget> target;
+    in property <NilaiPart> need-line;
+    in property <string> edunex-note;
+    in property <string> questionnaire-now;
+    in property <string> questionnaire-button;
+    in property <[NilaiNote]> notes;
+    in property <string> transcript-title;
+    in property <[NilaiTerm]> transcript;
+    // Without SIX.
+    in property <bool> needed;
+    in property <string> needed-title;
+    in property <string> needed-body;
+    in property <string> needed-sign-in;
+    in property <string> courses-title;
+    in property <string> courses-hint;
+    in property <string> courses-eye;
+    in property <[NilaiEdunexRow]> courses;
+    // How far down the page is scrolled, 0–1 (the pictures).
+    in property <float> scroll-share;
+
+    callback toggle-hidden();
+    callback pick-grade(/* code */ string, /* letter */ int);
+    callback pick-target(int);
+    callback type-target(string);
+    callback end-typing();
+    callback toggle-term(string);
+    callback to-planner-clicked();
+    callback need(/* code */ string);
+    callback sign-in();
+    callback open-six();
+    callback open-questionnaire();
 }
 
-export component GradesScreen inherits VerticalLayout {
-    padding-left: 40px;
-    padding-top: 32px;
+// A section's title line: its title, a line under it, an action at its end.
+component SectionTop inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> description;
+    spacing: 16px;
+    SectionHead {
+        horizontal-stretch: 1;
+        title: root.title;
+        description: root.description;
+    }
+    VerticalLayout {
+        alignment: end;
+        @children
+    }
+}
+
+// SixPageNote: the page that changed (or rows left out), with the way to check it on SIX.
+component SixNote inherits Notice {
+    in property <NilaiSixNote> note;
+    callback open();
+    tone: note.tone;
+    title: note.title;
+    body: note.body;
+    KitButton {
+        text: root.note.button;
+        size: 1;
+        clicked => { root.open(); }
+    }
+}
+
+// The IPK, the one big figure, and beside it the facts around it.
+component Standing inherits HorizontalLayout {
+    callback toggle();
+    spacing: 56px;
     alignment: start;
-    Text {
-        text: GradesPage.title;
-        font-size: Theme.display;
-        font-weight: 600;
-        letter-spacing: -0.56px;
-        color: Theme.fg;
-        accessible-role: text;
+    accessible-role: groupbox;
+    accessible-label: GradesPage.standing-said;
+    VerticalLayout {
+        alignment: start;
+        Text {
+            text: GradesPage.standing-label;
+            font-size: Theme.small;
+            font-weight: 500;
+            color: Theme.muted;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Text {
+                text: GradesPage.ipk;
+                font-size: Kit.hero;
+                font-weight: 600;
+                letter-spacing: -1px;
+                color: Theme.fg;
+                accessible-label: GradesPage.ipk-said;
+                accessible-role: text;
+            }
+            if GradesPage.eye != "": VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: GradesPage.hidden ? Icons.eye-off : Icons.eye;
+                    label: GradesPage.eye;
+                    clicked => { root.toggle(); }
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        padding-top: 2px;
+        alignment: start;
+        // The facts as three columns (name, figure, a word or two), one line each.
+        HorizontalLayout {
+            spacing: 16px;
+            alignment: start;
+            VerticalLayout {
+                spacing: 8px;
+                for f in GradesPage.facts: HorizontalLayout {
+                    height: 18px;
+                    alignment: start;
+                    if f.why != "": VerticalLayout {
+                        alignment: center;
+                        padding-top: 2px;
+                        Explained {
+                            text: f.label;
+                            why: f.why;
+                            tint: Theme.muted;
+                        }
+                    }
+                    if f.why == "": Text {
+                        text: f.label;
+                        font-size: Theme.small;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+            VerticalLayout {
+                spacing: 8px;
+                for f in GradesPage.facts: Text {
+                    height: 18px;
+                    text: f.value;
+                    font-size: Theme.small;
+                    font-weight: 600;
+                    color: Theme.fg;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                    accessible-label: f.said;
+                }
+            }
+            VerticalLayout {
+                spacing: 8px;
+                for f in GradesPage.facts: PartsLine {
+                    height: 18px;
+                    parts: f.hint;
+                }
+            }
+        }
+    }
+}
+
+component RecordPage inherits VerticalLayout {
+    alignment: start;
+    spacing: 0px;
+    // Notes on SIX's pages, under the title.
+    if GradesPage.six-note.shown || GradesPage.unread != "": VerticalLayout {
+        padding-bottom: 24px;
+        spacing: 8px;
+        if GradesPage.six-note.shown: SixNote {
+            note: GradesPage.six-note;
+            open => { GradesPage.open-six(); }
+        }
+        if GradesPage.unread != "": HorizontalLayout {
+            spacing: 6px;
+            VerticalLayout {
+                alignment: start;
+                padding-top: 2px;
+                Glyph { source: Icons.info; size: 14px; tint: Theme.muted; }
+            }
+            Text {
+                text: GradesPage.unread;
+                font-size: Theme.small;
+                color: Theme.muted;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+            }
+        }
+    }
+    if GradesPage.disagree-title != "": VerticalLayout {
+        padding-bottom: 24px;
+        Notice {
+            tone: 1;
+            title: GradesPage.disagree-title;
+            body: GradesPage.disagree-body;
+        }
+    }
+    Standing {
+        toggle => { GradesPage.toggle-hidden(); }
+    }
+    if GradesPage.hidden: VerticalLayout {
+        padding-top: 48px;
+        HiddenLine {
+            text: GradesPage.hidden-text;
+            button: GradesPage.hidden-button;
+            said: GradesPage.hidden-said;
+            show => { GradesPage.toggle-hidden(); }
+        }
+    }
+    if !GradesPage.hidden: VerticalLayout {
+        // The chart.
+        if GradesPage.has-chart: VerticalLayout {
+            padding-top: 48px;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 24px;
+                Text {
+                    text: GradesPage.chart-title;
+                    font-size: Theme.title;
+                    font-weight: 600;
+                    letter-spacing: -0.16px;
+                    color: Theme.fg;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    accessible-role: text;
+                }
+                KitButton {
+                    text: GradesPage.to-planner;
+                    has-trailing: true;
+                    trailing: Icons.chevron-right;
+                    clicked => { GradesPage.to-planner-clicked(); }
+                }
+            }
+            VerticalLayout {
+                spacing: 12px;
+                IpkChart { chart: GradesPage.chart; }
+                if GradesPage.honors != "": Text {
+                    text: GradesPage.honors;
+                    font-size: Theme.small;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                }
+                if GradesPage.without-what-ifs != "": Text {
+                    text: GradesPage.without-what-ifs;
+                    font-size: Theme.caption;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        // Semester ini.
+        if GradesPage.has-term: VerticalLayout {
+            padding-top: 40px;
+            spacing: 12px;
+            SectionHead {
+                title: GradesPage.term-title;
+                description: GradesPage.term-description;
+            }
+            HorizontalLayout {
+                spacing: 24px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 8px;
+                    // A plain list: rows reach 16px past the column on each side.
+                    Rectangle {
+                        height: term-list.preferred-height;
+                        term-list := VerticalLayout {
+                            x: -16px;
+                            width: parent.width + 32px;
+                            accessible-role: list;
+                            accessible-label: GradesPage.term-title;
+                            for row[i] in GradesPage.term-rows: VerticalLayout {
+                                if i > 0: Hairline { }
+                                TermCourse {
+                                    item: row;
+                                    letters: GradesPage.letters;
+                                    masked: GradesPage.hidden;
+                                    need => { GradesPage.need(row.code); }
+                                    picked(l) => { GradesPage.pick-grade(row.code, l); }
+                                }
+                            }
+                            Hairline { }
+                            Rectangle {
+                                background: Theme.sunken;
+                                VerticalLayout {
+                                    padding-left: 16px;
+                                    padding-right: 16px;
+                                    padding-top: 14px;
+                                    padding-bottom: 14px;
+                                    spacing: 10px;
+                                    HorizontalLayout {
+                                        spacing: 24px;
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            alignment: start;
+                                            horizontal-stretch: 1;
+                                            Text {
+                                                text: GradesPage.ipk-after-label;
+                                                font-size: Theme.body;
+                                                color: Theme.fg;
+                                                vertical-alignment: center;
+                                            }
+                                            Text {
+                                                text: GradesPage.ipk-after;
+                                                font-size: Theme.lead;
+                                                font-weight: 600;
+                                                color: Theme.fg;
+                                                vertical-alignment: center;
+                                            }
+                                        }
+                                        TargetControl {
+                                            target: GradesPage.target;
+                                            pick(i) => { GradesPage.pick-target(i); }
+                                            typed(t) => { GradesPage.type-target(t); }
+                                            done-typing => { GradesPage.end-typing(); }
+                                        }
+                                    }
+                                    Text {
+                                        text: GradesPage.need-line.text;
+                                        font-size: Theme.small;
+                                        font-weight: GradesPage.need-line.tone == 1 ? 400 : 500;
+                                        color: Kit.tone(GradesPage.need-line.tone);
+                                        wrap: word-wrap;
+                                        accessible-role: text;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if GradesPage.edunex-note != "": Text {
+                        text: GradesPage.edunex-note;
+                        font-size: Theme.caption;
+                        color: Theme.faint;
+                        wrap: word-wrap;
+                    }
+                }
+                // ITB's questionnaire window and the grade deadline.
+                if GradesPage.notes.length > 0 || GradesPage.questionnaire-now != "": VerticalLayout {
+                    width: 288px;
+                    spacing: 12px;
+                    alignment: start;
+                    if GradesPage.questionnaire-now != "": Notice {
+                        tone: 1;
+                        icon: Icons.clipboard-check;
+                        title: GradesPage.questionnaire-now;
+                        KitButton {
+                            text: GradesPage.questionnaire-button;
+                            size: 1;
+                            has-trailing: true;
+                            trailing: Icons.arrow-up-right;
+                            clicked => { GradesPage.open-questionnaire(); }
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 10px;
+                        for note in GradesPage.notes: TermNoteLine { note: note; }
+                    }
+                }
+            }
+        }
+        // Transcript.
+        if GradesPage.transcript.length > 0: VerticalLayout {
+            padding-top: 40px;
+            spacing: 12px;
+            SectionHead { title: GradesPage.transcript-title; }
+            Rectangle {
+                height: terms.preferred-height;
+                terms := VerticalLayout {
+                    x: -16px;
+                    width: parent.width + 32px;
+                    accessible-role: list;
+                    accessible-label: GradesPage.transcript-title;
+                    for t[i] in GradesPage.transcript: VerticalLayout {
+                        if i > 0: Hairline { }
+                        TranscriptTerm {
+                            term: t;
+                            toggle => { GradesPage.toggle-term(t.term); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Without SIX: what signing in unlocks, then this term's courses from Edunex with their calculators.
+component WithoutSixPage inherits VerticalLayout {
+    alignment: start;
+    spacing: 0px;
+    if GradesPage.six-note.shown: SixNote {
+        note: GradesPage.six-note;
+        open => { GradesPage.open-six(); }
+    }
+    if GradesPage.needed: Rectangle {
+        border-radius: Theme.r-card;
+        border-width: 1px;
+        border-color: Theme.edge;
+        background: Theme.surface;
+        HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: 16px;
+            padding-bottom: 16px;
+            spacing: 16px;
+            VerticalLayout {
+                alignment: start;
+                Rectangle {
+                    width: 36px;
+                    height: 36px;
+                    border-radius: Theme.r-control;
+                    background: Kit.fill;
+                    Glyph { source: Icons.graduation-cap-20; size: 20px; tint: Theme.muted; }
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 2px;
+                alignment: start;
+                Text {
+                    text: GradesPage.needed-title;
+                    font-size: Theme.body;
+                    font-weight: 600;
+                    color: Theme.fg;
+                    accessible-role: text;
+                }
+                Text {
+                    text: GradesPage.needed-body;
+                    font-size: Theme.small;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                }
+                if GradesPage.needed-sign-in != "": HorizontalLayout {
+                    padding-top: 10px;
+                    alignment: start;
+                    KitButton {
+                        text: GradesPage.needed-sign-in;
+                        variant: 1;
+                        clicked => { GradesPage.sign-in(); }
+                    }
+                }
+            }
+        }
+    }
+    if GradesPage.courses.length > 0: VerticalLayout {
+        padding-top: 40px;
+        spacing: 12px;
+        SectionTop {
+            title: GradesPage.courses-title;
+            description: GradesPage.courses-hint;
+            if GradesPage.courses-eye != "": IconButton {
+                icon: GradesPage.hidden ? Icons.eye-off : Icons.eye;
+                label: GradesPage.courses-eye;
+                clicked => { GradesPage.toggle-hidden(); }
+            }
+        }
+        Rectangle {
+            height: rows.preferred-height;
+            rows := VerticalLayout {
+                x: -16px;
+                width: parent.width + 32px;
+                accessible-role: list;
+                accessible-label: GradesPage.courses-title;
+                for row[i] in GradesPage.courses: VerticalLayout {
+                    if i > 0: Hairline { }
+                    EdunexCourse {
+                        item: row;
+                        clicked => { GradesPage.need(row.code); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component Nilai inherits VerticalLayout {
+    padding-left: 40px;
+    padding-right: 40px;
+    padding-top: 32px;
+    padding-bottom: 96px;
+    spacing: 0px;
+    alignment: start;
+    VerticalLayout {
+        padding-bottom: GradesPage.record ? 24px : 32px;
+        Text {
+            text: GradesPage.title;
+            font-size: Theme.display;
+            font-weight: 600;
+            letter-spacing: -0.56px;
+            color: Theme.fg;
+            accessible-role: text;
+        }
+    }
+    if GradesPage.record: RecordPage { }
+    if !GradesPage.record: WithoutSixPage { }
+}
+
+export component GradesScreen inherits ScrollView {
+    content-width: self.visible-width;
+    content-height: page.preferred-height;
+    content-y: -GradesPage.scroll-share * max(0px, self.content-height - self.visible-height);
+    page := Nilai {
+        height: self.preferred-height;
+        width: min(parent.width, 1040px);
+        x: (parent.width - self.width) / 2;
     }
 }
