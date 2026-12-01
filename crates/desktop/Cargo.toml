@@ -15,8 +15,9 @@ name = "edunex-plus-webview"
 path = "src/webview.rs"
 
 [dependencies]
-# Slint 1.19 (crates.io), its default features: the winit backend, the FemtoVG (OpenGL) renderer, AccessKit.
-slint = "1.19"
+# Slint 1.19 (crates.io): the winit backend (Wayland and X11), the FemtoVG (OpenGL) renderer, AccessKit, the
+# system tray. Not its default software renderer: FemtoVG draws everything here, and the software one cost ~0.4 MB.
+slint = { version = "1.19", default-features = false, features = ["std", "backend-winit", "renderer-femtovg", "accessibility", "compat-1-2", "system-tray"] }
 serde_json = "1"
 wry = "0.58"
 tao = "0.38"
