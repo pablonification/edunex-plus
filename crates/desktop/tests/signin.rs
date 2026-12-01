@@ -8,7 +8,8 @@
 //!   xvfb-run -a -s "-screen 0 1280x800x24" env EDUNEX_NODE_BIN=/home/pabs/tools/node22/bin \
 //!     cargo test -p edunex-desktop --test signin -- --nocapture
 //!
-//! Without a display it says so and passes (CI without Xvfb).
+//! Without a display it says so and passes (CI without Xvfb). `EDUNEX_WEBVIEW_BIN=<path>` runs a helper copied
+//! out of the shared target dir, which another worktree's build may have replaced.
 
 use edunex_core::models::SourceId;
 use edunex_engine::http::transport::{FailReason, NetworkError, Request, Response, Transport};
@@ -65,7 +66,8 @@ fn pretend_pages(port: u16) -> Killed {
         .expect("node runs the pretend sign-in pages");
     let since = Instant::now();
     while TcpStream::connect(("127.0.0.1", port)).is_err() {
-        assert!(since.elapsed() < Duration::from_secs(30), "the pretend pages listen");
+        // Node takes a while to start on a busy box.
+        assert!(since.elapsed() < Duration::from_secs(120), "the pretend pages listen");
         std::thread::sleep(Duration::from_millis(100));
     }
     Killed(child)
@@ -88,7 +90,10 @@ fn one_sign_in_captures_edunex_then_six_and_the_engine_keeps_both() {
     }
     let port = free_port();
     let _pages = pretend_pages(port);
-    let mut helper = Command::new(env!("CARGO_BIN_EXE_edunex-plus-webview"))
+    // EDUNEX_WEBVIEW_BIN: this branch's helper copied out of the shared target dir (docs/rust/README.md).
+    let bin = std::env::var("EDUNEX_WEBVIEW_BIN")
+        .unwrap_or_else(|_| env!("CARGO_BIN_EXE_edunex-plus-webview").to_string());
+    let mut helper = Command::new(bin)
         .args(["signin", "edunex", "six"])
         .env("EDUNEX_SIGNIN_PROXY", format!("127.0.0.1:{port}"))
         .env("EDUNEX_SIGNIN_REPORT", "1")
