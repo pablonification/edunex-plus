@@ -15,7 +15,7 @@ use super::task_records::{Known, PerEngine, TaskRecord, read_task_record, rememb
 use super::task_threads::{answer_seen, fetch_thread, keep_thread, read_thread_now};
 use crate::errors::{EngineError, ErrorKind};
 use crate::http::pace::Place;
-use crate::http::transport::{FailReason, Method, Request, Transport};
+use crate::http::transport::{FailReason, Method, NetworkError, Request, Transport};
 use crate::sources::source::{Datasets, SourceContext};
 use edunex_core::models::datasets as ds;
 use edunex_core::models::{Task, TaskFile, TaskThread};
@@ -808,6 +808,12 @@ fn clear_export(context: &dyn SourceContext, token: &str, task_id: f64) {
     );
 }
 
+/// A write the write wall stopped (a build without `real-writes`, to a real host): nothing was sent, said as
+/// what it is ("ReadOnly", as the phone's QA guard says it), never as a lost connection.
+fn walled(error: NetworkError) -> EngineError {
+    EngineError::new(ErrorKind::ReadOnly, error.message)
+}
+
 /// A write to Edunex's API, ahead of the feeds' reads in Edunex's line. A refusal is "Rejected"; an ended
 /// session "Unauthorized".
 fn write(
@@ -830,13 +836,13 @@ fn write(
     request.timeout_ms = Some(TIMEOUT_MS);
     let transport = context.transport();
     let response = edunex_line(context).turn(Place::First, || {
-        transport.request(&request).map_err(|error| {
-            EngineError::unreachable(if error.reason == FailReason::Timeout {
-                "Edunex didn't answer in time"
-            } else {
-                "Edunex is unreachable"
+        transport
+            .request(&request)
+            .map_err(|error| match error.reason {
+                FailReason::Refused => walled(error),
+                FailReason::Timeout => EngineError::unreachable("Edunex didn't answer in time"),
+                _ => EngineError::unreachable("Edunex is unreachable"),
             })
-        })
     })?;
     let status = response.status;
     if status == 401 {
@@ -878,13 +884,13 @@ fn put(
         .header("user-agent", user_agent)
         .body(bytes.to_vec());
     request.timeout_ms = Some(timeout);
-    let response = transport.request(&request).map_err(|error| {
-        EngineError::unreachable(if error.reason == FailReason::Timeout {
-            "The upload took too long"
-        } else {
-            "Edunex's storage is unreachable"
-        })
-    })?;
+    let response = transport
+        .request(&request)
+        .map_err(|error| match error.reason {
+            FailReason::Refused => walled(error),
+            FailReason::Timeout => EngineError::unreachable("The upload took too long"),
+            _ => EngineError::unreachable("Edunex's storage is unreachable"),
+        })?;
     if !(200..300).contains(&response.status) {
         return Err(EngineError::new(
             ErrorKind::Failed,
