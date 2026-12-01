@@ -407,9 +407,9 @@ pub fn sha256_hex(data: &[u8]) -> String {
         message.push(0);
     }
     message.extend_from_slice(&bits.to_be_bytes());
-    for block in message.chunks_exact(64) {
+    for block in message.as_chunks::<64>().0 {
         let mut w = [0u32; 64];
-        for (i, word) in block.chunks_exact(4).enumerate() {
+        for (i, word) in block.as_chunks::<4>().0.iter().enumerate() {
             w[i] = u32::from_be_bytes([word[0], word[1], word[2], word[3]]);
         }
         for i in 16..64 {
@@ -446,49 +446,6 @@ pub fn sha256_hex(data: &[u8]) -> String {
         }
     }
     h.iter().map(|word| format!("{word:08x}")).collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn sha256_as_node_writes_it() {
-        assert_eq!(
-            sha256_hex(b""),
-            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        );
-        assert_eq!(
-            sha256_hex(b"abc"),
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-        );
-    }
-
-    #[test]
-    fn words_of_html() {
-        assert_eq!(html_text("<p>&nbsp;</p><p><br></p>"), "");
-        assert_eq!(
-            html_text("<p>Lihat <strong>lampiran</strong></p>"),
-            "Lihat lampiran"
-        );
-        assert_eq!(html_text("a<script>x</script>b &AMP; &#65;"), "a b & A");
-    }
-
-    #[test]
-    fn normal_text_as_a_reader_sees_it() {
-        assert_eq!(normal_text("  a  \t b \n\n\n\n c \n"), "a b\n\nc");
-    }
-
-    #[test]
-    fn answer_files() {
-        assert_eq!(answer_file_problem("a.PDF", 1), None);
-        assert_eq!(answer_file_problem("a.mp4", 1), Some(FileProblem::Type));
-        assert_eq!(answer_file_problem("pdf", 1), Some(FileProblem::Type));
-        assert_eq!(
-            answer_file_problem("a.zip", MAX_UPLOAD_BYTES + 1),
-            Some(FileProblem::Size)
-        );
-    }
 }
 
 // ---------------------------------------------------------------- JavaScript's Number()
@@ -546,4 +503,47 @@ pub fn js_number(value: &serde_json::Value) -> f64 {
 /// JavaScript's `String(n)`.
 pub fn js_string(n: f64) -> String {
     edunex_core::json::number_to_string(n)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sha256_as_node_writes_it() {
+        assert_eq!(
+            sha256_hex(b""),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        );
+        assert_eq!(
+            sha256_hex(b"abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
+
+    #[test]
+    fn words_of_html() {
+        assert_eq!(html_text("<p>&nbsp;</p><p><br></p>"), "");
+        assert_eq!(
+            html_text("<p>Lihat <strong>lampiran</strong></p>"),
+            "Lihat lampiran"
+        );
+        assert_eq!(html_text("a<script>x</script>b &AMP; &#65;"), "a b & A");
+    }
+
+    #[test]
+    fn normal_text_as_a_reader_sees_it() {
+        assert_eq!(normal_text("  a  \t b \n\n\n\n c \n"), "a b\n\nc");
+    }
+
+    #[test]
+    fn answer_files() {
+        assert_eq!(answer_file_problem("a.PDF", 1), None);
+        assert_eq!(answer_file_problem("a.mp4", 1), Some(FileProblem::Type));
+        assert_eq!(answer_file_problem("pdf", 1), Some(FileProblem::Type));
+        assert_eq!(
+            answer_file_problem("a.zip", MAX_UPLOAD_BYTES + 1),
+            Some(FileProblem::Size)
+        );
+    }
 }

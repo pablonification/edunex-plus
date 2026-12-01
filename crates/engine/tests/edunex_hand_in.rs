@@ -248,7 +248,12 @@ fn a_group_task_is_never_written_to() {
     );
     let file = upload(&h, "jawaban.pdf");
     assert_eq!(
-        kind(save_draft(&h, id, &[file.clone()], Some(ANSWER))),
+        kind(save_draft(
+            &h,
+            id,
+            std::slice::from_ref(&file),
+            Some(ANSWER)
+        )),
         ErrorKind::Rejected
     );
     assert_eq!(
@@ -267,7 +272,12 @@ fn the_first_draft_creates_one_answer_with_its_files_in_one_request() {
     };
     let file = upload(&h, "jawaban.pdf");
     assert_eq!(
-        outcome(save_draft(&h, OPEN, &[file.clone()], Some(ANSWER))),
+        outcome(save_draft(
+            &h,
+            OPEN,
+            std::slice::from_ref(&file),
+            Some(ANSWER)
+        )),
         "saved"
     );
     assert_eq!(h.answer_writes(), ["POST /course/task/answers"]);
@@ -278,7 +288,7 @@ fn the_first_draft_creates_one_answer_with_its_files_in_one_request() {
     let task = h.task(OPEN);
     let answer = task.answer.unwrap();
     assert_eq!(answer.text.as_deref(), Some(ANSWER));
-    assert_eq!(serde_json::to_value(&task.status).unwrap(), json!("draft"));
+    assert_eq!(serde_json::to_value(task.status).unwrap(), json!("draft"));
     assert_eq!(serde_json::to_value(&answer.files).unwrap(), json!([file]));
     assert_eq!(answer.sent_at, None);
 }
@@ -320,7 +330,7 @@ fn a_file_kept_goes_back_as_edunexs_own_record_a_new_one_as_its_link_and_name() 
         return;
     };
     let first = upload(&h, "bab2.pdf");
-    save_draft(&h, OPEN, &[first.clone()], Some(ANSWER)).unwrap();
+    save_draft(&h, OPEN, std::slice::from_ref(&first), Some(ANSWER)).unwrap();
     let record = h.answers_on(OPEN)[0]["files"][0].clone();
     let second = upload(&h, "lampiran.pdf");
     assert_eq!(
@@ -381,7 +391,7 @@ fn an_answer_without_text_is_refused_before_anything_is_sent() {
     };
     let file = upload(&h, "jawaban.pdf");
     for text in ["", "<p></p>", "<p>&nbsp;</p><p><br></p>"] {
-        let error = save_draft(&h, OPEN, &[file.clone()], Some(text)).unwrap_err();
+        let error = save_draft(&h, OPEN, std::slice::from_ref(&file), Some(text)).unwrap_err();
         assert_eq!(
             (error.kind, error.message.as_str()),
             (
@@ -390,7 +400,7 @@ fn an_answer_without_text_is_refused_before_anything_is_sent() {
             )
         );
         assert_eq!(
-            kind(submit(&h, OPEN, &[file.clone()], Some(text))),
+            kind(submit(&h, OPEN, std::slice::from_ref(&file), Some(text))),
             ErrorKind::Rejected
         );
     }
@@ -455,16 +465,16 @@ fn two_clicks_at_once_still_make_one_answer() {
     let file = upload(&h, "jawaban.pdf");
     let (a, b) = std::thread::scope(|scope| {
         let a = scope.spawn(|| {
-            outcome(
-                h.run
-                    .act("saveDraft", &hand_in(OPEN, &[file.clone()], Some(ANSWER))),
-            )
+            outcome(h.run.act(
+                "saveDraft",
+                &hand_in(OPEN, std::slice::from_ref(&file), Some(ANSWER)),
+            ))
         });
         let b = scope.spawn(|| {
-            outcome(
-                h.run
-                    .act("saveDraft", &hand_in(OPEN, &[file.clone()], Some(ANSWER))),
-            )
+            outcome(h.run.act(
+                "saveDraft",
+                &hand_in(OPEN, std::slice::from_ref(&file), Some(ANSWER)),
+            ))
         });
         (a.join().unwrap(), b.join().unwrap())
     });
@@ -519,7 +529,7 @@ fn a_submit_sends_the_answer_and_counts_only_once_edunex_says_so() {
     };
     let file = upload(&h, "jawaban.pdf");
     assert_eq!(
-        outcome(submit(&h, OPEN, &[file.clone()], Some(ANSWER))),
+        outcome(submit(&h, OPEN, std::slice::from_ref(&file), Some(ANSWER))),
         "submitted"
     );
     assert_eq!(
@@ -561,7 +571,7 @@ fn a_saved_draft_is_submitted_as_it_is() {
         return;
     };
     let file = upload(&h, "jawaban.pdf");
-    save_draft(&h, OPEN, &[file.clone()], Some(ANSWER)).unwrap();
+    save_draft(&h, OPEN, std::slice::from_ref(&file), Some(ANSWER)).unwrap();
     assert_eq!(
         outcome(submit(&h, OPEN, &[file], Some(ANSWER))),
         "submitted"
@@ -586,7 +596,7 @@ fn a_change_to_the_text_alone_is_saved_before_the_answer_is_sent() {
         return;
     };
     let file = upload(&h, "jawaban.pdf");
-    save_draft(&h, OPEN, &[file.clone()], Some(ANSWER)).unwrap();
+    save_draft(&h, OPEN, std::slice::from_ref(&file), Some(ANSWER)).unwrap();
     let fixed = "<p>Jawaban yang sudah diperbaiki.</p>";
     assert_eq!(outcome(submit(&h, OPEN, &[file], Some(fixed))), "submitted");
     assert_eq!(
@@ -644,7 +654,7 @@ fn taken_but_not_shown_sent_is_unconfirmed_never_submitted() {
         return;
     };
     let file = upload(&h, "jawaban.pdf");
-    save_draft(&h, OPEN, &[file.clone()], Some(ANSWER)).unwrap();
+    save_draft(&h, OPEN, std::slice::from_ref(&file), Some(ANSWER)).unwrap();
     // Edunex answers 200 and changes nothing.
     h.edunex("fail", json!([re(r"^/course/task/answers/\d+$"), 200, 1]));
     assert_eq!(
@@ -678,7 +688,7 @@ fn edunex_refusing_the_write_because_the_task_closed_at_that_moment_says_closed(
         return;
     };
     let file = upload(&h, "jawaban.pdf");
-    save_draft(&h, OPEN, &[file.clone()], Some(ANSWER)).unwrap();
+    save_draft(&h, OPEN, std::slice::from_ref(&file), Some(ANSWER)).unwrap();
     // The app has read the Task back (still open) and its submit is on the way when the lecturer closes it.
     let once = Mutex::new(Some(()));
     let world = h.controller();
@@ -706,7 +716,7 @@ fn edunex_refusing_a_write_for_another_reason_is_a_clear_refusal_the_draft_untou
         return;
     };
     let file = upload(&h, "jawaban.pdf");
-    save_draft(&h, OPEN, &[file.clone()], Some(ANSWER)).unwrap();
+    save_draft(&h, OPEN, std::slice::from_ref(&file), Some(ANSWER)).unwrap();
     h.edunex("fail", json!([re(r"^/course/task/answers/\d+$"), 422, 1]));
     assert_eq!(
         kind(submit(&h, OPEN, &[file], Some(ANSWER))),
@@ -730,7 +740,7 @@ fn late_allowed_can_still_be_submitted_past_the_deadline_not_allowed_is_closed()
         json!("overdue")
     );
     assert_eq!(
-        outcome(submit(&h, OPEN, &[file.clone()], Some(ANSWER))),
+        outcome(submit(&h, OPEN, std::slice::from_ref(&file), Some(ANSWER))),
         "submitted"
     );
     // UTS Markom was due 22 Oct 23:50, no late answers.
@@ -762,7 +772,7 @@ fn the_session_ending_during_a_submit_asks_to_sign_in_again_and_nothing_is_half_
     let file = upload(&h, "jawaban.pdf");
     h.edunex("expireSession", json!([]));
     assert_eq!(
-        kind(submit(&h, OPEN, &[file.clone()], Some(ANSWER))),
+        kind(submit(&h, OPEN, std::slice::from_ref(&file), Some(ANSWER))),
         ErrorKind::Unauthorized
     );
     assert!(h.answers_on(OPEN).is_empty());
@@ -783,7 +793,7 @@ fn a_check_that_began_before_a_submit_never_puts_the_old_state_back() {
         return;
     };
     let file = upload(&h, "jawaban.pdf");
-    save_draft(&h, UTS, &[file.clone()], Some(ANSWER)).unwrap();
+    save_draft(&h, UTS, std::slice::from_ref(&file), Some(ANSWER)).unwrap();
     // The Tasks feed has DK4073's whole list (the draft) in hand when the Student's submit goes through.
     let once = Mutex::new(Some(()));
     let context = h.run.context.clone();

@@ -582,13 +582,19 @@ impl WriteLog {
 }
 
 /// Something kept per engine: one per transport, as TS's WeakMaps keyed by `context.transport`.
+type Kept<T> = Vec<(
+    std::sync::Weak<dyn crate::http::transport::Transport>,
+    Arc<T>,
+)>;
+
 pub struct PerEngine<T> {
-    kept: Mutex<
-        Vec<(
-            std::sync::Weak<dyn crate::http::transport::Transport>,
-            Arc<T>,
-        )>,
-    >,
+    kept: Mutex<Kept<T>>,
+}
+
+impl<T: Default> Default for PerEngine<T> {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl<T: Default> PerEngine<T> {

@@ -183,7 +183,9 @@ fn transform(how: Transform, value: Option<Value>) -> Option<Value> {
             value.map(|v| Value::Bool(v == Value::Bool(true) || number(&v) == Some(1.0)))
         }
         Transform::SubmitBit => value.map(|v| {
-            Value::Bool(v == Value::Bool(true) || number(&v) == Some(1.0) || v == Value::from("1"))
+            Value::Bool(
+                v == Value::Bool(true) || number(&v) == Some(1.0) || v.as_str() == Some("1"),
+            )
         }),
         Transform::OrNull => Some(value.unwrap_or(Value::Null)),
         Transform::OrEmpty => Some(match value {
