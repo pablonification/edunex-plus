@@ -165,7 +165,8 @@ impl World {
     pub fn with_changed_page(json: &mut Value, datasets: &[&str]) {
         if let Some(all) = json["statuses"].as_array_mut() {
             for s in all.iter_mut().filter(|s| s["source"] == "six") {
-                s["changedPages"] = serde_json::json!([{ "datasets": datasets, "detail": "layout" }]);
+                s["changedPages"] =
+                    serde_json::json!([{ "datasets": datasets, "detail": "layout" }]);
             }
         }
     }
