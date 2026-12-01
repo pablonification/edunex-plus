@@ -1,21 +1,524 @@
-// Plan: a placeholder until its screen child builds it (src/app/screens/ in Electron is the reference).
-// Owner: the screen child for this route. Data comes from PlanPage, set by src/screens/plan.rs.
+// Rencana studi (src/app/screens/plan.tsx): its tabs, the KRS (the plan's status and next step, its courses and
+// clashes, each round's steps), UKT and ITB's academic calendar. Data from PlanPage, set by src/screens/plan.rs.
+// Owner: the plan screen child. Tones: Kit.tone.
+import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { Separator, FocusRing } from "../widgets.slint";
+import { Kit, Icons, KitButton, CourseDot, Glyph, PageHeader } from "schedule/kit.slint";
+
+export struct PlanCourse {
+    code: string,
+    known: bool,
+    light: color,
+    dark: color,
+    name: string,
+    sks: string,
+    clash: string,
+    note: string,
+}
+
+export struct PlanStep {
+    label: string,
+    when: string,
+    done: bool,
+}
+
+export struct PlanRound {
+    title: string,
+    steps: [PlanStep],
+}
+
+export struct PlanBill {
+    term: string,
+    amount: string,
+    status: string,
+    tone: int,
+    detail: string,
+}
+
+export struct PlanDeadline {
+    date: string,
+    title: string,
+    meaning: string,
+    tone: int,
+    when: string,
+    past: bool,
+}
 
 export global PlanPage {
     in property <string> title;
+    in property <[string]> tabs;
+    in property <int> tab;
+    in property <string> need-six-title;
+    in property <string> need-six-body;
+    in property <string> need-six-action;
+    // KRS.
+    in property <bool> has-krs;
+    in property <string> krs-empty;
+    in property <int> krs-tone;
+    in property <string> krs-title;
+    in property <string> krs-overlap;
+    in property <string> krs-hint;
+    in property <string> krs-advisor;
+    in property <string> krs-window;
+    in property <string> krs-to-schedule;
+    in property <string> courses-title;
+    in property <string> sks;
+    in property <float> share;
+    in property <bool> over;
+    in property <[PlanCourse]> courses;
+    in property <string> same-class;
+    in property <[PlanRound]> rounds;
+    // UKT.
+    in property <[PlanBill]> bills;
+    in property <string> bills-note;
+    in property <string> bills-empty;
+    // Kalender akademik.
+    in property <[PlanDeadline]> deadlines;
+    in property <string> deadlines-empty;
+    callback pressed(string, int);
 }
 
-export component PlanScreen inherits VerticalLayout {
-    padding-left: 40px;
-    padding-top: 32px;
-    alignment: start;
-    Text {
-        text: PlanPage.title;
-        font-size: Theme.display;
-        font-weight: 600;
-        letter-spacing: -0.56px;
-        color: Theme.fg;
-        accessible-role: text;
+component Tabs inherits Rectangle {
+    in property <[string]> tabs;
+    in property <int> current;
+    callback picked(int);
+    height: 41px;
+    accessible-role: tab-list;
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.line;
+    }
+    HorizontalLayout {
+        spacing: 24px;
+        alignment: start;
+        for tab[i] in tabs: Rectangle {
+            accessible-role: AccessibleRole.tab;
+            accessible-label: tab;
+            accessible-item-selected: i == current;
+            accessible-action-default => { root.picked(i); }
+            focus := FocusScope {
+                key-pressed(event) => {
+                    if event.text == " " || event.text == "\n" { root.picked(i); return accept; }
+                    reject
+                }
+            }
+            touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { focus.focus(); root.picked(i); }
+            }
+            Text {
+                text: tab;
+                font-size: Theme.body;
+                font-weight: i == current ? 600 : 500;
+                color: i == current || touch.has-hover ? Theme.fg : Theme.muted;
+                vertical-alignment: center;
+            }
+            if i == current: Rectangle {
+                y: parent.height - 2px;
+                height: 2px;
+                background: Theme.fg;
+            }
+            FocusRing {
+                on: focus.has-focus;
+                radius: Kit.r-item;
+            }
+        }
+    }
+}
+
+export component PlanScreen inherits ScrollView {
+    content-width: self.visible-width;
+    content-height: page.preferred-height;
+    page := VerticalLayout {
+        width: min(parent.width, 1040px);
+        x: (parent.width - self.width) / 2;
+        padding-left: 40px;
+        padding-right: 40px;
+        padding-top: 32px;
+        padding-bottom: 96px;
+        alignment: start;
+        PageHeader {
+            title: PlanPage.title;
+        }
+        Rectangle {
+            height: 20px;
+        }
+        Tabs {
+            tabs: PlanPage.tabs;
+            current: PlanPage.tab;
+            picked(i) => { PlanPage.pressed("tab", i); }
+        }
+        Rectangle {
+            height: 24px;
+        }
+        if PlanPage.need-six-title != "": VerticalLayout {
+            alignment: center;
+            spacing: 6px;
+            padding-top: 48px;
+            Text {
+                text: PlanPage.need-six-title;
+                font-size: Theme.title;
+                font-weight: 600;
+                color: Theme.fg;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: PlanPage.need-six-body;
+                font-size: Theme.body;
+                color: Theme.muted;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: center;
+                padding-top: 8px;
+                KitButton {
+                    text: PlanPage.need-six-action;
+                    clicked => { PlanPage.pressed("sign-in-six", 0); }
+                }
+            }
+        }
+        // KRS.
+        if PlanPage.tab == 2 && PlanPage.need-six-title == "" && !PlanPage.has-krs: Text {
+            text: PlanPage.krs-empty;
+            font-size: Theme.body;
+            color: Theme.muted;
+        }
+        if PlanPage.tab == 2 && PlanPage.has-krs: VerticalLayout {
+            spacing: 24px;
+            Rectangle {
+                border-radius: Theme.r-card;
+                border-width: 1px;
+                border-color: Theme.edge;
+                background: Theme.raised;
+                drop-shadow-blur: 12px;
+                drop-shadow-offset-y: 2px;
+                drop-shadow-color: Theme.dark ? #00000040 : #0000000d;
+                accessible-role: groupbox;
+                accessible-label: PlanPage.krs-title;
+                HorizontalLayout {
+                    padding: 20px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: start;
+                        padding-top: 3px;
+                        Glyph {
+                            source: PlanPage.krs-tone == 2 ? Icons.overlap-fill : PlanPage.krs-tone == 4 ? Icons.check-circle-fill : Icons.clock-fill;
+                            tint: Kit.tone(PlanPage.krs-tone == 0 ? 1 : PlanPage.krs-tone);
+                        }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 6px;
+                        Text {
+                            text: PlanPage.krs-title;
+                            font-size: Theme.title;
+                            font-weight: 600;
+                            color: PlanPage.krs-tone == 2 ? Theme.warning-fg : Theme.fg;
+                        }
+                        if PlanPage.krs-overlap != "": Text {
+                            text: PlanPage.krs-overlap;
+                            font-size: Theme.body;
+                            color: Theme.fg;
+                            wrap: word-wrap;
+                        }
+                        Text {
+                            text: PlanPage.krs-hint;
+                            font-size: Theme.small;
+                            color: Theme.muted;
+                            wrap: word-wrap;
+                        }
+                        if PlanPage.krs-window != "": Text {
+                            text: PlanPage.krs-window;
+                            font-size: Theme.small;
+                            color: Theme.muted;
+                        }
+                        if PlanPage.krs-advisor != "": Text {
+                            text: PlanPage.krs-advisor;
+                            font-size: Theme.caption;
+                            color: Theme.muted;
+                        }
+                    }
+                    if PlanPage.krs-to-schedule != "": VerticalLayout {
+                        alignment: start;
+                        KitButton {
+                            text: PlanPage.krs-to-schedule;
+                            has-trailing: true;
+                            trailing: Icons.chevron-right;
+                            clicked => { PlanPage.pressed("to-schedule", 0); }
+                        }
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 32px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: start;
+                    spacing: 8px;
+                    HorizontalLayout {
+                        Text {
+                            text: PlanPage.courses-title;
+                            font-size: Theme.title;
+                            font-weight: 600;
+                            color: Theme.fg;
+                            horizontal-stretch: 1;
+                        }
+                        Text {
+                            text: PlanPage.sks;
+                            font-size: Theme.small;
+                            color: PlanPage.over ? Theme.danger-fg : Theme.muted;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Rectangle {
+                        height: 6px;
+                        border-radius: 3px;
+                        background: Theme.meter-track;
+                        Rectangle {
+                            x: 0;
+                            width: parent.width * PlanPage.share;
+                            border-radius: 3px;
+                            background: PlanPage.over ? Theme.danger-fg : Kit.meter-success;
+                        }
+                    }
+                    for course[i] in PlanPage.courses: Rectangle {
+                        accessible-role: list-item;
+                        accessible-label: course.code + " " + course.name + ", " + course.sks + (course.clash != "" ? ", " + course.clash : "");
+                        if i > 0: Rectangle {
+                            y: 0;
+                            height: 1px;
+                            background: Theme.line;
+                        }
+                        HorizontalLayout {
+                            padding-top: 12px;
+                            padding-bottom: 12px;
+                            spacing: 16px;
+                            HorizontalLayout {
+                                width: 74px;
+                                spacing: 6px;
+                                alignment: start;
+                                VerticalLayout {
+                                    alignment: center;
+                                    CourseDot {
+                                        light: course.light;
+                                        dark: course.dark;
+                                        known: course.known;
+                                    }
+                                }
+                                Text {
+                                    text: course.code;
+                                    font-size: Theme.small;
+                                    font-weight: 600;
+                                    color: Theme.fg;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                spacing: 2px;
+                                Text {
+                                    text: course.name;
+                                    font-size: Theme.body;
+                                    color: Theme.fg;
+                                    overflow: elide;
+                                }
+                                if course.clash != "": HorizontalLayout {
+                                    spacing: 4px;
+                                    alignment: start;
+                                    Glyph {
+                                        source: Icons.overlap;
+                                        size: 12px;
+                                        tint: Theme.warning-fg;
+                                    }
+                                    Text {
+                                        text: course.clash;
+                                        font-size: Theme.small;
+                                        color: Theme.fg;
+                                    }
+                                }
+                                if course.note != "": Text {
+                                    text: course.note;
+                                    font-size: Theme.small;
+                                    color: Theme.muted;
+                                }
+                            }
+                            Text {
+                                text: course.sks;
+                                width: 32px;
+                                font-size: Theme.body;
+                                color: Theme.fg;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                    if PlanPage.same-class != "": Text {
+                        text: PlanPage.same-class;
+                        font-size: Theme.caption;
+                        color: Theme.muted;
+                    }
+                }
+                VerticalLayout {
+                    width: 300px;
+                    alignment: start;
+                    spacing: 20px;
+                    for round in PlanPage.rounds: VerticalLayout {
+                        spacing: 10px;
+                        Text {
+                            text: round.title;
+                            font-size: Theme.small;
+                            font-weight: 600;
+                            color: Theme.fg;
+                        }
+                        for step in round.steps: HorizontalLayout {
+                            spacing: 12px;
+                            accessible-role: list-item;
+                            accessible-label: step.label + (step.when != "" ? ", " + step.when : "");
+                            VerticalLayout {
+                                alignment: start;
+                                padding-top: 3px;
+                                Rectangle {
+                                    width: 14px;
+                                    height: 14px;
+                                    border-radius: 7px;
+                                    background: step.done ? Theme.live : Theme.surface;
+                                    border-width: step.done ? 0px : 1px;
+                                    border-color: Kit.track;
+                                    if step.done: Image {
+                                        source: @image-url("home/icons/check-16-fill.svg");
+                                        width: 10px;
+                                        height: 10px;
+                                        colorize: #ffffff;
+                                    }
+                                }
+                            }
+                            VerticalLayout {
+                                Text {
+                                    text: step.label;
+                                    font-size: Theme.body;
+                                    font-weight: 500;
+                                    color: step.done ? Theme.fg : Theme.muted;
+                                }
+                                if step.when != "": Text {
+                                    text: step.when;
+                                    font-size: Theme.small;
+                                    color: Theme.muted;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // UKT.
+        if PlanPage.tab == 3 && PlanPage.need-six-title == "": VerticalLayout {
+            spacing: 8px;
+            if PlanPage.bills-empty != "": Text {
+                text: PlanPage.bills-empty;
+                font-size: Theme.body;
+                color: Theme.muted;
+            }
+            for bill[i] in PlanPage.bills: Rectangle {
+                accessible-role: list-item;
+                accessible-label: bill.term + ", " + bill.amount + ", " + bill.status;
+                border-radius: Theme.r-card;
+                border-width: 1px;
+                border-color: Theme.edge;
+                HorizontalLayout {
+                    padding: 16px;
+                    spacing: 16px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 2px;
+                        Text {
+                            text: bill.term;
+                            font-size: Theme.body;
+                            font-weight: 600;
+                            color: Theme.fg;
+                        }
+                        if bill.detail != "": Text {
+                            text: bill.detail;
+                            font-size: Theme.small;
+                            color: Theme.muted;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Text {
+                            text: bill.amount;
+                            font-size: Theme.body;
+                            font-weight: 600;
+                            color: Theme.fg;
+                            horizontal-alignment: right;
+                        }
+                        Text {
+                            text: bill.status;
+                            font-size: Theme.small;
+                            font-weight: 500;
+                            color: Kit.tone(bill.tone);
+                            horizontal-alignment: right;
+                        }
+                    }
+                }
+            }
+            Text {
+                text: PlanPage.bills-note;
+                font-size: Theme.caption;
+                color: Theme.faint;
+            }
+        }
+        // Kalender akademik.
+        if PlanPage.tab == 4: VerticalLayout {
+            if PlanPage.deadlines-empty != "": Text {
+                text: PlanPage.deadlines-empty;
+                font-size: Theme.body;
+                color: Theme.muted;
+            }
+            for d[i] in PlanPage.deadlines: Rectangle {
+                accessible-role: list-item;
+                accessible-label: d.date + ", " + d.title + ". " + d.meaning;
+                if i > 0: Rectangle {
+                    y: 0;
+                    height: 1px;
+                    background: Theme.line;
+                }
+                HorizontalLayout {
+                    padding-top: 12px;
+                    padding-bottom: 12px;
+                    spacing: 16px;
+                    Text {
+                        text: d.date;
+                        width: 140px;
+                        font-size: Theme.small;
+                        font-weight: 600;
+                        color: d.past ? Theme.faint : Theme.fg;
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 2px;
+                        Text {
+                            text: d.title;
+                            font-size: Theme.body;
+                            font-weight: 500;
+                            color: d.past ? Theme.muted : Theme.fg;
+                        }
+                        if d.meaning != "": Text {
+                            text: d.meaning;
+                            font-size: Theme.small;
+                            color: d.past ? Theme.faint : Kit.tone(d.tone);
+                            wrap: word-wrap;
+                        }
+                    }
+                    Text {
+                        text: d.when;
+                        font-size: Theme.caption;
+                        color: Theme.faint;
+                    }
+                }
+            }
+        }
     }
 }

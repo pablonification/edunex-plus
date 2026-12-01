@@ -1,0 +1,54 @@
+// The course page's rows, as src/screens/course.rs hands them over. Owner: the course screen child.
+// Tones: 0 plain, 1 muted, 2 warning, 3 danger, 4 success, 5 faint (Kit.tone).
+
+export struct CourseTab {
+    label: string,
+    count: string,
+}
+
+export struct CourseEntry {
+    label: string,
+    title: string,
+    heading: string,
+    unopened: string,
+    facts: string,
+    open-tasks: string,
+    new: string,
+    empty: bool,
+}
+
+export struct CourseMaterial {
+    title: string,
+    what: string,
+    posted: string,
+    note: string,
+    button: string,
+    said: string,
+}
+
+export struct CourseTask {
+    title: string,
+    meta: string,
+    status: string,
+    tone: int,
+}
+
+export struct CourseMeeting {
+    day: string,
+    time: string,
+    title: string,
+    placeholder: bool,
+    facts: string,
+    status: string,
+    tone: int,
+    tag: bool,
+    next: bool,
+    past: bool,
+}
+
+export struct CourseAnnouncement {
+    author: string,
+    when: string,
+    text: string,
+    joint: string,
+}
