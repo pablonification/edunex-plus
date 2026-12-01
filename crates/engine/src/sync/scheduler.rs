@@ -18,6 +18,19 @@ pub static MEASURE_RUNS: std::sync::atomic::AtomicBool = std::sync::atomic::Atom
 /// The CPU time feed runs took on their own threads (ns), while [`MEASURE_RUNS`] is set.
 pub static RUN_CPU_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
+thread_local! {
+    /// Set on a run's thread when it ends by a failure handed down to it in TS's order ([`ends_in_turn`]).
+    static ENDS_IN_TURN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Says this run (on this thread) is failing because a read it waited on failed, handed to it in its turn
+/// among the others waiting: its next run is then planned by when it ended, not by when it started. TS's
+/// runs failing together end in the order the failure reaches each (fewer async functions in between
+/// first), and that's the order their retries go in.
+pub fn ends_in_turn() {
+    ENDS_IN_TURN.with(|e| e.set(true));
+}
+
 pub const FIRST_RETRY_MS: Millis = 30_000;
 pub const MAX_BACKOFF_MS: Millis = 15 * 60_000;
 
@@ -467,7 +480,9 @@ impl Scheduler {
             } else {
                 0
             };
+            ENDS_IN_TURN.with(|e| e.set(false));
             let result = run();
+            let in_turn = ENDS_IN_TURN.with(|e| e.replace(false)) && result.is_err();
             if measure {
                 let spent = super::step_clock::thread_cpu_ns().saturating_sub(before);
                 RUN_CPU_NS.fetch_add(spent, Ordering::Relaxed);
@@ -497,7 +512,12 @@ impl Scheduler {
                 && started
             {
                 let delay = delay_after(every, jitter, failures, (me.shared.random)());
-                me.plan_ordered(&mut state, id, delay, begun);
+                let order = if in_turn {
+                    me.shared.clock.mark()
+                } else {
+                    begun
+                };
+                me.plan_ordered(&mut state, id, delay, order);
             }
             drop(state);
             done.finish();

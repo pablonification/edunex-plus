@@ -19,6 +19,11 @@ pub struct SixIdentity {
 pub trait SixPages: Send + Sync {
     /// Who is signed in, found from SIX's first pages (kept for the session).
     fn who(&self) -> Result<SixIdentity, EngineError>;
+    /// [`SixPages::who`] asked from `depth` async functions below a feed's run in TS (`readSchedule`,
+    /// `fetchCurriculum`: 1): a failure reaches that run as many turns later.
+    fn who_within(&self, _depth: u8) -> Result<SixIdentity, EngineError> {
+        self.who()
+    }
     /// The HTML of a SIX page, by path ("/app/mahasiswa:18223901/statusmhs"). `popup`: a piece SIX's own
     /// page loads into a popup (a class meeting on the timetable), asked for the way that page asks.
     fn page(&self, path: &str, popup: bool) -> Result<String, EngineError>;
