@@ -322,7 +322,8 @@ proptest! {
         }
         // Nothing is sent while a 429's pause holds.
         for refusal in sent.iter().filter(|s| s.too_many) {
-            for other in &sent {
+            // Every other request: a refused one that took no time "starts" at its own pause's first instant.
+            for other in sent.iter().filter(|o| o.name != refusal.name) {
                 prop_assert!(
                     !(other.start >= refusal.end && other.start < refusal.end + RATE_LIMIT_PAUSE_MS),
                     "{other:?} went during the pause after {refusal:?}"
