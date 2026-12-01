@@ -3,18 +3,21 @@
 
 pub mod attendance;
 pub mod check_in;
+pub mod curriculum_slots;
 pub mod done;
 pub mod exams;
 pub mod fingerprint;
 pub mod format;
 pub mod grades;
 pub mod hash;
+pub mod honors;
 pub mod intl;
 pub mod js;
 pub mod json;
 pub mod links;
 pub mod model_support;
 pub mod models;
+pub mod planner;
 pub mod schedule;
 pub mod strings;
 pub mod task_edits;
