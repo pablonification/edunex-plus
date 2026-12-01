@@ -1,0 +1,166 @@
+// What src/screens/tasks/slint_rows.rs hands Tugas & Ujian, a Task's page and an exam's page.
+// Owner: the tasks screen child.
+
+// A line under a row's facts. mark: 0 none, 1 check, 2 pen, 3 hand, 4 zap, 5 alert, 6 check-circle,
+// 7 graduation cap, 8 clock, 9 info, 10 shield. tone: TaskTheme.tone.
+export struct TaskNoteData {
+    text: string,
+    mark: int,
+    tone: int,
+    strong: bool,
+    // The rule behind it (a dotted underline; the tooltip isn't drawn yet).
+    why: string,
+}
+
+// One line of a list. kind: 0 a row, 1 an exam period line, 2 an exam under an open period line,
+// 3 a late Task put off.
+// action: 0 none, 1 snooze, 2 mark done, 3 unmark, 4 why, 5 wake (a text button).
+export struct TaskRowData {
+    kind: int,
+    key: string,
+    screen: string,
+    go: string,
+    tag: string,
+    title: string,
+    code: string,
+    light: color,
+    dark: color,
+    facts: [string],
+    notes: [TaskNoteData],
+    chip: string,
+    chip-status: int,
+    when-main: string,
+    when-sub: string,
+    when-tone: int,
+    sub-faint: bool,
+    action: int,
+    action-label: string,
+    action-text: string,
+    action-key: string,
+    open: bool,
+    first: bool,
+    said: string,
+}
+
+export struct TaskGroupData {
+    title: string,
+    label: string,
+    put-off-label: string,
+    count: string,
+    rows: [TaskRowData],
+    put-off: string,
+    put-off-toggle: string,
+    put-off-open: bool,
+    put-off-rows: [TaskRowData],
+}
+
+export struct TaskChipData {
+    label: string,
+    code: string,
+    has-dot: bool,
+    light: color,
+    dark: color,
+    on: bool,
+}
+
+export struct TaskEmptyData {
+    shown: bool,
+    // 0 check-circle, 1 list-checks, 2 graduation cap.
+    icon: int,
+    title: string,
+    hint: string,
+    button: string,
+}
+
+// ---------------------------------------------------------------- a Task's page
+
+export struct TaskFactData {
+    text: string,
+    tone: int,
+    strong: bool,
+    clock: bool,
+}
+
+// A paragraph, or a list item with its marker ("1.", "•").
+export struct TaskBlockData {
+    marker: string,
+    text: string,
+}
+
+export struct TaskFileData {
+    name: string,
+    url: string,
+    badge: string,
+    viewable: bool,
+    said: string,
+}
+
+// dot: 0 done, 1 submitted (green), 2 warning (amber), 3 ahead (a ring).
+export struct TaskStepData {
+    title: string,
+    when: string,
+    note: string,
+    dot: int,
+    changes: [string],
+    what-to-do: string,
+}
+
+export struct TaskAnswerFileData {
+    file: TaskFileData,
+    can-preview: bool,
+    can-download: bool,
+    can-remove: bool,
+    preview-said: string,
+    download-said: string,
+    remove-said: string,
+}
+
+export struct TaskMessageData {
+    initials: string,
+    name: string,
+    lecturer: string,
+    when: string,
+    text: [TaskBlockData],
+    mine: bool,
+    files: [TaskFileData],
+}
+
+// ---------------------------------------------------------------- an exam's page
+
+// kind: 0 a sitting in class (raised, with its room), 1 a sitting on Edunex, 2 a take-home (opens its Task).
+export struct ExamCardData {
+    kind: int,
+    label: string,
+    day: string,
+    time: string,
+    length: string,
+    room: string,
+    has-room: bool,
+    title: string,
+    chip: string,
+    chip-status: int,
+    link: string,
+    link-sub: string,
+    task: string,
+}
+
+export struct ExamOtherData {
+    id: string,
+    tag: string,
+    code: string,
+    light: color,
+    dark: color,
+    when: string,
+}
+
+export struct ExamModuleData {
+    n: string,
+    title: string,
+    items: string,
+}
+
+export struct ExamLinkData {
+    label: string,
+    sub: string,
+    url: string,
+}
