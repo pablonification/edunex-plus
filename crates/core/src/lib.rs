@@ -3,6 +3,7 @@
 
 pub mod attendance;
 pub mod check_in;
+pub mod course_meetings;
 pub mod done;
 pub mod exams;
 pub mod fingerprint;
@@ -19,6 +20,7 @@ pub mod schedule;
 pub mod strings;
 pub mod task_edits;
 pub mod tasks;
+pub mod timetable;
 pub mod todo;
 pub mod wib;
 
