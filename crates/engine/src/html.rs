@@ -311,6 +311,26 @@ impl<'d> Node<'d> {
         Selector::cached(selector).matches(self.doc, self.id)
     }
 
+    /// The descendant elements named `tag` whose nearest `skip` ancestor is this node, not one inside it
+    /// (a table's rows, not the rows of tables in its cells): `find(tag)` filtered by
+    /// `closest(skip) == self`, in one walk that steps over each inner `skip` whole.
+    pub fn find_tag_outside(&self, tag: &str, skip: &str) -> Vec<Node<'d>> {
+        let mut out = Vec::new();
+        let (mut id, end) = (self.id + 1, self.doc.ends[self.id]);
+        while id < end {
+            match self.doc.tag(id) {
+                Some(name) if name == skip => {
+                    id = self.doc.ends[id];
+                    continue;
+                }
+                Some(name) if name == tag => out.push(self.doc.node(id)),
+                _ => {}
+            }
+            id += 1;
+        }
+        out
+    }
+
     /// This node or its nearest ancestor matching `selector`.
     pub fn closest(&self, selector: &str) -> Option<Node<'d>> {
         let selector = Selector::cached(selector);
