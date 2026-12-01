@@ -144,6 +144,18 @@ fn a_class_opens_its_details_with_the_presence_window_open_now() {
         d.actions[0].target,
         Target::Route("course".into(), "PL3002".into(), String::new())
     );
+    // What's left of its absences, where it counts behind it (AttendanceFact), green while one is left.
+    let budget = d
+        .facts
+        .iter()
+        .find(|f| f.icon == Glyph::Hand)
+        .expect("the attendance fact");
+    assert_eq!(budget.text, "Sisa jatah absen 1×");
+    assert_eq!(budget.tone, Tone::Success);
+    assert_eq!(
+        budget.why.as_deref(),
+        Some("Kehadiran dihitung di SIX, mungkin juga lewat Presensi Edunex.")
+    );
     let ku = &at(&j, 3)[3].details;
     assert!(
         ku.facts
@@ -425,10 +437,12 @@ proptest! {
 // ---------------------------------------------------------------- every word
 
 /// Every key schedule.tsx and schedule/{week,month,details}.tsx (and SixPageNote / OpenSixTimetable) use.
-/// Left out: schedule/export.tsx's dialog (not built yet) and AttendanceFact's `schedule.countedIn.*` (its
-/// attendance health comes with Presensi's port).
+/// Left out: schedule/export.tsx's dialog (not built yet), and the `schedule.countedIn.*` the demo has no course
+/// for (edunex, unknown, noSix).
 const REACT_KEYS: &[&str] = &[
     "nav.schedule",
+    "schedule.countedIn.six",
+    "schedule.countedIn.both",
     "schedule.needsSix",
     "schedule.needsSix.hint",
     "schedule.nextMonth",

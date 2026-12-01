@@ -37,7 +37,6 @@ pub struct BudgetWords {
 
 /// A state's text tone (`STATE_TONE`): red when lost, amber with none left, green while one still is. Jadwal's
 /// details and the course page say it too.
-#[allow(dead_code)]
 pub fn state_tone(state: AttendanceState) -> Tone {
     match state {
         AttendanceState::Out | AttendanceState::Missed => Tone::Danger,
@@ -73,7 +72,6 @@ impl Tone {
 
 /// "Sisa jatah absen 2×", "Jatah absen habis", "Tak bisa lagi capai 80%"; once lectures are over, the final word.
 /// Jadwal's details (`AttendanceFact`) and the course page say it.
-#[allow(dead_code)]
 pub fn budget_label(w: &Words, health: &AttendanceHealth) -> String {
     let target = || [("target", n(health.target))];
     match health.state {
@@ -201,7 +199,11 @@ pub fn action_label(w: &Words, action: &PresenceAction) -> String {
         &format!("presence.action.{}", action.activity.key()),
         &[(
             "task",
-            s(action.task.as_ref().map(|t| t.title.clone()).unwrap_or_default()),
+            s(action
+                .task
+                .as_ref()
+                .map(|t| t.title.clone())
+                .unwrap_or_default()),
         )],
     )
 }

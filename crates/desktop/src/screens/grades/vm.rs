@@ -231,7 +231,7 @@ pub struct WithoutSix {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Page {
     Record(Box<RecordPage>),
-    WithoutSix(WithoutSix),
+    WithoutSix(Box<WithoutSix>),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -502,7 +502,7 @@ pub fn build(world: &World, words: &Words, state: &State) -> Grades {
     let title = w.t("nav.grades");
     let page = match record_of(world) {
         Some(record) => Page::Record(Box::new(record_page(world, w, state, &record, hidden))),
-        None => Page::WithoutSix(without_six(world, w, hidden)),
+        None => Page::WithoutSix(Box::new(without_six(world, w, hidden))),
     };
     Grades {
         title,
@@ -1189,6 +1189,7 @@ fn without_six(world: &World, w: &Words, hidden: bool) -> WithoutSix {
 }
 
 /// The page's figures as a screen reader and the tests read them: every visible word, in order.
+#[cfg(test)]
 pub fn words(g: &Grades) -> Vec<String> {
     let mut out = vec![g.title.clone()];
     match &g.page {

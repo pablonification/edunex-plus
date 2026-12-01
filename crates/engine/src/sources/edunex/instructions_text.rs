@@ -3,7 +3,8 @@
 //! or numbers; links keep their address and pictures stand in by name; scripts and styles are dropped.
 
 use super::dom::{Dom, Id, Kind, decode_uri_component};
-use super::shared::{normal_text, sha256_hex};
+use super::shared::normal_text;
+use edunex_core::digest::sha256_hex;
 
 const BLOCKS: [&str; 24] = [
     "p",
@@ -53,7 +54,7 @@ fn picture(dom: &Dom, element: Id) -> String {
         file_name(src)
     };
     let from = if inline {
-        format!("data:{}", &sha256_hex(src.as_bytes())[..12])
+        format!("data:{}", &sha256_hex(src)[..12])
     } else {
         src.to_string()
     };
@@ -212,7 +213,7 @@ mod tests {
             ),
             format!(
                 "Lihat di sini (https://x.id/a)[gambar: a b.png] (https://s/a%20b.png?x=1)[gambar: Foto] (data:{})",
-                &sha256_hex(b"data:image/png;base64,AAA")[..12]
+                &sha256_hex("data:image/png;base64,AAA")[..12]
             )
         );
         assert_eq!(instructions_text("<p>a<script>x</script>b</p>"), "ab");

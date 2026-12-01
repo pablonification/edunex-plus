@@ -6,7 +6,10 @@ export function descendants(root) {
   const kids = new Map();
   for (const pid of fs.readdirSync("/proc").filter((d) => /^\d+$/.test(d))) {
     try {
-      const ppid = fs.readFileSync(`/proc/${pid}/stat`, "utf8").replace(/^.*\) /, "").split(" ")[1];
+      const ppid = fs
+        .readFileSync(`/proc/${pid}/stat`, "utf8")
+        .replace(/^.*\) /, "")
+        .split(" ")[1];
       if (!kids.has(ppid)) kids.set(ppid, []);
       kids.get(ppid).push(pid);
     } catch {}

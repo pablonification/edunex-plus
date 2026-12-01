@@ -8,16 +8,14 @@ use edunex_core::attendance::{ClassResults, CountLog, is_exam_activity, result_n
 use edunex_core::attendance_health::{
     AttendanceHealth, AttendanceInput, AttendanceState, ClashPick, ClashWhy, CountedIn, Day,
     DayAnswer, GROUP_ORDER, LecturePeriod, PresenceAction, PresenceActivity, PresenceGroup,
-    attendance_health, clash_pick, clashes, day_answer, day_noon, first_unread_day,
-    lecture_period, on_usual_slot, open_windows, percent, presence_action, presence_group,
-    sort_group, target_for,
+    attendance_health, clash_pick, clashes, day_answer, day_noon, first_unread_day, lecture_period,
+    on_usual_slot, open_windows, percent, presence_action, presence_group, sort_group, target_for,
 };
 use edunex_core::check_in::checking_in;
 use edunex_core::links::{SixAddress, six_timetable_url};
 use edunex_core::models::{
-    AcademicCalendar, CalendarEvent, CalendarKind, ClassSession, PresenceSession,
-    SixClassResultResult, SixCheckIn, SixCheckInState, SixCourse, SixStudent, Task,
-    UnreadSession,
+    AcademicCalendar, CalendarEvent, CalendarKind, ClassSession, PresenceSession, SixCheckIn,
+    SixCheckInState, SixClassResultResult, SixCourse, SixStudent, Task, UnreadSession,
 };
 use edunex_core::wib::wib_day;
 use std::collections::BTreeMap;
@@ -98,14 +96,21 @@ pub fn attendance(world: &World) -> Option<Attendance> {
     let saved: ClassResults = world.dataset("six.classResults").unwrap_or_default();
     let read_at = world.fetched_at("six.courses").unwrap_or(0.0);
     let settings = world.settings();
-    let target = settings.as_ref().map_or(80.0, |s| s.attendance_target as f64);
+    let target = settings
+        .as_ref()
+        .map_or(80.0, |s| s.attendance_target as f64);
     let own = settings
         .as_ref()
         .map(|s| s.attendance_targets.clone())
         .unwrap_or_default();
     let six_connected = world.source("six") != Connection::SignedOut || six_courses.is_some();
-    let period = lecture_period(calendar.as_ref(), student.as_ref().map(|s| s.term.as_str()), now);
-    let results = edunex_core::attendance::class_results(&saved, &count_log, &schedule, now, read_at);
+    let period = lecture_period(
+        calendar.as_ref(),
+        student.as_ref().map(|s| s.term.as_str()),
+        now,
+    );
+    let results =
+        edunex_core::attendance::class_results(&saved, &count_log, &schedule, now, read_at);
     let mut base: Vec<CourseAttendance> = world
         .courses
         .iter()
@@ -150,7 +155,10 @@ pub fn attendance(world: &World) -> Option<Attendance> {
         let next = schedule
             .iter()
             .find(|s| {
-                s.course_code == item.code && s.start <= now && now < s.end && !is_exam_activity(&s.activity)
+                s.course_code == item.code
+                    && s.start <= now
+                    && now < s.end
+                    && !is_exam_activity(&s.activity)
             })
             .cloned()
             .or(item.health.left.next.clone());
@@ -506,16 +514,29 @@ pub fn build(world: &World, lang: Lang, key_closed: bool) -> PresenceView {
     PresenceView {
         title,
         loading: false,
-        day_line: if has { day_line(&w, &att, &inputs) } else { String::new() },
+        day_line: if has {
+            day_line(&w, &att, &inputs)
+        } else {
+            String::new()
+        },
         targets: has.then(|| targets(&w, &att, world, &inputs)),
         key_button: (has && !show_key).then(|| w.t("presence.key.title")),
-        six_note: six_note(&w, world, &["six.courses", "six.schedule"], inputs.student.as_ref()),
+        six_note: six_note(
+            &w,
+            world,
+            &["six.courses", "six.schedule"],
+            inputs.student.as_ref(),
+        ),
         now_label: w.t("presence.now"),
         open_label: w.t("presence.open.title"),
         check_in_label: w.t("presence.checkIn.title"),
         sign_in: signed_out.then(|| SignIn {
             title: w.t("presence.answer.noSix"),
-            why: format!("{} {}", w.t("presence.noSix.hint"), w.t("presence.noSix.noWatch")),
+            why: format!(
+                "{} {}",
+                w.t("presence.noSix.hint"),
+                w.t("presence.noSix.noWatch")
+            ),
             button: w.t("presence.signInSix"),
             quiet: !zone.windows.is_empty(),
         }),
@@ -528,10 +549,16 @@ pub fn build(world: &World, lang: Lang, key_closed: bool) -> PresenceView {
                     title: w.t("home.now.checkInOpen"),
                     line: w.tv(
                         "presence.checkIn.class",
-                        &[("code", s(&session.course_code)), ("time", s(w.f.time(session.end)))],
+                        &[
+                            ("code", s(&session.course_code)),
+                            ("time", s(w.f.time(session.end))),
+                        ],
                     ),
                     button: w.t("home.now.openSix"),
-                    said: w.tv("home.now.openSixLabel", &[("course", s(&session.course_code))]),
+                    said: w.tv(
+                        "home.now.openSixLabel",
+                        &[("course", s(&session.course_code))],
+                    ),
                     url: six_timetable_url(&address(student), Some(session.start)),
                 })
             })
@@ -563,7 +590,10 @@ pub fn build(world: &World, lang: Lang, key_closed: bool) -> PresenceView {
             (
                 w.tv(
                     "presence.weekNote",
-                    &[("period", s(period)), ("range", s(w.f.day_range(&event.first_day, &event.last_day)))],
+                    &[
+                        ("period", s(period)),
+                        ("range", s(w.f.day_range(&event.first_day, &event.last_day))),
+                    ],
                 ),
                 w.t("presence.weekNoteWhy"),
             )
@@ -575,17 +605,32 @@ pub fn build(world: &World, lang: Lang, key_closed: bool) -> PresenceView {
             .into_iter()
             .map(|(group, items)| Group {
                 title: group_label(&w, group, &items),
-                rows: items.iter().map(|item| course_row(&w, item, group, &ctx)).collect(),
+                rows: items
+                    .iter()
+                    .map(|item| course_row(&w, item, group, &ctx))
+                    .collect(),
                 group,
             })
             .collect(),
-        how: (!att.courses.is_empty()).then(|| how_counted(&w, &att, inputs.student.as_ref(), att.six_connected && !lectures_over)),
+        how: (!att.courses.is_empty()).then(|| {
+            how_counted(
+                &w,
+                &att,
+                inputs.student.as_ref(),
+                att.six_connected && !lectures_over,
+            )
+        }),
         why_prefix,
     }
 }
 
 /// The note about a SIX page that changed (`SixPageNote`), when one of `datasets`' did.
-pub fn six_note(w: &Words, world: &World, datasets: &[&str], student: Option<&SixStudent>) -> Option<SixNote> {
+pub fn six_note(
+    w: &Words,
+    world: &World,
+    datasets: &[&str],
+    student: Option<&SixStudent>,
+) -> Option<SixNote> {
     let page = world.changed_page(datasets)?;
     let name = datasets
         .iter()
@@ -593,7 +638,10 @@ pub fn six_note(w: &Words, world: &World, datasets: &[&str], student: Option<&Si
         .copied()
         .unwrap_or(datasets[0]);
     let body = match world.fetched_at(name) {
-        Some(at) => w.tv("sixPage.changedSince", &[("when", s(w.f.day_time_word(at)))]),
+        Some(at) => w.tv(
+            "sixPage.changedSince",
+            &[("when", s(w.f.day_time_word(at)))],
+        ),
         None => w.t("sixPage.changedNever"),
     };
     Some(SixNote {
@@ -607,7 +655,9 @@ pub fn six_note(w: &Words, world: &World, datasets: &[&str], student: Option<&Si
 }
 
 fn targets(w: &Words, att: &Attendance, world: &World, inputs: &Inputs) -> Targets {
-    let default = world.settings().map_or(80.0, |s| s.attendance_target as f64);
+    let default = world
+        .settings()
+        .map_or(80.0, |s| s.attendance_target as f64);
     Targets {
         label: w.t("presence.targets.button"),
         value: target_range(&att.courses),
@@ -633,20 +683,52 @@ fn targets(w: &Words, att: &Attendance, world: &World, inputs: &Inputs) -> Targe
 
 fn budget_key(w: &Words, target: &str) -> BudgetKey {
     let t = || [("target", s(target))];
-    let example = |allowed: f64, used: f64, over: f64, tone: BarTone, word: String, means: String| KeyExample {
-        bar: bar_view(&Bar { allowed, used, over, estimate: false }, tone),
-        tone,
-        word,
-        means,
-    };
+    let example =
+        |allowed: f64, used: f64, over: f64, tone: BarTone, word: String, means: String| {
+            KeyExample {
+                bar: bar_view(
+                    &Bar {
+                        allowed,
+                        used,
+                        over,
+                        estimate: false,
+                    },
+                    tone,
+                ),
+                tone,
+                word,
+                means,
+            }
+        };
     BudgetKey {
         title: w.t("presence.key.title"),
         lead: w.tv("presence.key.lead", &t()),
         got_it: w.t("presence.key.gotIt"),
         examples: vec![
-            example(3.0, 1.0, 0.0, BarTone::Neutral, w.tv("presence.bar.left", &[("count", n(2.0))]), w.t("presence.key.left")),
-            example(3.0, 3.0, 0.0, BarTone::Warning, w.t("presence.bar.noneLeft"), w.t("presence.key.none")),
-            example(3.0, 3.0, 1.0, BarTone::Danger, w.tv("presence.bar.over", &[("count", n(1.0))]), w.tv("presence.key.over", &t())),
+            example(
+                3.0,
+                1.0,
+                0.0,
+                BarTone::Neutral,
+                w.tv("presence.bar.left", &[("count", n(2.0))]),
+                w.t("presence.key.left"),
+            ),
+            example(
+                3.0,
+                3.0,
+                0.0,
+                BarTone::Warning,
+                w.t("presence.bar.noneLeft"),
+                w.t("presence.key.none"),
+            ),
+            example(
+                3.0,
+                3.0,
+                1.0,
+                BarTone::Danger,
+                w.tv("presence.bar.over", &[("count", n(1.0))]),
+                w.tv("presence.key.over", &t()),
+            ),
         ],
     }
 }
@@ -661,13 +743,18 @@ pub fn bar_view(bar: &Bar, tone: BarTone) -> BarView {
         WIDTH / 4.0
     };
     let over_width = if bar.over > 0.0 {
-        own.min((WIDTH / 2.0 - GAP * (bar.over - 1.0)) / bar.over).max(6.0)
+        own.min((WIDTH / 2.0 - GAP * (bar.over - 1.0)) / bar.over)
+            .max(6.0)
     } else {
         own
     };
     BarView {
         allowed: bar.allowed,
-        used: if bar.estimate { 0.0 } else { bar.used.min(bar.allowed) },
+        used: if bar.estimate {
+            0.0
+        } else {
+            bar.used.min(bar.allowed)
+        },
         over: bar.over,
         estimate: bar.estimate,
         // Past the limit the bar itself is full, so amber: only what's over it is red.
@@ -681,7 +768,10 @@ pub fn bar_view(bar: &Bar, tone: BarTone) -> BarView {
 
 // ---------------------------------------------------------------- groups
 
-fn groups_of(courses: &[CourseAttendance], signed_out: bool) -> Vec<(PresenceGroup, Vec<CourseAttendance>)> {
+fn groups_of(
+    courses: &[CourseAttendance],
+    signed_out: bool,
+) -> Vec<(PresenceGroup, Vec<CourseAttendance>)> {
     GROUP_ORDER
         .iter()
         .map(|group| {
@@ -690,9 +780,12 @@ fn groups_of(courses: &[CourseAttendance], signed_out: bool) -> Vec<(PresenceGro
                 .filter(|c| presence_group(&c.health, signed_out) == *group)
                 .cloned()
                 .collect();
-            let sorted = sort_group(*group, &items, |c| &c.health, |c| {
-                c.next_window.as_ref().map(|(s, _)| s.opens_at)
-            });
+            let sorted = sort_group(
+                *group,
+                &items,
+                |c| &c.health,
+                |c| c.next_window.as_ref().map(|(s, _)| s.opens_at),
+            );
             (*group, sorted)
         })
         .filter(|(_, items)| !items.is_empty())
@@ -701,7 +794,10 @@ fn groups_of(courses: &[CourseAttendance], signed_out: bool) -> Vec<(PresenceGro
 
 fn shared_target(items: &[CourseAttendance]) -> Option<f64> {
     let first = items.first()?.health.target;
-    items.iter().all(|c| c.health.target == first).then_some(first)
+    items
+        .iter()
+        .all(|c| c.health.target == first)
+        .then_some(first)
 }
 
 fn group_label(w: &Words, group: PresenceGroup, items: &[CourseAttendance]) -> String {
@@ -726,28 +822,47 @@ fn group_label(w: &Words, group: PresenceGroup, items: &[CourseAttendance]) -> S
 
 fn day_line(w: &Words, att: &Attendance, inputs: &Inputs) -> String {
     let healths: Vec<AttendanceHealth> = att.courses.iter().map(|c| c.health.clone()).collect();
-    let Some(answer) = day_answer(&healths, &att.schedule, att.period.as_ref(), inputs.now, &inputs.unread) else {
+    let Some(answer) = day_answer(
+        &healths,
+        &att.schedule,
+        att.period.as_ref(),
+        inputs.now,
+        &inputs.unread,
+    ) else {
         return String::new();
     };
     let unread_line = |count: usize| {
         if count > 0 {
-            format!(" {}", w.tv("presence.day.unread", &[("count", n(count as f64))]))
+            format!(
+                " {}",
+                w.tv("presence.day.unread", &[("count", n(count as f64))])
+            )
         } else {
             String::new()
         }
     };
     match answer {
-        DayAnswer::Ended { last_day } => {
-            w.tv("presence.ended", &[("date", s(day_label(w, day_noon(&last_day))))])
-        }
+        DayAnswer::Ended { last_day } => w.tv(
+            "presence.ended",
+            &[("date", s(day_label(w, day_noon(&last_day))))],
+        ),
         DayAnswer::Next { at, unread } => format!(
             "{}{}",
             w.tv("presence.day.next", &[("day", s(day_label(w, at)))]),
             unread_line(unread)
         ),
-        DayAnswer::Day { day, count, spare, unread } => {
+        DayAnswer::Day {
+            day,
+            count,
+            spare,
+            unread,
+        } => {
             let count_line = w.tv(
-                if day == Day::Today { "presence.day.today" } else { "presence.day.tomorrow" },
+                if day == Day::Today {
+                    "presence.day.today"
+                } else {
+                    "presence.day.tomorrow"
+                },
                 &[("count", n(count as f64))],
             );
             let when = w.t(if day == Day::Today {
@@ -816,12 +931,20 @@ pub struct Zone {
 fn now_zone(att: &Attendance, inputs: &Inputs) -> Zone {
     let now = inputs.now;
     let today = wib_day(now);
-    let health = |code: &str| att.courses.iter().find(|c| c.code == code).map(|c| &c.health);
+    let health = |code: &str| {
+        att.courses
+            .iter()
+            .find(|c| c.code == code)
+            .map(|c| &c.health)
+    };
     let check_ins = if inputs.student.is_some() {
         att.schedule
             .iter()
             .filter(|s| {
-                inputs.check_ins.get(&s.id).is_some_and(|c| c.state == SixCheckInState::Open)
+                inputs
+                    .check_ins
+                    .get(&s.id)
+                    .is_some_and(|c| c.state == SixCheckInState::Open)
                     && checking_in(s, now)
             })
             .cloned()
@@ -832,7 +955,9 @@ fn now_zone(att: &Attendance, inputs: &Inputs) -> Zone {
     let mut results: Vec<ResultItem> = att
         .results
         .values()
-        .filter(|r| health(&r.course_code).is_some() && result_needs_student(r, &att.count_log, now))
+        .filter(|r| {
+            health(&r.course_code).is_some() && result_needs_student(r, &att.count_log, now)
+        })
         .map(|r| ResultItem {
             code: r.course_code.clone(),
             absent: r.result == SixClassResultResult::Absent,
@@ -844,14 +969,20 @@ fn now_zone(att: &Attendance, inputs: &Inputs) -> Zone {
         .results
         .values()
         .filter(|r| {
-            r.result == SixClassResultResult::Counted && wib_day(r.at) == today && health(&r.course_code).is_some()
+            r.result == SixClassResultResult::Counted
+                && wib_day(r.at) == today
+                && health(&r.course_code).is_some()
         })
         .collect();
     counted_today.sort_by(|a, b| a.start.total_cmp(&b.start));
     let mut counted: Vec<String> = Vec::new();
     let mut counted_late: Vec<String> = Vec::new();
     for r in counted_today {
-        let list = if r.was_at.is_none() { &mut counted } else { &mut counted_late };
+        let list = if r.was_at.is_none() {
+            &mut counted
+        } else {
+            &mut counted_late
+        };
         if !list.contains(&r.course_code) {
             list.push(r.course_code.clone());
         }
@@ -860,7 +991,10 @@ fn now_zone(att: &Attendance, inputs: &Inputs) -> Zone {
         .schedule
         .iter()
         .filter(|s| {
-            wib_day(s.start) == today && s.end > now && !is_exam_activity(&s.activity) && health(&s.course_code).is_some()
+            wib_day(s.start) == today
+                && s.end > now
+                && !is_exam_activity(&s.activity)
+                && health(&s.course_code).is_some()
         })
         .collect();
     todays.sort_by(|a, b| a.start.total_cmp(&b.start));
@@ -870,7 +1004,9 @@ fn now_zone(att: &Attendance, inputs: &Inputs) -> Zone {
             if y.course_code != x.course_code
                 && y.start < x.end
                 && x.start < y.end
-                && !clashes.iter().any(|c| c.a.code == x.course_code && c.b.code == y.course_code)
+                && !clashes
+                    .iter()
+                    .any(|c| c.a.code == x.course_code && c.b.code == y.course_code)
             {
                 clashes.push(ZoneClash {
                     a: health(&x.course_code).cloned().expect("known"),
@@ -884,7 +1020,9 @@ fn now_zone(att: &Attendance, inputs: &Inputs) -> Zone {
     // The next class of each course, when it may not run, by the exam week (or holiday) it falls in.
     let mut uncertain: Vec<(CalendarEvent, Vec<String>)> = Vec::new();
     for c in &att.courses {
-        let Some(first) = c.health.left.upcoming.first() else { continue };
+        let Some(first) = c.health.left.upcoming.first() else {
+            continue;
+        };
         if !first.uncertain || c.health.needs_uncertain {
             continue;
         }
@@ -911,21 +1049,33 @@ fn now_zone(att: &Attendance, inputs: &Inputs) -> Zone {
 fn period_of(events: &[CalendarEvent], at: f64) -> Option<&CalendarEvent> {
     let day = wib_day(at);
     events.iter().find(|e| {
-        matches!(e.kind, CalendarKind::Uts | CalendarKind::Uas | CalendarKind::Holiday)
-            && e.first_day <= day
+        matches!(
+            e.kind,
+            CalendarKind::Uts | CalendarKind::Uas | CalendarKind::Holiday
+        ) && e.first_day <= day
             && day <= e.last_day
     })
 }
 
 fn window_card(w: &Words, window: &OpenWindow) -> WindowCard {
-    let no_six = window.health.as_ref().is_some_and(|h| h.counted_in == CountedIn::NoSix);
-    let not_known = !no_six && window.health.as_ref().is_some_and(|h| h.counted_in == CountedIn::Unknown);
+    let no_six = window
+        .health
+        .as_ref()
+        .is_some_and(|h| h.counted_in == CountedIn::NoSix);
+    let not_known = !no_six
+        && window
+            .health
+            .as_ref()
+            .is_some_and(|h| h.counted_in == CountedIn::Unknown);
     let course = window.action.activity == PresenceActivity::Course;
     let time = w.f.time(window.session.closes_at);
     let label = action_label(w, &window.action);
     let mut why: Vec<String> = Vec::new();
     if course {
-        why.push(w.tv("presence.open.do", &[("action", s(&label)), ("time", s(&time))]));
+        why.push(w.tv(
+            "presence.open.do",
+            &[("action", s(&label)), ("time", s(&time))],
+        ));
     }
     why.push(w.t(if no_six {
         "presence.open.noSixWhy"
@@ -935,29 +1085,49 @@ fn window_card(w: &Words, window: &OpenWindow) -> WindowCard {
         "presence.open.countsWhy"
     }));
     let task = window.action.task.as_ref().map(|t| t.id);
-    let title = if course { w.t("presence.open.fill") } else { label };
+    let title = if course {
+        w.t("presence.open.fill")
+    } else {
+        label
+    };
     let closes = w.tv("presence.open.closes", &[("time", s(&time))]);
     let mut meta = vec![window.code.clone()];
     if no_six || not_known {
         meta.push(w.t("presence.open.maybe"));
     }
     WindowCard {
-        said: facts_label(&[&title, &closes, &facts_label(&meta.iter().map(String::as_str).collect::<Vec<_>>())]),
+        said: facts_label(&[
+            &title,
+            &closes,
+            &facts_label(&meta.iter().map(String::as_str).collect::<Vec<_>>()),
+        ]),
         title,
         closes,
         meta,
         why: why.join(" "),
-        button: w.t(if task.is_some() { "presence.open.task" } else { "presence.open.record" }),
+        button: w.t(if task.is_some() {
+            "presence.open.task"
+        } else {
+            "presence.open.record"
+        }),
         primary: !no_six,
         task,
         url: window.action.url.clone(),
         opens_at: window.session.opens_at,
         closes_at: window.session.closes_at,
-        left_label: w.tv("presence.open.left", &[("time", s(w.f.countdown(window.session.closes_at)))]),
+        left_label: w.tv(
+            "presence.open.left",
+            &[("time", s(w.f.countdown(window.session.closes_at)))],
+        ),
     }
 }
 
-fn six_result(w: &Words, r: &ResultItem, att: &Attendance, student: Option<&SixStudent>) -> ResultNotice {
+fn six_result(
+    w: &Words,
+    r: &ResultItem,
+    att: &Attendance,
+    student: Option<&SixStudent>,
+) -> ResultNotice {
     let today = w.f.day_offset(r.start) == 0.0;
     let vars = [("code", s(&r.code)), ("day", s(day_label(w, r.start)))];
     let title = match (r.absent, today) {
@@ -966,7 +1136,11 @@ fn six_result(w: &Words, r: &ResultItem, att: &Attendance, student: Option<&SixS
         (false, true) => w.tv("presence.six.missing", &vars),
         (false, false) => w.tv("presence.six.missingOn", &vars),
     };
-    let health = att.courses.iter().find(|c| c.code == r.code).map(|c| &c.health);
+    let health = att
+        .courses
+        .iter()
+        .find(|c| c.code == r.code)
+        .map(|c| &c.health);
     let body = match health {
         Some(h) if r.absent && h.state == AttendanceState::Out => w.tv(
             "presence.six.absentOut",
@@ -978,7 +1152,12 @@ fn six_result(w: &Words, r: &ResultItem, att: &Attendance, student: Option<&SixS
         danger: r.absent,
         title,
         body,
-        button: student.map(|st| (w.t("presence.checkSix"), six_timetable_url(&address(st), Some(r.start)))),
+        button: student.map(|st| {
+            (
+                w.t("presence.checkSix"),
+                six_timetable_url(&address(st), Some(r.start)),
+            )
+        }),
     }
 }
 
@@ -993,7 +1172,11 @@ fn clash_line(w: &Words, clash: &ZoneClash) -> ClashLine {
     ClashLine {
         title: w.tv(
             "presence.clash.today",
-            &[("a", s(&clash.a.code)), ("b", s(&clash.b.code)), ("time", s(w.f.time_range(clash.from, clash.to)))],
+            &[
+                ("a", s(&clash.a.code)),
+                ("b", s(&clash.b.code)),
+                ("time", s(w.f.time_range(clash.from, clash.to))),
+            ],
         ),
         answer,
         why: why.unwrap_or_default(),
@@ -1004,22 +1187,40 @@ fn clash_line(w: &Words, clash: &ZoneClash) -> ClashLine {
 fn clash_answer(w: &Words, a: &AttendanceHealth, b: &AttendanceHealth) -> Option<String> {
     let pick = clash_pick(a, b);
     let why = pick.why?;
-    let picked = if pick.pick.as_deref() == Some(a.code.as_str()) { a } else { b };
+    let picked = if pick.pick.as_deref() == Some(a.code.as_str()) {
+        a
+    } else {
+        b
+    };
     let other = if std::ptr::eq(picked, a) { b } else { a };
     let left = |h: &AttendanceHealth| n(h.absences_left.unwrap_or(0.0));
     Some(match why {
         ClashWhy::None => w.tv("presence.clash.none", &[("code", s(&picked.code))]),
         ClashWhy::Fewer => w.tv(
             "presence.clash.fewer",
-            &[("code", s(&picked.code)), ("count", left(picked)), ("other", s(&other.code)), ("otherCount", left(other))],
+            &[
+                ("code", s(&picked.code)),
+                ("count", left(picked)),
+                ("other", s(&other.code)),
+                ("otherCount", left(other)),
+            ],
         ),
         ClashWhy::NoneOut => w.tv(
             "presence.clash.noneOut",
-            &[("code", s(&picked.code)), ("other", s(&other.code)), ("target", n(other.target))],
+            &[
+                ("code", s(&picked.code)),
+                ("other", s(&other.code)),
+                ("target", n(other.target)),
+            ],
         ),
         ClashWhy::SpareOut => w.tv(
             "presence.clash.spareOut",
-            &[("code", s(&picked.code)), ("count", left(picked)), ("other", s(&other.code)), ("target", n(other.target))],
+            &[
+                ("code", s(&picked.code)),
+                ("count", left(picked)),
+                ("other", s(&other.code)),
+                ("target", n(other.target)),
+            ],
         ),
         ClashWhy::BothNone => w.t("presence.clash.bothNone"),
         ClashWhy::Even => w.tv("presence.clash.even", &[("count", left(a))]),
@@ -1039,7 +1240,11 @@ struct RowContext<'a> {
 fn course_row(w: &Words, item: &CourseAttendance, group: PresenceGroup, ctx: &RowContext) -> Row {
     let health = &item.health;
     let meta = meta_parts(w, item, ctx);
-    let words = if ctx.signed_out { None } else { budget_words(w, health, ctx.so_far) };
+    let words = if ctx.signed_out {
+        None
+    } else {
+        budget_words(w, health, ctx.so_far)
+    };
     let own = ctx.inputs.own_targets.contains_key(&item.code);
     let mut said: Vec<String> = vec![format!("{} {}", item.code, item.name)];
     if let Some(words) = &words {
@@ -1051,7 +1256,11 @@ fn course_row(w: &Words, item: &CourseAttendance, group: PresenceGroup, ctx: &Ro
             let attended = health.attended.unwrap_or(0.0);
             said.push(w.tv(
                 "presence.row.count",
-                &[("attended", n(attended)), ("held", n(held)), ("percent", n(percent(attended, held)))],
+                &[
+                    ("attended", n(attended)),
+                    ("held", n(held)),
+                    ("percent", n(percent(attended, held))),
+                ],
             ));
         }
     } else {
@@ -1070,12 +1279,21 @@ fn course_row(w: &Words, item: &CourseAttendance, group: PresenceGroup, ctx: &Ro
     }
 }
 
-fn side(w: &Words, item: &CourseAttendance, group: PresenceGroup, own: bool, ctx: &RowContext) -> Side {
+fn side(
+    w: &Words,
+    item: &CourseAttendance,
+    group: PresenceGroup,
+    own: bool,
+    ctx: &RowContext,
+) -> Side {
     let health = &item.health;
     if ctx.signed_out {
         return Side::None;
     }
-    if matches!(group, PresenceGroup::Out | PresenceGroup::None | PresenceGroup::Spare | PresenceGroup::Unknown) {
+    if matches!(
+        group,
+        PresenceGroup::Out | PresenceGroup::None | PresenceGroup::Spare | PresenceGroup::Unknown
+    ) {
         let Some(words) = budget_words(w, health, ctx.so_far) else {
             return Side::None;
         };
@@ -1086,14 +1304,25 @@ fn side(w: &Words, item: &CourseAttendance, group: PresenceGroup, own: bool, ctx
                 let p = percent(attended, held);
                 (
                     w.tv("presence.share.short", &[("percent", n(p))]),
-                    w.tv("presence.row.count", &[("attended", n(attended)), ("held", n(held)), ("percent", n(p))]),
+                    w.tv(
+                        "presence.row.count",
+                        &[
+                            ("attended", n(attended)),
+                            ("held", n(held)),
+                            ("percent", n(p)),
+                        ],
+                    ),
                 )
             }
             None => (String::new(), String::new()),
         };
         return Side::Budget {
             bar: words.bar.as_ref().map(|b| bar_view(b, words.tone)),
-            bold: if quiet { String::new() } else { words.bold.clone() },
+            bold: if quiet {
+                String::new()
+            } else {
+                words.bold.clone()
+            },
             bold_tone: match words.tone {
                 BarTone::Neutral => Tone::Plain,
                 BarTone::Warning => Tone::Warning,
@@ -1123,39 +1352,62 @@ fn side_text(w: &Words, group: PresenceGroup, health: &AttendanceHealth) -> Stri
     if group == PresenceGroup::Edunex && health.edunex_closed > 0 {
         return w.tv(
             "presence.edunexTally",
-            &[("recorded", n(health.edunex_recorded as f64)), ("closed", n(health.edunex_closed as f64))],
+            &[
+                ("recorded", n(health.edunex_recorded as f64)),
+                ("closed", n(health.edunex_closed as f64)),
+            ],
         );
     }
     if matches!(group, PresenceGroup::Met | PresenceGroup::Missed)
         && let Some(held) = health.held.filter(|h| *h != 0.0)
     {
-        return w.tv("presence.row.final", &[("percent", n(percent(health.attended.unwrap_or(0.0), held)))]);
+        return w.tv(
+            "presence.row.final",
+            &[("percent", n(percent(health.attended.unwrap_or(0.0), held)))],
+        );
     }
     String::new()
 }
 
 /// The class going on now, else the next one (SIX's, else the weekly slot carried on).
-fn class_of(item: &CourseAttendance, ctx: &RowContext) -> Option<(Option<ClassSession>, f64, bool)> {
+fn class_of(
+    item: &CourseAttendance,
+    ctx: &RowContext,
+) -> Option<(Option<ClassSession>, f64, bool)> {
     let now = ctx.inputs.now;
     if let Some(live) = ctx.att.schedule.iter().find(|s| {
-        s.course_code == item.code && s.start <= now && now < s.end && !is_exam_activity(&s.activity)
+        s.course_code == item.code
+            && s.start <= now
+            && now < s.end
+            && !is_exam_activity(&s.activity)
     }) {
         return Some((Some(live.clone()), live.start, true));
     }
     if let Some(next) = &item.health.left.next {
         return Some((Some(next.clone()), next.start, false));
     }
-    item.health.left.upcoming.first().map(|m| (None, m.start, false))
+    item.health
+        .left
+        .upcoming
+        .first()
+        .map(|m| (None, m.start, false))
 }
 
 fn window_when(w: &Words, session: &PresenceSession, action: &PresenceAction) -> String {
     if action.activity == PresenceActivity::Assignment {
         return w.tv(
             "presence.row.handIn",
-            &[("day", s(day_label(w, session.closes_at))), ("time", s(w.f.time(session.closes_at)))],
+            &[
+                ("day", s(day_label(w, session.closes_at))),
+                ("time", s(w.f.time(session.closes_at))),
+            ],
         );
     }
-    format!("{}, {}", w.f.relative_day(session.opens_at), w.f.time_range(session.opens_at, session.closes_at))
+    format!(
+        "{}, {}",
+        w.f.relative_day(session.opens_at),
+        w.f.time_range(session.opens_at, session.closes_at)
+    )
 }
 
 /// The meta line: on now until when, or the next class and its room; signed out, the next Edunex window.
@@ -1164,7 +1416,10 @@ fn meta_parts(w: &Words, item: &CourseAttendance, ctx: &RowContext) -> Vec<Strin
     if ctx.signed_out {
         return match &item.next_window {
             Some((session, action)) => {
-                vec![w.tv("presence.row.window", &[("when", s(window_when(w, session, action)))])]
+                vec![w.tv(
+                    "presence.row.window",
+                    &[("when", s(window_when(w, session, action)))],
+                )]
             }
             None => vec![],
         };
@@ -1183,7 +1438,10 @@ fn meta_parts(w: &Words, item: &CourseAttendance, ctx: &RowContext) -> Vec<Strin
         at.as_ref().map(|a| a.1),
         Some(&item.code),
     ) {
-        return vec![w.tv("home.now.unread", &[("day", s(w.f.relative_day(day_noon(&day))))])];
+        return vec![w.tv(
+            "home.now.unread",
+            &[("day", s(w.f.relative_day(day_noon(&day))))],
+        )];
     }
     let Some((session, start, _)) = at else {
         return vec![];
@@ -1195,7 +1453,10 @@ fn meta_parts(w: &Words, item: &CourseAttendance, ctx: &RowContext) -> Vec<Strin
     let when = match w.f.day_offset(start) as i64 {
         0 => w.tv("presence.row.nextToday", &[("time", s(&time))]),
         1 => w.tv("presence.row.nextTomorrow", &[("time", s(&time))]),
-        _ => w.tv("presence.row.nextOn", &[("day", s(day_label(w, start))), ("time", s(&time))]),
+        _ => w.tv(
+            "presence.row.nextOn",
+            &[("day", s(day_label(w, start))), ("time", s(&time))],
+        ),
     };
     keep(vec![when, session.and_then(|s| s.room).unwrap_or_default()])
 }
@@ -1203,7 +1464,12 @@ fn meta_parts(w: &Words, item: &CourseAttendance, ctx: &RowContext) -> Vec<Strin
 fn one(key: &'static str, text: String, why: String, tone: Tone) -> Option<Line> {
     Some(Line {
         why: why.clone(),
-        statuses: vec![Status { key, text, why, tone }],
+        statuses: vec![Status {
+            key,
+            text,
+            why,
+            tone,
+        }],
         actions: vec![],
     })
 }
@@ -1216,11 +1482,14 @@ fn exception(w: &Words, item: &CourseAttendance, ctx: &RowContext) -> Option<Lin
     let health = &item.health;
     let now = ctx.inputs.now;
     let at = class_of(item, ctx);
-    let counts = matches!(health.counted_in, CountedIn::Six | CountedIn::Both | CountedIn::Unknown);
+    let counts = matches!(
+        health.counted_in,
+        CountedIn::Six | CountedIn::Both | CountedIn::Unknown
+    );
     let student = ctx.inputs.student.as_ref();
     // 1–2. Tandai Hadir for the class on now (or one that ended within the hour).
     if student.is_some() && counts {
-        let state = |id: &str| ctx.inputs.check_ins.get(id).map(|c| c.state.clone());
+        let state = |id: &str| ctx.inputs.check_ins.get(id).map(|c| c.state);
         let recent = ctx.att.schedule.iter().find(|s| {
             s.course_code == item.code
                 && !is_exam_activity(&s.activity)
@@ -1232,27 +1501,52 @@ fn exception(w: &Words, item: &CourseAttendance, ctx: &RowContext) -> Option<Lin
             && checking_in(session, now)
             && state(&session.id).unwrap_or(SixCheckInState::Waiting) == SixCheckInState::Waiting
         {
-            return one("checkIn", w.t("presence.row.watching"), w.t("presence.row.watchingWhy"), Tone::Muted);
+            return one(
+                "checkIn",
+                w.t("presence.row.watching"),
+                w.t("presence.row.watchingWhy"),
+                Tone::Muted,
+            );
         }
         if recent.is_some() {
-            return one("checkIn", w.t("presence.row.gone"), w.t("presence.row.goneWhy"), Tone::Muted);
+            return one(
+                "checkIn",
+                w.t("presence.row.gone"),
+                w.t("presence.row.goneWhy"),
+                Tone::Muted,
+            );
         }
     }
     // 3. Out of reach or finished below: the fix, calm, its actions blue.
     if matches!(health.state, AttendanceState::Out | AttendanceState::Missed)
-        && !ctx.zone.results.iter().any(|r| r.code == item.code && r.absent)
+        && !ctx
+            .zone
+            .results
+            .iter()
+            .any(|r| r.code == item.code && r.absent)
     {
         let mut actions = Vec::new();
         if let Some(st) = student {
-            actions.push(RowAction::Six { text: w.t("presence.checkSix"), url: six_timetable_url(&address(st), None) });
+            actions.push(RowAction::Six {
+                text: w.t("presence.checkSix"),
+                url: six_timetable_url(&address(st), None),
+            });
         }
         if health.state == AttendanceState::Out {
             let text = w.t("presence.changeTarget");
-            actions.push(RowAction::Target { said: format!("{text}: {}", item.code), text });
+            actions.push(RowAction::Target {
+                said: format!("{text}: {}", item.code),
+                text,
+            });
         }
         let why = w.t("presence.warn.out");
         return Some(Line {
-            statuses: vec![Status { key: "lecturer", text: w.t("presence.row.askLecturer"), why: why.clone(), tone: Tone::Muted }],
+            statuses: vec![Status {
+                key: "lecturer",
+                text: w.t("presence.row.askLecturer"),
+                why: why.clone(),
+                tone: Tone::Muted,
+            }],
             why,
             actions,
         });
@@ -1263,32 +1557,60 @@ fn exception(w: &Words, item: &CourseAttendance, ctx: &RowContext) -> Option<Lin
     {
         return one(
             "needed",
-            w.tv("presence.row.mustAttend", &[("date", s(day_label(w, needed.start)))]),
+            w.tv(
+                "presence.row.mustAttend",
+                &[("date", s(day_label(w, needed.start)))],
+            ),
             uncertain_text(w, needed.start, &ctx.inputs.events, Some(health.target)),
             Tone::Warning,
         );
     }
     // 5. The next class clashes with another course's (unless today's clash line says it).
-    let on_card = ctx.zone.clashes.iter().any(|c| c.a.code == item.code || c.b.code == item.code);
+    let on_card = ctx
+        .zone
+        .clashes
+        .iter()
+        .any(|c| c.a.code == item.code || c.b.code == item.code);
     if let Some(clash) = &item.clash
         && !on_card
     {
-        let mine: Vec<&ClassSession> = ctx.att.schedule.iter().filter(|s| s.course_code == item.code).collect();
-        let theirs: Vec<&ClassSession> = ctx.att.schedule.iter().filter(|s| s.course_code == clash.other).collect();
+        let mine: Vec<&ClassSession> = ctx
+            .att
+            .schedule
+            .iter()
+            .filter(|s| s.course_code == item.code)
+            .collect();
+        let theirs: Vec<&ClassSession> = ctx
+            .att
+            .schedule
+            .iter()
+            .filter(|s| s.course_code == clash.other)
+            .collect();
         let time = w.f.time_range(clash.from, clash.to);
         let head = if on_usual_slot(&clash.session, &mine) && on_usual_slot(&clash.with, &theirs) {
             w.tv(
                 "presence.row.clashEvery",
-                &[("code", s(&clash.other)), ("weekday", s(w.f.weekday(clash.from))), ("time", s(&time))],
+                &[
+                    ("code", s(&clash.other)),
+                    ("weekday", s(w.f.weekday(clash.from))),
+                    ("time", s(&time)),
+                ],
             )
         } else {
             w.tv(
                 "presence.row.clashOn",
-                &[("code", s(&clash.other)), ("day", s(day_label(w, clash.from))), ("time", s(&time))],
+                &[
+                    ("code", s(&clash.other)),
+                    ("day", s(day_label(w, clash.from))),
+                    ("time", s(&time)),
+                ],
             )
         };
         let (pick, tail) = if clash.pick.pick.as_deref() == Some(item.code.as_str()) {
-            (w.t("presence.row.pickThis"), w.t("presence.row.clashPicked"))
+            (
+                w.t("presence.row.pickThis"),
+                w.t("presence.row.clashPicked"),
+            )
         } else if clash.pick.pick.as_deref() == Some(clash.other.as_str()) {
             (
                 w.tv("presence.row.pickOther", &[("code", s(&clash.other))]),
@@ -1300,8 +1622,18 @@ fn exception(w: &Words, item: &CourseAttendance, ctx: &RowContext) -> Option<Lin
         return Some(Line {
             why: format!("{head} {tail}"),
             statuses: vec![
-                Status { key: "clash", text: w.tv("presence.row.clash", &[("code", s(&clash.other))]), why: head, tone: Tone::Warning },
-                Status { key: "pick", text: pick, why: tail, tone: Tone::Muted },
+                Status {
+                    key: "clash",
+                    text: w.tv("presence.row.clash", &[("code", s(&clash.other))]),
+                    why: head,
+                    tone: Tone::Warning,
+                },
+                Status {
+                    key: "pick",
+                    text: pick,
+                    why: tail,
+                    tone: Tone::Muted,
+                },
             ],
             actions: vec![],
         });
@@ -1315,7 +1647,9 @@ fn exception(w: &Words, item: &CourseAttendance, ctx: &RowContext) -> Option<Lin
         let time = w.f.time(session.closes_at);
         if health.counted_in == CountedIn::Both
             && action.activity != PresenceActivity::Course
-            && next.as_ref().is_some_and(|n| wib_day(session.opens_at) == wib_day(n.start))
+            && next
+                .as_ref()
+                .is_some_and(|n| wib_day(session.opens_at) == wib_day(n.start))
         {
             let mut lower = label.clone();
             if let Some(first) = lower.chars().next() {
@@ -1323,7 +1657,10 @@ fn exception(w: &Words, item: &CourseAttendance, ctx: &RowContext) -> Option<Lin
             }
             return one(
                 "window",
-                w.tv("presence.record.bothDo", &[("action", s(lower)), ("time", s(&time))]),
+                w.tv(
+                    "presence.record.bothDo",
+                    &[("action", s(lower)), ("time", s(&time))],
+                ),
                 String::new(),
                 Tone::Muted,
             );
@@ -1337,12 +1674,19 @@ fn exception(w: &Words, item: &CourseAttendance, ctx: &RowContext) -> Option<Lin
                     &[
                         (
                             "when",
-                            s(if assignment { day_label(w, session.closes_at) } else { window_when(w, session, action) }),
+                            s(if assignment {
+                                day_label(w, session.closes_at)
+                            } else {
+                                window_when(w, session, action)
+                            }),
                         ),
                         (
                             "action",
                             s(if assignment {
-                                w.tv("presence.row.byTime", &[("action", s(&label)), ("time", s(&time))])
+                                w.tv(
+                                    "presence.row.byTime",
+                                    &[("action", s(&label)), ("time", s(&time))],
+                                )
                             } else {
                                 label.clone()
                             }),
@@ -1361,7 +1705,10 @@ fn exception(w: &Words, item: &CourseAttendance, ctx: &RowContext) -> Option<Lin
     {
         return one(
             "maybe",
-            w.tv("presence.row.maybeNot", &[("date", s(day_label(w, first.start)))]),
+            w.tv(
+                "presence.row.maybeNot",
+                &[("date", s(day_label(w, first.start)))],
+            ),
             uncertain_text(w, first.start, &ctx.inputs.events, None),
             Tone::Warning,
         );
@@ -1370,13 +1717,16 @@ fn exception(w: &Words, item: &CourseAttendance, ctx: &RowContext) -> Option<Lin
     if let Some((Some(session), _, _)) = &at {
         let lab = session.activity.to_lowercase();
         if (lab.contains("praktikum") || lab.contains("tutorial"))
-            && ctx
-                .att
-                .schedule
-                .iter()
-                .any(|s| s.course_code == item.code && s.activity.trim().eq_ignore_ascii_case("kuliah"))
+            && ctx.att.schedule.iter().any(|s| {
+                s.course_code == item.code && s.activity.trim().eq_ignore_ascii_case("kuliah")
+            })
         {
-            return one("lab", w.t("presence.row.labRules"), w.t("presence.row.lab"), Tone::Muted);
+            return one(
+                "lab",
+                w.t("presence.row.labRules"),
+                w.t("presence.row.lab"),
+                Tone::Muted,
+            );
         }
     }
     None
@@ -1388,7 +1738,10 @@ fn uncertain_text(w: &Words, start: f64, events: &[CalendarEvent], target: Optio
     let event = period_of(events, start);
     if event.is_some_and(|e| e.kind == CalendarKind::Holiday) {
         return match target {
-            Some(t) => w.tv("presence.warn.neededHoliday", &[("date", s(&date)), ("target", n(t))]),
+            Some(t) => w.tv(
+                "presence.warn.neededHoliday",
+                &[("date", s(&date)), ("target", n(t))],
+            ),
             None => w.tv("presence.warn.uncertainHoliday", &[("date", s(&date))]),
         };
     }
@@ -1398,8 +1751,14 @@ fn uncertain_text(w: &Words, start: f64, events: &[CalendarEvent], target: Optio
         _ => "presence.period.off",
     });
     match target {
-        Some(t) => w.tv("presence.warn.needed", &[("date", s(&date)), ("period", s(&period)), ("target", n(t))]),
-        None => w.tv("presence.warn.uncertain", &[("date", s(&date)), ("period", s(&period))]),
+        Some(t) => w.tv(
+            "presence.warn.needed",
+            &[("date", s(&date)), ("period", s(&period)), ("target", n(t))],
+        ),
+        None => w.tv(
+            "presence.warn.uncertain",
+            &[("date", s(&date)), ("period", s(&period))],
+        ),
     }
 }
 
@@ -1417,13 +1776,23 @@ fn how_counted(w: &Words, att: &Attendance, student: Option<&SixStudent>, record
     }
     items.push(w.t("presence.how.six"));
     items.push(w.tv("presence.how.left", &[("date", s(&date))]));
-    for key in ["presence.how.uncertain", "presence.how.edunex", "presence.how.target", "presence.how.check"] {
+    for key in [
+        "presence.how.uncertain",
+        "presence.how.edunex",
+        "presence.how.target",
+        "presence.how.check",
+    ] {
         items.push(w.t(key));
     }
     How {
         title: w.t("presence.how"),
         items,
-        button: student.map(|st| (w.t("presence.openSix"), six_timetable_url(&address(st), None))),
+        button: student.map(|st| {
+            (
+                w.t("presence.openSix"),
+                six_timetable_url(&address(st), None),
+            )
+        }),
     }
 }
 
@@ -1436,10 +1805,17 @@ fn dates(w: &Words, att: &Attendance) -> String {
     if !estimated || att.schedule.is_empty() {
         return w.tv("presence.estimateEnd", &[("date", s(&date))]);
     }
-    let latest = att.schedule.iter().map(|s| s.start).fold(f64::NEG_INFINITY, f64::max);
+    let latest = att
+        .schedule
+        .iter()
+        .map(|s| s.start)
+        .fold(f64::NEG_INFINITY, f64::max);
     let month = wib_day(latest);
     let year = edunex_core::js::number(&month[..4]);
     let m = edunex_core::js::number(&month[5..7]);
     let covered = edunex_core::js::date_utc(year, m, 1.0, 0.0, 0.0, 0.0) - 7.0 * HOUR - DAY / 2.0;
-    w.tv("presence.estimate", &[("date", s(&date)), ("day", s(w.f.day_month(covered)))])
+    w.tv(
+        "presence.estimate",
+        &[("date", s(&date)), ("day", s(w.f.day_month(covered)))],
+    )
 }

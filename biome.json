@@ -1,25 +1,101 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
   "files": {
-    "includes": ["**", "!test/fixtures", "!package-lock.json", "!skills-lock.json", "!.agents", "!.claude", "!assets", "!dist", "!release", "!.scratch"]
+    "includes": [
+      "**",
+      "!test/fixtures",
+      "!package-lock.json",
+      "!skills-lock.json",
+      "!.agents",
+      "!.claude",
+      "!assets",
+      "!dist",
+      "!release",
+      "!.scratch",
+      "!crates/core/strings.json",
+      "!crates/*/tests/samples",
+      "!test/differential/golden",
+      "!scripts/rust/demo-snapshot.json",
+      "!crates/engine/tests/ts-store"
+    ]
   },
-  "css": { "parser": { "tailwindDirectives": true } },
-  "markdown": { "formatter": { "enabled": false } },
-  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 160 },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "markdown": {
+    "formatter": {
+      "enabled": false
+    }
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 160
+  },
   "javascript": {
-    "formatter": { "quoteStyle": "double", "semicolons": "always", "trailingCommas": "all", "arrowParentheses": "always" }
+    "formatter": {
+      "quoteStyle": "double",
+      "semicolons": "always",
+      "trailingCommas": "all",
+      "arrowParentheses": "always"
+    }
   },
-  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
   "overrides": [
-    { "includes": ["src/**"], "plugins": ["./biome-plugins/no-em-dash-copy.grit"] },
-    { "includes": ["src/core/strings/**"], "plugins": ["./biome-plugins/no-semicolon-copy.grit"] },
-    { "includes": ["scripts/demo/**"], "linter": { "rules": { "performance": { "useDomNodeTextContent": "off" } } } },
-    { "includes": ["site/src/site.css"], "linter": { "rules": { "style": { "noDescendingSpecificity": "off" } } } },
+    {
+      "includes": ["src/**"],
+      "plugins": ["./biome-plugins/no-em-dash-copy.grit"]
+    },
+    {
+      "includes": ["src/core/strings/**"],
+      "plugins": ["./biome-plugins/no-semicolon-copy.grit"]
+    },
+    {
+      "includes": ["scripts/demo/**"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "useDomNodeTextContent": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["site/src/site.css"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDescendingSpecificity": "off"
+          }
+        }
+      }
+    },
     {
       "includes": ["mobile/src/**"],
       "linter": {
-        "rules": { "correctness": { "noReactNativeRawText": { "level": "error", "options": { "skip": ["Meta", "Pill", "Quiet"] } } } }
+        "rules": {
+          "correctness": {
+            "noReactNativeRawText": {
+              "level": "error",
+              "options": {
+                "skip": ["Meta", "Pill", "Quiet"]
+              }
+            }
+          }
+        }
       }
     }
   ],
@@ -28,12 +104,26 @@
     "rules": {
       "preset": "recommended",
       "a11y": {
-        "noLabelWithoutControl": { "level": "error", "options": { "inputComponents": ["ScoreInput", "Switch"] } }
+        "noLabelWithoutControl": {
+          "level": "error",
+          "options": {
+            "inputComponents": ["ScoreInput", "Switch"]
+          }
+        }
       },
-      "style": { "noNonNullAssertion": "off" },
-      "correctness": { "noComponentHookFactories": "off" },
-      "suspicious": { "noAssignInExpressions": "off", "noControlCharactersInRegex": "off" },
-      "complexity": { "noImportantStyles": "off" }
+      "style": {
+        "noNonNullAssertion": "off"
+      },
+      "correctness": {
+        "noComponentHookFactories": "off"
+      },
+      "suspicious": {
+        "noAssignInExpressions": "off",
+        "noControlCharactersInRegex": "off"
+      },
+      "complexity": {
+        "noImportantStyles": "off"
+      }
     }
   }
 }

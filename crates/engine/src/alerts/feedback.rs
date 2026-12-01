@@ -4,10 +4,10 @@
 //! announces only the last three days.
 
 use super::data::parse;
-use super::shared::js::{collapse_spaces, is_space, js_len, js_slice_to, trim};
-use super::shared::meetings::html_text;
 use super::shared::records::handed_back_at;
 use super::{AlertDraft, Change, Context, text};
+use edunex_core::course_materials::html_text;
+use edunex_core::js::{collapse_spaces, is_space, js_len, js_slice_to, trim};
 use edunex_core::json::number_to_string;
 use edunex_core::models::{AlertKind, Route, SourceId, Task, TaskMessageFrom, TaskThread};
 use std::collections::{HashMap, HashSet};

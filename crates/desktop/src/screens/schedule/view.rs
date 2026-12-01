@@ -5,6 +5,7 @@
 
 use super::world::{Words, World, facts_label, n, s};
 use crate::vm::ColorId;
+use edunex_core::attendance_health::{AttendanceHealth, AttendanceState, CountedIn};
 use edunex_core::exams::{ExamSources, merge_exams};
 use edunex_core::models::{
     AcademicCalendar, Announcement, CalendarEvent, CalendarKind, ClassSession, CourseOutline,
@@ -403,6 +404,8 @@ pub struct Input {
     pub presence: BTreeMap<String, Vec<PresenceSession>>,
     pub student: Option<SixStudent>,
     exam_ids: HashMap<String, String>,
+    /// Each course's attendance, as Presensi works it out (the details' `AttendanceFact`).
+    health: HashMap<String, AttendanceHealth>,
 }
 
 impl Input {
@@ -512,6 +515,9 @@ impl Input {
             presence: presence.unwrap_or_default(),
             student,
             exam_ids,
+            health: crate::screens::presence::view::attendance(world)
+                .map(|a| a.courses.into_iter().map(|c| (c.code, c.health)).collect())
+                .unwrap_or_default(),
         })
     }
 
@@ -1073,20 +1079,20 @@ fn lay_out(day: &ScheduleDay) -> Vec<Laid<'_>> {
             continue;
         }
         let base = out.len();
-        for i in 0..group.len() {
+        for (i, item) in group.iter().enumerate() {
             let below = under(i);
             let mut depth = 0;
             for &o in &below {
                 let other = &mut out[base + o];
-                other.until = other.until.min(group[i].start());
+                other.until = other.until.min(item.start());
                 depth = depth.max(other.depth + 1);
             }
             out.push(Laid {
-                item: group[i].clone(),
+                item: item.clone(),
                 column: 0,
                 columns: 1,
                 depth,
-                until: group[i].end(),
+                until: item.end(),
             });
         }
     }
@@ -1483,6 +1489,33 @@ fn fact(icon: Glyph, text: String) -> Fact {
     }
 }
 
+/// What's left of the course's absences ("Sisa jatah absen 2×"), where attendance counts behind it; where alone
+/// when there's no count to say (`AttendanceFact`).
+fn attendance_fact(ctx: &Ctx, code: &str) -> Option<Fact> {
+    use crate::screens::presence::labels::{self, budget_label, state_tone};
+    let health = ctx.input.health.get(code)?;
+    if health.counted_in == CountedIn::Unknown {
+        return None;
+    }
+    let place = ctx.t(&format!("schedule.countedIn.{}", health.counted_in.key()));
+    if health.state == AttendanceState::Unknown {
+        return Some(fact(Glyph::Hand, place));
+    }
+    Some(Fact {
+        tone: match state_tone(health.state) {
+            labels::Tone::Danger => Tone::Danger,
+            labels::Tone::Warning => Tone::Warning,
+            labels::Tone::Success => Tone::Success,
+            labels::Tone::Faint => Tone::Faint,
+            labels::Tone::Muted => Tone::Muted,
+            labels::Tone::Plain => Tone::Plain,
+        },
+        strong: true,
+        why: Some(format!("{place}.")),
+        ..fact(Glyph::Hand, budget_label(ctx.w, health))
+    })
+}
+
 fn open_course(ctx: &Ctx, code: &str, primary: bool) -> Action {
     Action {
         label: ctx.t("schedule.openCourse"),
@@ -1693,6 +1726,11 @@ fn class_details(ctx: &Ctx, c: &ScheduledClass) -> Details {
             )
         });
     }
+    if !c.exam
+        && let Some(f) = attendance_fact(ctx, code)
+    {
+        facts.push(f);
+    }
     let presence = if c.exam {
         None
     } else {
@@ -1765,6 +1803,9 @@ fn meeting_details(ctx: &Ctx, m: &Meeting, not_in_six: bool) -> Details {
             why: Some(ctx.t("schedule.notInSix.long")),
             ..fact(Glyph::Info, ctx.t("schedule.notInSix"))
         });
+    }
+    if let Some(f) = attendance_fact(ctx, &m.code) {
+        facts.push(f);
     }
     let mut actions = Vec::new();
     if let Some(link) = &m.link {

@@ -11,13 +11,54 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::rc::Rc;
 
-/// The snapshot as JSON. `vm::Data` keeps its datasets private on this branch, so this reads the demo's file
-/// (the same one `vm::Data::load` reads); once `vm::Data::dataset` is public, it reads `data` instead.
-fn root(_data: &vm::Data) -> Rc<Value> {
+/// The snapshot as one JSON tree (the demo file's shape: `datasets`, `statuses`, `settings`, `now`, `derived`),
+/// built once per snapshot the window is handed. The snapshot doesn't carry when each dataset was read, so a
+/// dataset's `fetchedAt` is its source's last good read (`updatedAt`).
+fn root(data: &vm::Data) -> Rc<Value> {
     thread_local! {
-        static ROOT: Rc<Value> = Rc::new(serde_json::from_str(vm::SNAPSHOT).expect("the snapshot is JSON"));
+        static CACHE: std::cell::RefCell<Option<(Vec<usize>, Rc<Value>)>> = const { std::cell::RefCell::new(None) };
     }
-    ROOT.with(Rc::clone)
+    let snapshot = data.snapshot();
+    // The same snapshot shares its datasets (Arc): their addresses and the moment say whether it's new.
+    let mut key: Vec<usize> = snapshot
+        .datasets
+        .values()
+        .map(|v| std::sync::Arc::as_ptr(v) as usize)
+        .collect();
+    key.push(snapshot.now as usize);
+    key.push(snapshot.statuses.as_ptr() as usize);
+    if let Some(root) = CACHE.with(|c| {
+        c.borrow()
+            .as_ref()
+            .filter(|(k, _)| *k == key)
+            .map(|(_, r)| r.clone())
+    }) {
+        return root;
+    }
+    let updated = |source: &str| {
+        snapshot
+            .statuses
+            .iter()
+            .find(|s| s["source"] == source)
+            .map_or(Value::Null, |s| s["updatedAt"].clone())
+    };
+    let datasets: Vec<Value> = snapshot
+        .datasets
+        .iter()
+        .map(|(name, value)| {
+            let source = name.split('.').next().unwrap_or_default();
+            serde_json::json!({ "name": name, "value": value.as_ref(), "fetchedAt": updated(source) })
+        })
+        .collect();
+    let root = Rc::new(serde_json::json!({
+        "datasets": datasets,
+        "statuses": snapshot.statuses,
+        "settings": snapshot.settings,
+        "now": snapshot.now,
+        "derived": snapshot.derived.as_deref().cloned().unwrap_or(Value::Null),
+    }));
+    CACHE.with(|c| *c.borrow_mut() = Some((key, root.clone())));
+    root
 }
 
 /// A source's connection, as the status feed says it (`SourceState`).
@@ -90,7 +131,27 @@ impl World {
                     color: color_id(colors[code].as_str().unwrap_or("")),
                 })
             })
-            .collect();
+            .collect::<Vec<_>>();
+        // Off the demo there's no `derived` yet (the shell's term courses and colors aren't ported): Edunex's
+        // courses, with the colors the Student saved (`local.courseColors`), stand in.
+        let courses = if courses.is_empty() {
+            let saved = &dataset_in(&root, "local.courseColors")["picks"];
+            dataset_in(&root, "edunex.courses")
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|c| {
+                    let code = c["code"].as_str()?;
+                    Some(TermCourse {
+                        code: code.into(),
+                        name: c["name"].as_str().unwrap_or(code).into(),
+                        color: color_id(saved[code]["color"].as_str().unwrap_or("")),
+                    })
+                })
+                .collect()
+        } else {
+            courses
+        };
         World {
             now: root["now"].as_f64().expect("the snapshot has its moment"),
             courses,
@@ -215,6 +276,14 @@ impl World {
             }
         }
     }
+}
+
+fn dataset_in<'a>(root: &'a Value, name: &str) -> &'a Value {
+    root["datasets"]
+        .as_array()
+        .and_then(|all| all.iter().find(|d| d["name"] == name))
+        .map(|d| &d["value"])
+        .unwrap_or(&Value::Null)
 }
 
 fn color_id(id: &str) -> vm::ColorId {

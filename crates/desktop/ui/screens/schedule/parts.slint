@@ -493,12 +493,8 @@ component DayHead inherits VerticalLayout {
             border-radius: 14px;
             background: day.today ? Theme.accent : transparent;
             // Centred in its 28 px box (place-items-center); a wide day's box sits a pixel left (-ml-px).
-            x: day.wide && !day.today ? -1px : 0px;
-            Text {
-                width: parent.width;
-                height: parent.height;
-                horizontal-alignment: center;
-                vertical-alignment: center;
+            date := Text {
+                x: (parent.width - self.width) / 2 - (day.wide && !day.today ? 1px : 0px);
                 text: day.date;
                 font-size: Theme.title;
                 font-weight: 600;
@@ -761,10 +757,7 @@ component MonthCell inherits Rectangle {
                 border-radius: 12px;
                 background: cell.today ? Theme.accent : transparent;
                 num := Text {
-                    width: parent.width;
-                    height: parent.height;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
+                    x: (parent.width - self.width) / 2;
                     text: cell.number;
                     font-size: Theme.caption;
                     font-weight: 600;

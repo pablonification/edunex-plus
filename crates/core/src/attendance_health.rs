@@ -198,7 +198,10 @@ pub fn lecture_period(
         .filter(|e| e.kind == CalendarKind::LectureEnd)
         .collect();
     let end = match term.filter(|t| !t.is_empty()) {
-        Some(term) => ends.iter().find(|e| e.term.as_deref() == Some(term)).copied(),
+        Some(term) => ends
+            .iter()
+            .find(|e| e.term.as_deref() == Some(term))
+            .copied(),
         None => {
             let mut later: Vec<_> = ends
                 .iter()
@@ -323,9 +326,10 @@ pub fn meetings_left(
             day += DAY;
         }
     }
-    sort_by(&mut upcoming, &|a: &UpcomingMeeting, b: &UpcomingMeeting| {
-        cmp(a.start, b.start)
-    });
+    sort_by(
+        &mut upcoming,
+        &|a: &UpcomingMeeting, b: &UpcomingMeeting| cmp(a.start, b.start),
+    );
     MeetingsLeft {
         count: upcoming.iter().filter(|m| !m.uncertain).count(),
         estimated: upcoming.iter().any(|m| m.estimated),
@@ -500,7 +504,10 @@ pub fn absence_budget(health: &AttendanceHealth) -> Option<AbsenceBudget> {
     let (attended, held, absences_left) = (health.attended?, health.held?, health.absences_left?);
     if !matches!(
         health.state,
-        AttendanceState::Safe | AttendanceState::Risk | AttendanceState::None | AttendanceState::Out
+        AttendanceState::Safe
+            | AttendanceState::Risk
+            | AttendanceState::None
+            | AttendanceState::Out
     ) {
         return None;
     }
@@ -666,7 +673,11 @@ pub fn clash_pick(a: &AttendanceHealth, b: &AttendanceHealth) -> ClashPick {
         return none;
     }
     if a.state == AttendanceState::Out || b.state == AttendanceState::Out {
-        let pick = if a.state == AttendanceState::Out { b } else { a };
+        let pick = if a.state == AttendanceState::Out {
+            b
+        } else {
+            a
+        };
         return ClashPick {
             pick: Some(pick.code.clone()),
             why: Some(if pick.state == AttendanceState::None {
@@ -825,11 +836,14 @@ pub fn day_answer(
             unread: extra,
         });
     }
-    let mut coming: Vec<&UpcomingMeeting> =
-        courses.iter().flat_map(|h| h.left.upcoming.iter()).collect();
-    sort_by(&mut coming, &|a: &&UpcomingMeeting, b: &&UpcomingMeeting| {
-        cmp(a.start, b.start)
-    });
+    let mut coming: Vec<&UpcomingMeeting> = courses
+        .iter()
+        .flat_map(|h| h.left.upcoming.iter())
+        .collect();
+    sort_by(
+        &mut coming,
+        &|a: &&UpcomingMeeting, b: &&UpcomingMeeting| cmp(a.start, b.start),
+    );
     let next = coming
         .iter()
         .find(|m| !m.uncertain)
@@ -859,7 +873,11 @@ pub fn day_answer(
 const TEACHING_DAY_ENDS: f64 = 18.0 * HOUR;
 
 /// The days, from now on, with a class SIX shows that the app couldn't read.
-pub fn unread_days_ahead(unread: &[UnreadSession], schedule: &[ClassSession], now: f64) -> Vec<String> {
+pub fn unread_days_ahead(
+    unread: &[UnreadSession],
+    schedule: &[ClassSession],
+    now: f64,
+) -> Vec<String> {
     let today = wib_day(now);
     let ends = schedule
         .iter()
@@ -975,7 +993,11 @@ pub fn presence_action(session: &PresenceSession, tasks: &[Task]) -> PresenceAct
     let n = crate::json::number_to_string;
     let fallback = match (activity, first, &task) {
         (PresenceActivity::Module, Some(link), _) => {
-            format!("{EDUNEX_WEB}/courses/{}/preview/{}", n(session.course_id), link.id)
+            format!(
+                "{EDUNEX_WEB}/courses/{}/preview/{}",
+                n(session.course_id),
+                link.id
+            )
         }
         (_, _, Some(task)) if task.module_id.is_some() => format!(
             "{EDUNEX_WEB}/courses/{}/preview/{}",

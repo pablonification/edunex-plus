@@ -465,6 +465,8 @@ fn offline_or_connecting_says_so_calmly_without_a_sign_in_button() {
 fn empty_nothing_from_edunex_or_six_still_says_what_six_unlocks() {
     let mut json = signed_out();
     json["derived"]["termCourses"] = json!([]);
+    // No course anywhere: neither the shell's nor Edunex's list (the fallback off the demo).
+    World::with_dataset(&mut json, "edunex.courses", Value::Null);
     let g = build(&json, Lang::Id, &State::default());
     let p = without(&g);
     assert!(p.courses.is_empty());

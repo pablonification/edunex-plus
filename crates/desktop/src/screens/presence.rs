@@ -3,9 +3,9 @@
 //! model is worked out in `presence/view.rs` from the datasets by `crates/core`; this file puts it on the page.
 
 pub mod labels;
-pub mod view;
 #[cfg(test)]
 mod tests;
+pub mod view;
 
 use crate::screens::schedule::world::World;
 use crate::ui::{course_color, model};
@@ -16,7 +16,9 @@ use slint::{Color, ComponentHandle, SharedString};
 use std::cell::Cell;
 use view::{BarView, PresenceView, RowAction, Side};
 
-use crate::{PBar, PCheckIn, PClash, PGroup, PKeyExample, PResult, PRow, PStatus, PTarget, PWindow};
+use crate::{
+    PBar, PCheckIn, PClash, PGroup, PKeyExample, PResult, PRow, PStatus, PTarget, PWindow,
+};
 
 thread_local! {
     /// "Mengerti" closes the key for as long as the app is open (Electron also saves `budgetExplained`).
@@ -104,7 +106,15 @@ fn row(r: &view::Row) -> PRow {
     };
     match &r.side {
         Side::None => {}
-        Side::Budget { bar: b, bold, bold_tone, own, share, share_said, label } => {
+        Side::Budget {
+            bar: b,
+            bold,
+            bold_tone,
+            own,
+            share,
+            share_said,
+            label,
+        } => {
             out.side = 1;
             out.bar = bar(b.as_ref());
             out.bold = bold.as_str().into();
@@ -187,17 +197,50 @@ fn put(window: &AppWindow, v: &PresenceView, now: f64) {
     }
     page.set_key_button(v.key_button.clone().unwrap_or_default().into());
     let note = v.six_note.clone();
-    page.set_note_title(note.as_ref().map(|n| n.title.clone()).unwrap_or_default().into());
-    page.set_note_body(note.as_ref().map(|n| n.body.clone()).unwrap_or_default().into());
-    page.set_note_button(note.as_ref().map(|n| n.button.clone()).unwrap_or_default().into());
+    page.set_note_title(
+        note.as_ref()
+            .map(|n| n.title.clone())
+            .unwrap_or_default()
+            .into(),
+    );
+    page.set_note_body(
+        note.as_ref()
+            .map(|n| n.body.clone())
+            .unwrap_or_default()
+            .into(),
+    );
+    page.set_note_button(
+        note.as_ref()
+            .map(|n| n.button.clone())
+            .unwrap_or_default()
+            .into(),
+    );
     page.set_note_url(note.map(|n| n.url).unwrap_or_default().into());
     page.set_now_label(v.now_label.as_str().into());
     page.set_open_label(v.open_label.as_str().into());
     page.set_check_in_label(v.check_in_label.as_str().into());
     let sign_in = v.sign_in.clone();
-    page.set_sign_in_title(sign_in.as_ref().map(|s| s.title.clone()).unwrap_or_default().into());
-    page.set_sign_in_why(sign_in.as_ref().map(|s| s.why.clone()).unwrap_or_default().into());
-    page.set_sign_in_button(sign_in.as_ref().map(|s| s.button.clone()).unwrap_or_default().into());
+    page.set_sign_in_title(
+        sign_in
+            .as_ref()
+            .map(|s| s.title.clone())
+            .unwrap_or_default()
+            .into(),
+    );
+    page.set_sign_in_why(
+        sign_in
+            .as_ref()
+            .map(|s| s.why.clone())
+            .unwrap_or_default()
+            .into(),
+    );
+    page.set_sign_in_button(
+        sign_in
+            .as_ref()
+            .map(|s| s.button.clone())
+            .unwrap_or_default()
+            .into(),
+    );
     page.set_sign_in_quiet(sign_in.is_some_and(|s| s.quiet));
     page.set_check_ins(model(
         v.check_ins
@@ -222,7 +265,8 @@ fn put(window: &AppWindow, v: &PresenceView, now: f64) {
                 button: w.button.as_str().into(),
                 primary: w.primary,
                 task: w.task.is_some(),
-                left: ((w.closes_at - now) / (w.closes_at - w.opens_at).max(1.0)).clamp(0.0, 1.0) as f32,
+                left: ((w.closes_at - now) / (w.closes_at - w.opens_at).max(1.0)).clamp(0.0, 1.0)
+                    as f32,
                 soon: w.closes_at - now < 15.0 * 60_000.0,
                 left_label: w.left_label.as_str().into(),
                 said: w.said.as_str().into(),
@@ -242,8 +286,18 @@ fn put(window: &AppWindow, v: &PresenceView, now: f64) {
                 danger: r.danger,
                 title: r.title.as_str().into(),
                 body: r.body.as_str().into(),
-                button: r.button.as_ref().map(|b| b.0.clone()).unwrap_or_default().into(),
-                url: r.button.as_ref().map(|b| b.1.clone()).unwrap_or_default().into(),
+                button: r
+                    .button
+                    .as_ref()
+                    .map(|b| b.0.clone())
+                    .unwrap_or_default()
+                    .into(),
+                url: r
+                    .button
+                    .as_ref()
+                    .map(|b| b.1.clone())
+                    .unwrap_or_default()
+                    .into(),
             })
             .collect(),
     ));
@@ -258,8 +312,20 @@ fn put(window: &AppWindow, v: &PresenceView, now: f64) {
             })
             .collect(),
     ));
-    page.set_week_note(v.week_note.as_ref().map(|w| w.0.clone()).unwrap_or_default().into());
-    page.set_week_note_why(v.week_note.as_ref().map(|w| w.1.clone()).unwrap_or_default().into());
+    page.set_week_note(
+        v.week_note
+            .as_ref()
+            .map(|w| w.0.clone())
+            .unwrap_or_default()
+            .into(),
+    );
+    page.set_week_note_why(
+        v.week_note
+            .as_ref()
+            .map(|w| w.1.clone())
+            .unwrap_or_default()
+            .into(),
+    );
     match &v.key {
         Some(k) => {
             page.set_key_title(k.title.as_str().into());
@@ -283,8 +349,20 @@ fn put(window: &AppWindow, v: &PresenceView, now: f64) {
         }
         None => page.set_key_title("".into()),
     }
-    page.set_empty_title(v.empty.as_ref().map(|e| e.0.clone()).unwrap_or_default().into());
-    page.set_empty_hint(v.empty.as_ref().map(|e| e.1.clone()).unwrap_or_default().into());
+    page.set_empty_title(
+        v.empty
+            .as_ref()
+            .map(|e| e.0.clone())
+            .unwrap_or_default()
+            .into(),
+    );
+    page.set_empty_hint(
+        v.empty
+            .as_ref()
+            .map(|e| e.1.clone())
+            .unwrap_or_default()
+            .into(),
+    );
     page.set_groups(model(
         v.groups
             .iter()
@@ -300,8 +378,20 @@ fn put(window: &AppWindow, v: &PresenceView, now: f64) {
         Some(h) => {
             page.set_how_title(h.title.as_str().into());
             page.set_how_items(strings(&h.items));
-            page.set_how_button(h.button.as_ref().map(|b| b.0.clone()).unwrap_or_default().into());
-            page.set_how_url(h.button.as_ref().map(|b| b.1.clone()).unwrap_or_default().into());
+            page.set_how_button(
+                h.button
+                    .as_ref()
+                    .map(|b| b.0.clone())
+                    .unwrap_or_default()
+                    .into(),
+            );
+            page.set_how_url(
+                h.button
+                    .as_ref()
+                    .map(|b| b.1.clone())
+                    .unwrap_or_default()
+                    .into(),
+            );
         }
         None => page.set_how_title("".into()),
     }

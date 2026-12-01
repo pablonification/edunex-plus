@@ -5,6 +5,28 @@ below are that slice's, with names updated. The window's `.slint` is split: `ui/
 (structs the Rust side fills), `ui/widgets.slint`, `ui/shell.slint` (sidebar, top bar), `ui/status-panel.slint`,
 `ui/app.slint` (the window), and one file per screen in `ui/screens/`; view models in `src/vm*`.
 
+## Data (`src/data.rs`, `src/notify.rs`)
+
+The window draws from the engine (ADR 0001, saved data first): `data::DataLayer` starts the `Engine` with its
+alerts and report wired in (`engine::wiring::Wiring`), on a store in the OS data folder's `edunex-plus-native`
+(`~/.local/share/edunex-plus-native` on Linux; `EDUNEX_DATA_DIR` instead, for tests), never the Electron app's
+folder. It loads what's saved, hands the window that snapshot before the first frame, then starts the feeds;
+every change the engine publishes reaches the window as a fresh `data::Snapshot` (coalesced, on the UI thread
+through `slint::invoke_from_event_loop`). Sessions and the phone's topic live in the OS keyring under the
+service **`edunex-plus`** (`data::KeyringVault`); the sign-in spike's `edunex-plus-spike*` entries are never read.
+`vm::Data` reads datasets, statuses and settings from the snapshot (`Data::from_snapshot`); `Data::load()` is
+the demo's file, as before.
+
+- **`--demo`** (or `EDUNEX_DEMO=1`): the demo's saved datasets (`scripts/rust/demo-snapshot.json`) in a store in
+  memory, loaded the way saved data is, on a clock stopped at the demo's moment, with no feeds and no keyring:
+  pictures and the bench stay reproducible. Only the demo has Beranda's reasoning (`derived`, worked out by the
+  TS core); off the demo those parts of Beranda stay empty until `crates/core` works them out.
+- **Notifications:** each alert notice goes to `notify::Notifier`; on Linux `org.freedesktop.Notifications` over
+  the session bus (`zbus`, already linked by the keyring's Secret Service store), from a thread of its own;
+  elsewhere, stderr for now. Tests use `notify::Recorded`.
+- **Tests:** `cargo test -p edunex-desktop --test data` (the demo); with the pretend world,
+  `EDUNEX_NODE_BIN=/home/pabs/tools/node22/bin cargo test -p edunex-desktop --test data -- --ignored`.
+
 ## The slice's notes
 
 The UI bake-off's Slint slice (ADR 0019): Edunex Plus's shell and Beranda on the demo's snapshot, drawn with
@@ -25,6 +47,7 @@ Slint. Its twin is `crates/bakeoff-gpui`; the lead measures both and deletes the
 . ~/.cargo/env
 export CARGO_TARGET_DIR=/home/pabs/.cache/edunex-rust-target CARGO_BUILD_JOBS=3
 cargo run -p edunex-desktop                          # dev (both binaries build; the webview helper sits beside it)
+cargo run -p edunex-desktop -- --demo                # the demo's data, nothing read (pictures, the bench)
 cargo build -p edunex-desktop --release              # release: root profile (opt-level s, fat LTO, abort, strip)
 $CARGO_TARGET_DIR/release/edunex-plus             # needs $CARGO_TARGET_DIR/release/edunex-plus-webview beside it
 xvfb-run -a -s "-screen 0 1280x800x24" <binary>     # no display

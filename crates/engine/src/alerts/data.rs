@@ -20,6 +20,16 @@ pub trait DataSource {
     fn fetched_at(&self, name: &str) -> Option<f64>;
 }
 
+/// The engine's store: what the engine hands the alerts and the report.
+impl DataSource for crate::store::DatasetStore {
+    fn value(&self, name: &str) -> Option<Value> {
+        self.get_value(name)
+    }
+    fn fetched_at(&self, name: &str) -> Option<f64> {
+        crate::store::DatasetStore::fetched_at(self, name)
+    }
+}
+
 /// Datasets in memory: tests, and the center's own replays.
 #[derive(Debug, Clone, Default)]
 pub struct MemoryData {

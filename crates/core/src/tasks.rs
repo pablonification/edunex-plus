@@ -469,7 +469,7 @@ pub(crate) mod tests {
             ]
         );
         assert_eq!(steps[1].edit, Some(None));
-        assert!(edited_after_submit(&t) == false);
+        assert!(!edited_after_submit(&t));
     }
 
     #[test]

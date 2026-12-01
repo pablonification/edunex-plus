@@ -23,6 +23,15 @@ pub trait Clock: Send + Sync {
         let at = self.now() + ms;
         self.sleep_until(at);
     }
+
+    /// Lets the work started so far go as far as it can before the caller goes on: on the step clock (tests,
+    /// the differential harness), so that what TS starts in order is started in that order here too. Nothing
+    /// on the computer's clock, where order within a moment isn't promised by anything anyway. From the first
+    /// settle until [`Clock::settled`], answers wait: TS handles an answer only once what runs at once has
+    /// started.
+    fn settle(&self) {}
+    /// Done starting things in order: answers held meanwhile go on.
+    fn settled(&self) {}
 }
 
 /// The computer's clock.

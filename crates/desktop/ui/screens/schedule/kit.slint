@@ -386,6 +386,8 @@ export component Segmented inherits Rectangle {
 export component PageHeader inherits HorizontalLayout {
     in property <string> title;
     in property <string> description;
+    // The actions at the title's top (`items-start`, Presensi) instead of its last line.
+    in property <bool> actions-top;
     spacing: 32px;
     alignment: space-between;
     VerticalLayout {
@@ -411,7 +413,7 @@ export component PageHeader inherits HorizontalLayout {
         }
     }
     VerticalLayout {
-        alignment: end;
+        alignment: root.actions-top ? start : end;
         HorizontalLayout {
             spacing: 8px;
             @children

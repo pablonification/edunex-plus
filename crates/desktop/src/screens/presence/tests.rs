@@ -27,7 +27,12 @@ fn row<'a>(v: &'a PresenceView, code: &str) -> &'a super::view::Row {
 
 fn budget(r: &super::view::Row) -> (String, String, Tone) {
     match &r.side {
-        Side::Budget { bold, share, bold_tone, .. } => (bold.clone(), share.clone(), *bold_tone),
+        Side::Budget {
+            bold,
+            share,
+            bold_tone,
+            ..
+        } => (bold.clone(), share.clone(), *bold_tone),
         other => panic!("{} has no budget: {other:?}", r.code),
     }
 }
@@ -37,40 +42,92 @@ fn the_demo_reads_as_electrons_presensi() {
     let v = demo(Lang::Id);
     assert_eq!(v.title, "Presensi");
     assert!(!v.loading);
-    assert_eq!(v.day_line, "Hari ini, hanya PL3002 yang masih ada jatah absen.");
+    assert_eq!(
+        v.day_line,
+        "Hari ini, hanya PL3002 yang masih ada jatah absen."
+    );
     let targets = v.targets.as_ref().expect("the Targets button");
-    assert_eq!((targets.label.as_str(), targets.value.as_str()), ("Target", "80%"));
+    assert_eq!(
+        (targets.label.as_str(), targets.value.as_str()),
+        ("Target", "80%")
+    );
     // The key shows on a first visit; its info button only once it's closed.
     assert!(v.key.is_some());
     assert_eq!(v.key_button, None);
     let key = v.key.as_ref().unwrap();
-    assert_eq!(key.lead, "Tiap kotak = 1 kali boleh tidak hadir, dan kehadiranmu tetap 80%.");
-    let words: Vec<(&str, &str)> = key.examples.iter().map(|e| (e.word.as_str(), e.means.as_str())).collect();
+    assert_eq!(
+        key.lead,
+        "Tiap kotak = 1 kali boleh tidak hadir, dan kehadiranmu tetap 80%."
+    );
+    let words: Vec<(&str, &str)> = key
+        .examples
+        .iter()
+        .map(|e| (e.word.as_str(), e.means.as_str()))
+        .collect();
     assert_eq!(
         words,
-        [("sisa 2×", "Boleh absen 2× lagi"), ("habis", "Hadiri semua sisanya"), ("lewat batas 1×", "80% tak bisa lagi tercapai")]
+        [
+            ("sisa 2×", "Boleh absen 2× lagi"),
+            ("habis", "Hadiri semua sisanya"),
+            ("lewat batas 1×", "80% tak bisa lagi tercapai")
+        ]
     );
     // What needs the Student now: PL3002's Edunex window, and today's clash.
     assert!(v.sign_in.is_none());
     assert_eq!(v.windows.len(), 1);
     let window = &v.windows[0];
-    assert_eq!((window.title.as_str(), window.closes.as_str()), ("Isi Presensi", "tutup 09:30"));
+    assert_eq!(
+        (window.title.as_str(), window.closes.as_str()),
+        ("Isi Presensi", "tutup 09:30")
+    );
     assert_eq!(window.meta, ["PL3002"]);
     assert_eq!(window.button, "Catat di Edunex");
     assert!(window.primary);
     assert_eq!(v.clashes.len(), 1);
-    assert_eq!(v.clashes[0].title, "PL3032 dan KU5014 bentrok hari ini, 16:00–16:30");
+    assert_eq!(
+        v.clashes[0].title,
+        "PL3032 dan KU5014 bentrok hari ini, 16:00–16:30"
+    );
     assert_eq!(v.clashes[0].answer, "Pilih PL3032");
     // The groups, in order, with their counts.
-    let groups: Vec<(&str, usize)> = v.groups.iter().map(|g| (g.title.as_str(), g.rows.len())).collect();
-    assert_eq!(groups, [("Tak bisa lagi capai 80%", 1), ("Jatah absen habis", 2), ("Masih ada jatah absen", 2)]);
-    let codes: Vec<Vec<&str>> = v.groups.iter().map(|g| g.rows.iter().map(|r| r.code.as_str()).collect()).collect();
-    assert_eq!(codes, [vec!["KU5014"], vec!["DK4073", "PL3032"], vec!["PL3002", "II4091"]]);
+    let groups: Vec<(&str, usize)> = v
+        .groups
+        .iter()
+        .map(|g| (g.title.as_str(), g.rows.len()))
+        .collect();
+    assert_eq!(
+        groups,
+        [
+            ("Tak bisa lagi capai 80%", 1),
+            ("Jatah absen habis", 2),
+            ("Masih ada jatah absen", 2)
+        ]
+    );
+    let codes: Vec<Vec<&str>> = v
+        .groups
+        .iter()
+        .map(|g| g.rows.iter().map(|r| r.code.as_str()).collect())
+        .collect();
+    assert_eq!(
+        codes,
+        [
+            vec!["KU5014"],
+            vec!["DK4073", "PL3032"],
+            vec!["PL3002", "II4091"]
+        ]
+    );
     // Each row as Electron draws it.
     let ku = row(&v, "KU5014");
     assert_eq!(ku.name, "Teknik Penyelesaian Masalah Terstruktur");
     assert_eq!(ku.meta, ["Hari ini, 16:00–17:50", "9134"]);
-    assert_eq!(budget(ku), ("lewat batas 1×".into(), "Kehadiran 33%".into(), Tone::Danger));
+    assert_eq!(
+        budget(ku),
+        (
+            "lewat batas 1×".into(),
+            "Kehadiran 33%".into(),
+            Tone::Danger
+        )
+    );
     let line = ku.line.as_ref().unwrap();
     assert_eq!(line.statuses[0].text, "Cek ke dosen");
     let actions: Vec<&str> = line
@@ -84,16 +141,34 @@ fn the_demo_reads_as_electrons_presensi() {
     let dk = row(&v, "DK4073");
     assert_eq!(dk.meta, ["Hari ini, 11:00–12:59", "TVST C"]);
     // No absences left: the heading says it, so the bar says it alone.
-    assert_eq!(budget(dk), ("".into(), "Kehadiran 66%".into(), Tone::Warning));
-    assert_eq!(row(&v, "PL3032").meta, ["Hari ini, 15:00–16:30", "R.SG PWK LT.6"]);
+    assert_eq!(
+        budget(dk),
+        ("".into(), "Kehadiran 66%".into(), Tone::Warning)
+    );
+    assert_eq!(
+        row(&v, "PL3032").meta,
+        ["Hari ini, 15:00–16:30", "R.SG PWK LT.6"]
+    );
     assert_eq!(budget(row(&v, "PL3032")).1, "Kehadiran 57%");
     let pl = row(&v, "PL3002");
-    assert_eq!(pl.meta, ["Sedang berlangsung sampai 10:00", "R.SG PWK LT.6"]);
-    assert_eq!(budget(pl), ("sisa 1×".into(), "Kehadiran 85%".into(), Tone::Plain));
-    assert_eq!(pl.line.as_ref().unwrap().statuses[0].text, "Tandai Hadir belum muncul");
+    assert_eq!(
+        pl.meta,
+        ["Sedang berlangsung sampai 10:00", "R.SG PWK LT.6"]
+    );
+    assert_eq!(
+        budget(pl),
+        ("sisa 1×".into(), "Kehadiran 85%".into(), Tone::Plain)
+    );
+    assert_eq!(
+        pl.line.as_ref().unwrap().statuses[0].text,
+        "Tandai Hadir belum muncul"
+    );
     let ii = row(&v, "II4091");
     assert_eq!(ii.meta, ["Jum 16 Okt, 15:00–23:00"]);
-    assert_eq!(budget(ii), ("sisa 2×".into(), "Kehadiran 100%".into(), Tone::Plain));
+    assert_eq!(
+        budget(ii),
+        ("sisa 2×".into(), "Kehadiran 100%".into(), Tone::Plain)
+    );
     assert_eq!(
         ii.line.as_ref().unwrap().statuses[0].text,
         "Tandai Hadir, lalu kumpulkan Tugas 02 Bab II sebelum 23:59"
@@ -140,7 +215,12 @@ fn signed_out_of_six_it_offers_the_way_in_and_lists_the_courses() {
     // Without SIX nobody can say the window counts: worth doing, said calmly.
     assert_eq!(v.windows[0].meta, ["PL3002", "belum pasti dihitung"]);
     assert!(!v.windows[0].primary);
-    assert!(v.groups[0].rows.iter().all(|r| r.side == Side::None && r.line.is_none()));
+    assert!(
+        v.groups[0]
+            .rows
+            .iter()
+            .all(|r| r.side == Side::None && r.line.is_none())
+    );
 }
 
 #[test]
@@ -149,7 +229,10 @@ fn offline_it_keeps_what_it_last_read() {
     World::with_source(&mut json, "six", "offline");
     let v = of(&json, Lang::Id);
     assert!(v.sign_in.is_none());
-    assert_eq!(v.day_line, "Hari ini, hanya PL3002 yang masih ada jatah absen.");
+    assert_eq!(
+        v.day_line,
+        "Hari ini, hanya PL3002 yang masih ada jatah absen."
+    );
 }
 
 #[test]
@@ -158,7 +241,10 @@ fn six_changed_says_so_above_and_keeps_the_rows() {
     World::with_changed_page(&mut json, &["six.courses"]);
     let v = of(&json, Lang::Id);
     let note = v.six_note.as_ref().expect("the SIX page note");
-    assert_eq!(note.title, edunex_core::translate(edunex_core::Lang::Id, "sixPage.changed", &[]));
+    assert_eq!(
+        note.title,
+        edunex_core::translate(edunex_core::Lang::Id, "sixPage.changed", &[])
+    );
     assert_eq!(v.groups.len(), 3);
 }
 
@@ -166,10 +252,15 @@ fn six_changed_says_so_above_and_keeps_the_rows() {
 fn empty_says_why_and_loading_shows_the_shape() {
     let mut json = World::demo_json();
     json["derived"]["termCourses"] = json!([]);
+    // No course anywhere: neither the shell's nor Edunex's list (the fallback off the demo).
+    World::with_dataset(&mut json, "edunex.courses", Value::Null);
     let v = of(&json, Lang::Id);
     assert_eq!(
         v.empty,
-        Some(("Belum ada mata kuliah semester ini".into(), "Mata kuliahmu muncul di sini setelah SIX mencantumkan kelasmu semester ini.".into()))
+        Some((
+            "Belum ada mata kuliah semester ini".into(),
+            "Mata kuliahmu muncul di sini setelah SIX mencantumkan kelasmu semester ini.".into()
+        ))
     );
     assert!(v.groups.is_empty() && v.how.is_none());
     // SIX changed its course table: the note says why there's nothing to list, not the empty state.
@@ -193,7 +284,8 @@ fn every_string_key_the_react_screen_uses_is_used() {
         include_str!("../../../../../src/app/attendance-parts.tsx"),
     ];
     let mine = [include_str!("view.rs"), include_str!("labels.rs")].concat();
-    let key = regex::Regex::new(r#""((?:presence|home|nav|settings|schedule)\.[a-zA-Z0-9_.]+)""#).unwrap();
+    let key = regex::Regex::new(r#""((?:presence|home|nav|settings|schedule)\.[a-zA-Z0-9_.]+)""#)
+        .unwrap();
     let not_yet = [
         "presence.bar.label",
         "presence.target",

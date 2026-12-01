@@ -1,5 +1,5 @@
 //! SHA-256 (FIPS 180-4) and the encodings `platform/hash.ts`' `digest` writes: hex and base64url. The
-//! phone's sequence ids and a report's signature are SHA-256 of a short text; a crate for that would be the
+//! phone's sequence ids, a report's signature and an Edunex picture's stand-in are SHA-256 of a short text; a crate for that would be the
 //! biggest thing here, so it's written out (checked against the standard's vectors below).
 
 const K: [u32; 64] = [

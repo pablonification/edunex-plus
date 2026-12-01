@@ -94,6 +94,7 @@ component Presensi inherits Rectangle {
     PageHeader {
         title: PresencePage.title;
         description: PresencePage.day-line;
+        actions-top: true;
         if PresencePage.key-button != "": IconButton {
             icon: Icons.info;
             label: PresencePage.key-button;

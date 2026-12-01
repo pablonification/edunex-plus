@@ -3,9 +3,7 @@
 //! them. Each file says where in `src/core` it comes from.
 
 pub mod attendance;
-pub mod digest;
 pub mod exams;
-pub mod js;
 pub mod meetings;
 pub mod records;
 pub mod schedule;

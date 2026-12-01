@@ -4,8 +4,10 @@
 pub mod attendance;
 pub mod attendance_health;
 pub mod check_in;
+pub mod course_materials;
 pub mod course_meetings;
 pub mod curriculum_slots;
+pub mod digest;
 pub mod done;
 pub mod exams;
 pub mod fingerprint;

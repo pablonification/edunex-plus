@@ -173,53 +173,6 @@ pub fn task_edited_text(
     }
 }
 
-// ---------------------------------------------------------------- grades
-
-/// A grade that appeared or changed on the transcript (`GradeChange`).
-pub struct GradeChange {
-    pub term: String,
-    pub code: String,
-    pub name: String,
-    pub from: Option<String>,
-    pub to: String,
-}
-
-/// `gradeChanges`: none without an earlier read.
-pub fn grade_changes(before: Option<&Transcript>, after: &Transcript) -> Vec<GradeChange> {
-    let Some(before) = before else {
-        return Vec::new();
-    };
-    let earlier = |term: &str, code: &str| {
-        // A Map built in order keeps the last of a key written twice.
-        before
-            .terms
-            .iter()
-            .flat_map(|t| t.courses.iter().map(move |c| (t, c)))
-            .rfind(|(t, c)| t.term == term && c.code == code)
-            .map(|(_, c)| c)
-    };
-    let mut changes = Vec::new();
-    for term in &after.terms {
-        for course in &term.courses {
-            let was = earlier(&term.term, &course.code);
-            let from = was.and_then(|w| w.grade.clone());
-            if let Some(grade) = &course.grade
-                && Some(grade) != from.as_ref()
-                && was.map(|w| w.standing) != Some(Standing::Unknown)
-            {
-                changes.push(GradeChange {
-                    term: term.term.clone(),
-                    code: course.code.clone(),
-                    name: course.name.clone(),
-                    from,
-                    to: grade.clone(),
-                });
-            }
-        }
-    }
-    changes
-}
-
 // ---------------------------------------------------------------- KRS
 
 /// A step SIX shows as done: at its time, or at one the app can't read yet.

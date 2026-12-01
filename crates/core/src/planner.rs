@@ -1137,8 +1137,7 @@ fn place_back(plan: &StudyPlan, tried: &WhatIfCourse, after: &str) -> StudyPlan 
     } else {
         later
             .iter()
-            .filter(|t| term_kind(&t.term) != TermKind::Short)
-            .next_back()
+            .rfind(|t| term_kind(&t.term) != TermKind::Short)
             .map(|t| t.term.clone())
             .unwrap_or_else(|| next_term(after, false))
     };
@@ -1987,7 +1986,7 @@ pub fn parse_target(text: &str) -> Target {
         return Target::Empty;
     }
     match clean.parse::<f64>() {
-        Ok(v) if v.is_finite() && v >= TARGET_MIN - 1e-9 && v <= TARGET_MAX + 1e-9 => {
+        Ok(v) if v.is_finite() && (TARGET_MIN - 1e-9..=TARGET_MAX + 1e-9).contains(&v) => {
             Target::Ok((v * 100.0 + 0.5).floor() / 100.0)
         }
         _ => Target::Invalid,
