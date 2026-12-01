@@ -1,0 +1,47 @@
+// The tokens of src/app/styles.css that Tugas & Ujian needs and ui/theme.slint doesn't have yet (the Task
+// statuses, fill, segment, track, the ITB source's color). Owner: the tasks screen child; the lead may move
+// them into Theme.
+import { Theme } from "../../theme.slint";
+
+export global TaskTheme {
+    out property <color> fill: Theme.dark ? #232327 : #f4f4f6;
+    out property <color> segment: Theme.dark ? #34343a : #ffffff;
+    out property <color> track: Theme.dark ? #3a3a40 : #d4d4da;
+    out property <color> field-edge: Theme.dark ? #6c6c72 : #8d8d92;
+    out property <color> danger-bg: Theme.dark ? #3a1c19 : #fde7e4;
+    out property <color> success-bg: Theme.dark ? #12301f : #dcf4e5;
+    out property <color> itb-bg: Theme.dark ? #271d3a : #f3ecfd;
+    out property <color> itb-fg: Theme.dark ? #c4b0f5 : #6338b8;
+    // ring-black/[0.05] and ring-white/[0.06].
+    out property <color> segment-ring: Theme.dark ? #ffffff0f : #0000000d;
+    out property <length> r-item: 6px;
+
+    // A Task's status (0 not started, 1 draft, 2 submitted, 3 overdue, 4 closed, 5 in review, 6 handed back).
+    public pure function status-bg(s: int) -> color {
+        if s == 1 || s == 6 { return Theme.dark ? #382d10 : #fdf2d6; }
+        if s == 2 { return Theme.dark ? #12301f : #dcf4e5; }
+        if s == 3 { return Theme.dark ? #3a1817 : #fde4e2; }
+        if s == 4 { return Theme.dark ? #2a2a2f : #e8e8eb; }
+        if s == 5 { return Theme.dark ? #272042 : #ebe7fd; }
+        return Theme.neutral-bg;
+    }
+    public pure function status-fg(s: int) -> color {
+        if s == 1 || s == 6 { return Theme.dark ? #f2c862 : #855000; }
+        if s == 2 { return Theme.dark ? #80e0a9 : #166240; }
+        if s == 3 { return Theme.dark ? #ff9c94 : #b42318; }
+        if s == 4 { return Theme.dark ? #c6c6ce : #3f3f46; }
+        if s == 5 { return Theme.dark ? #c4b5ff : #5a33c8; }
+        return Theme.neutral-fg;
+    }
+
+    // A tone as text color: 0 plain, 1 muted, 2 warning, 3 danger, 4 success, 5 faint, 6 accent.
+    public pure function tone(t: int) -> color {
+        if t == 1 { return Theme.muted; }
+        if t == 2 { return Theme.warning-fg; }
+        if t == 3 { return Theme.danger-fg; }
+        if t == 4 { return Theme.success-fg; }
+        if t == 5 { return Theme.faint; }
+        if t == 6 { return Theme.accent-fg; }
+        return Theme.fg;
+    }
+}

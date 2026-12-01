@@ -1,21 +1,676 @@
-// Exam: a placeholder until its screen child builds it (src/app/screens/ in Electron is the reference).
-// Owner: the screen child for this route. Data comes from ExamPage, set by src/screens/exam.rs.
+// An exam's page (src/app/screens/exam.tsx, ExamPage): when and where, said plainly when SIX and Edunex
+// disagree; what to study; the official pages; the term's other exams.
+// Owner: the tasks screen child. Data comes from ExamPage, set by src/screens/exam.rs.
+import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { Mid, Dot, Separator, Button } from "../widgets.slint";
+import { TaskTheme } from "tasks/tokens.slint";
+import { ExamCardData, ExamOtherData, ExamModuleData, ExamLinkData, TaskFileData, TaskEmptyData } from "tasks/data.slint";
+import { StatusChip, TextButton, PageTitle, EmptyState, SectionHead } from "tasks/parts.slint";
+
+export { ExamCardData, ExamOtherData, ExamModuleData, ExamLinkData } from "tasks/data.slint";
 
 export global ExamPage {
+    // Instrumentation (EDUNEX_ROUTE with BAKEOFF_SCROLL): how far down the page is, 0–1.
+    in property <float> scroll-share;
+    // 0 the exam, 1 not found, 2 loading.
+    in property <int> state;
+    in property <TaskEmptyData> missing;
+    in property <string> tag;
+    in property <string> code;
+    in property <color> light;
+    in property <color> dark;
     in property <string> title;
+    in property <string> description;
+    in property <string> export;
+    in property <string> when-title;
+    in property <[ExamCardData]> cards;
+    in property <string> week;
+    in property <string> outline-only;
+    in property <string> disagree-title;
+    in property <string> disagree-body;
+    in property <string> disagree-copy;
+    in property <string> disagree-announcements;
+    in property <string> check-announcements;
+    in property <string> before-attended;
+    in property <string> before-budget;
+    in property <int> before-tone;
+    in property <string> before-link;
+    in property <string> study-title;
+    in property <string> files-label;
+    in property <[TaskFileData]> files;
+    in property <string> modules-label;
+    in property <string> open-modules;
+    in property <[ExamModuleData]> modules;
+    in property <string> official;
+    in property <[ExamLinkData]> links;
+    in property <string> others-title;
+    in property <[ExamOtherData]> others;
+    callback go(/* screen */ string, /* key */ string, /* tab */ string);
+    // open (a link) | view | download | copy | export; and its address.
+    callback act(string, string);
 }
 
-export component ExamScreen inherits VerticalLayout {
+// One card under "Kapan dan di mana".
+component WhenCard inherits Rectangle {
+    // Two to a row, split evenly whatever their words.
+    preferred-width: 100px;
+    in property <ExamCardData> card;
+    border-radius: Theme.r-card;
+    border-width: 1px;
+    border-color: Theme.edge;
+    background: card.kind == 2 && touch.has-hover ? Theme.hover : card.kind == 0 ? Theme.raised : Theme.surface;
+    drop-shadow-blur: card.kind == 0 ? 12px : 0px;
+    drop-shadow-offset-y: card.kind == 0 ? 2px : 0px;
+    drop-shadow-color: card.kind == 0 ? (Theme.dark ? #00000040 : #0000000d) : transparent;
+    min-height: card-col.preferred-height;
+    accessible-role: groupbox;
+    accessible-label: card.label + ", " + card.day + ", " + card.time;
+    touch := TouchArea {
+        enabled: card.kind == 2;
+        mouse-cursor: card.kind == 2 ? pointer : default;
+        clicked => {
+            ExamPage.go("task", card.task, "");
+        }
+    }
+    card-col := VerticalLayout {
+        padding-left: 20px;
+        padding-right: 20px;
+        padding-top: 16px;
+        padding-bottom: 16px;
+        alignment: start;
+        HorizontalLayout {
+            Text {
+                text: card.label;
+                font-size: Theme.small;
+                font-weight: 500;
+                color: Theme.muted;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            if card.chip != "": StatusChip {
+                status: card.chip-status;
+                text: card.chip;
+            }
+        }
+        VerticalLayout {
+            padding-top: 4px;
+            Text {
+                text: card.day;
+                font-size: Theme.heading;
+                font-weight: 600;
+                color: Theme.fg;
+            }
+        }
+        if card.time != "": HorizontalLayout {
+            padding-top: 2px;
+            alignment: start;
+            Text {
+                text: card.time;
+                font-size: Theme.lead;
+                color: Theme.fg;
+            }
+            if card.length != "": Separator {
+                width: 16px;
+                horizontal-alignment: center;
+                font-size: Theme.lead;
+            }
+            if card.length != "": Text {
+                text: card.length;
+                font-size: Theme.lead;
+                color: Theme.muted;
+            }
+        }
+        if card.kind == 0: HorizontalLayout {
+            padding-top: 12px;
+            spacing: 6px;
+            alignment: start;
+            Mid {
+                w: 16px;
+                h: 16px;
+                Image {
+                    source: @image-url("../../icons/tasks/map-pin.svg");
+                    width: 16px;
+                    height: 16px;
+                    colorize: Theme.muted;
+                }
+            }
+            Text {
+                text: card.has-room ? card.room : card.title;
+                font-size: Theme.lead;
+                font-weight: card.has-room ? 600 : 400;
+                color: card.has-room ? Theme.fg : Theme.muted;
+            }
+        }
+        if card.kind == 1 && card.title != "": VerticalLayout {
+            padding-top: 8px;
+            Text {
+                text: card.title;
+                font-size: Theme.body;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+        }
+        if card.kind == 2: HorizontalLayout {
+            padding-top: 12px;
+            alignment: start;
+            spacing: 0px;
+            Text {
+                text: card.link;
+                font-size: Theme.small;
+                font-weight: 500;
+                color: Theme.accent-fg;
+                vertical-alignment: center;
+            }
+            if card.link-sub != "": Separator {
+                width: 16px;
+                horizontal-alignment: center;
+            }
+            if card.link-sub != "": Text {
+                text: card.link-sub;
+                font-size: Theme.small;
+                color: Theme.muted;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Mid {
+                w: 18px;
+                h: 14px;
+                Image {
+                    x: 4px;
+                    source: @image-url("../../icons/tasks/chevron-right.svg");
+                    width: 14px;
+                    height: 14px;
+                    colorize: Theme.accent-fg;
+                }
+            }
+        }
+    }
+}
+
+component ExamFile inherits Rectangle {
+    // Two to a row, split evenly whatever their words.
+    preferred-width: 100px;
+    in property <TaskFileData> file;
+    border-radius: Theme.r-card;
+    border-width: 1px;
+    border-color: Theme.edge;
+    background: touch.has-hover ? Theme.hover : Theme.surface;
+    min-height: ef-row.preferred-height;
+    accessible-role: button;
+    accessible-label: file.said;
+    accessible-action-default => { ExamPage.act(file.viewable ? "view" : "download", file.url); }
+    touch := TouchArea {
+        clicked => {
+            ExamPage.act(file.viewable ? "view" : "download", file.url);
+        }
+    }
+    ef-row := HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        spacing: 12px;
+        Mid {
+            w: 32px;
+            h: 32px;
+            Rectangle {
+                border-radius: TaskTheme.r-item;
+                background: Theme.neutral-bg;
+                Text {
+                    text: file.badge;
+                    font-size: Theme.micro;
+                    font-weight: 700;
+                    color: Theme.neutral-fg;
+                }
+            }
+        }
+        Text {
+            text: file.name;
+            font-size: Theme.body;
+            font-weight: 500;
+            color: Theme.fg;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        Mid {
+            w: 16px;
+            h: 16px;
+            Image {
+                source: file.viewable ? @image-url("../../icons/tasks/eye.svg") : @image-url("../../icons/tasks/download.svg");
+                width: 16px;
+                height: 16px;
+                colorize: Theme.faint;
+            }
+        }
+    }
+}
+
+component Exam inherits VerticalLayout {
     padding-left: 40px;
+    padding-right: 40px;
     padding-top: 32px;
+    padding-bottom: 96px;
     alignment: start;
-    Text {
-        text: ExamPage.title;
-        font-size: Theme.display;
-        font-weight: 600;
-        letter-spacing: -0.56px;
-        color: Theme.fg;
-        accessible-role: text;
+
+    // The header: the kind and course, the course's name, how far off; the calendar export beside it.
+    HorizontalLayout {
+        padding-bottom: 32px;
+        spacing: 32px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                padding-bottom: 6px;
+                spacing: 8px;
+                alignment: start;
+                Text {
+                    text: ExamPage.tag;
+                    font-size: Theme.small;
+                    font-weight: 600;
+                    color: Theme.muted;
+                }
+                Dot {
+                    light: ExamPage.light;
+                    dark: ExamPage.dark;
+                }
+                Text {
+                    text: ExamPage.code;
+                    font-size: Theme.small;
+                    font-weight: 600;
+                    color: Theme.fg.with-alpha(0.8);
+                }
+            }
+            PageTitle {
+                text: ExamPage.title;
+            }
+            VerticalLayout {
+                padding-top: 6px;
+                Text {
+                    text: ExamPage.description;
+                    font-size: Theme.lead;
+                    color: Theme.muted;
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: end;
+            Button {
+                text: ExamPage.export;
+                has-icon: true;
+                icon: @image-url("../../icons/tasks/smartphone.svg");
+                clicked => {
+                    ExamPage.act("export", "");
+                }
+            }
+        }
+    }
+
+    // When and where.
+    SectionHead {
+        title: ExamPage.when-title;
+    }
+    VerticalLayout {
+        spacing: 12px;
+        for pair in (ExamPage.cards.length + 1) / 2: HorizontalLayout {
+            spacing: 12px;
+            WhenCard {
+                preferred-width: 100px;
+                card: ExamPage.cards[pair * 2];
+                horizontal-stretch: 1;
+            }
+            if pair * 2 + 1 < ExamPage.cards.length: WhenCard {
+                card: ExamPage.cards[pair * 2 + 1];
+                horizontal-stretch: 1;
+            }
+            if pair * 2 + 1 >= ExamPage.cards.length: Rectangle {
+                horizontal-stretch: 1;
+                preferred-width: 100px;
+            }
+        }
+        if ExamPage.week != "": VerticalLayout {
+            Text {
+                text: ExamPage.week;
+                font-size: Theme.heading;
+                font-weight: 600;
+                color: Theme.fg;
+            }
+            if ExamPage.outline-only != "": Text {
+                text: ExamPage.outline-only;
+                font-size: Theme.small;
+                color: Theme.muted;
+            }
+        }
+        if ExamPage.week == "" && ExamPage.outline-only != "": Text {
+            text: ExamPage.outline-only;
+            font-size: Theme.body;
+            color: Theme.muted;
+        }
+    }
+    if ExamPage.disagree-title != "": VerticalLayout {
+        padding-top: 12px;
+        Rectangle {
+            border-radius: Theme.r-card;
+            background: Theme.warning-bg;
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 12px;
+                VerticalLayout {
+                    padding-top: 2px;
+                    alignment: start;
+                    Image {
+                        source: @image-url("../../icons/tasks/warning-fill.svg");
+                        width: 16px;
+                        height: 16px;
+                        colorize: Theme.warning-fg;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    Text {
+                        text: ExamPage.disagree-title;
+                        font-size: Theme.body;
+                        font-weight: 600;
+                        color: Theme.warning-fg;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: ExamPage.disagree-body;
+                        font-size: Theme.small;
+                        color: Theme.warning-fg;
+                        wrap: word-wrap;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 6px;
+                    Button {
+                        text: ExamPage.disagree-copy;
+                        has-icon: true;
+                        icon: @image-url("../../icons/tasks/clipboard-check.svg");
+                        clicked => {
+                            ExamPage.act("copy", "");
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: end;
+                        TextButton {
+                            text: ExamPage.disagree-announcements;
+                            tint: Theme.warning-fg;
+                            clicked => {
+                                ExamPage.go("course", ExamPage.code, "announcements");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if ExamPage.check-announcements != "": HorizontalLayout {
+        padding-top: 12px;
+        alignment: start;
+        TextButton {
+            text: ExamPage.check-announcements;
+            has-icon: true;
+            icon: @image-url("../../icons/tasks/chevron-right.svg");
+            clicked => {
+                ExamPage.go("course", ExamPage.code, "announcements");
+            }
+        }
+    }
+    if ExamPage.before-attended != "": HorizontalLayout {
+        padding-top: 12px;
+        spacing: 12px;
+        Mid {
+            w: 16px;
+            h: 16px;
+            Image {
+                source: @image-url("../../icons/tasks/hand.svg");
+                width: 16px;
+                height: 16px;
+                colorize: Theme.muted;
+            }
+        }
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            alignment: start;
+            Text {
+                text: ExamPage.before-attended;
+                font-size: Theme.body;
+                font-weight: 500;
+                color: Theme.fg;
+                vertical-alignment: center;
+            }
+            Separator {
+                width: 16px;
+                horizontal-alignment: center;
+                font-size: Theme.body;
+            }
+            Text {
+                text: ExamPage.before-budget;
+                font-size: Theme.body;
+                font-weight: 600;
+                color: TaskTheme.tone(ExamPage.before-tone);
+                vertical-alignment: center;
+            }
+        }
+        TextButton {
+            text: ExamPage.before-link;
+            clicked => {
+                ExamPage.go("presence", "", "");
+            }
+        }
+    }
+
+    // Something real to study.
+    if ExamPage.study-title != "": VerticalLayout {
+        padding-top: 40px;
+        SectionHead {
+            title: ExamPage.study-title;
+        }
+        if ExamPage.files-label != "": VerticalLayout {
+            padding-bottom: 8px;
+            Text {
+                text: ExamPage.files-label;
+                font-size: Theme.small;
+                font-weight: 500;
+                color: Theme.muted;
+            }
+        }
+        VerticalLayout {
+            spacing: 8px;
+            padding-bottom: ExamPage.modules.length > 0 ? 24px : 0px;
+            for pair in (ExamPage.files.length + 1) / 2: HorizontalLayout {
+                spacing: 8px;
+                ExamFile {
+                    preferred-width: 100px;
+                    file: ExamPage.files[pair * 2];
+                    horizontal-stretch: 1;
+                }
+                if pair * 2 + 1 < ExamPage.files.length: ExamFile {
+                    file: ExamPage.files[pair * 2 + 1];
+                    horizontal-stretch: 1;
+                }
+                if pair * 2 + 1 >= ExamPage.files.length: Rectangle {
+                    horizontal-stretch: 1;
+                    preferred-width: 100px;
+                }
+            }
+        }
+        if ExamPage.modules.length > 0: HorizontalLayout {
+            padding-bottom: 8px;
+            Text {
+                text: ExamPage.modules-label;
+                font-size: Theme.small;
+                font-weight: 500;
+                color: Theme.muted;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+            }
+            TextButton {
+                text: ExamPage.open-modules;
+                has-icon: true;
+                icon: @image-url("../../icons/tasks/chevron-right.svg");
+                clicked => {
+                    ExamPage.go("course", ExamPage.code, "modules");
+                }
+            }
+        }
+        for module[i] in ExamPage.modules: Rectangle {
+            min-height: mod-row.preferred-height;
+            background: mod-touch.has-hover ? Theme.hover : transparent;
+            accessible-role: list-item;
+            accessible-label: module.title + ", " + module.items;
+            mod-touch := TouchArea {
+                clicked => {
+                    ExamPage.go("course", ExamPage.code, "modules");
+                }
+            }
+            if i > 0: Rectangle {
+                y: 0;
+                height: 1px;
+                background: Theme.line;
+            }
+            mod-row := HorizontalLayout {
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 14px;
+                Mid {
+                    w: 24px;
+                    h: 24px;
+                    Rectangle {
+                        border-radius: TaskTheme.r-item;
+                        background: TaskTheme.fill;
+                        Text {
+                            text: module.n;
+                            font-size: Theme.caption;
+                            font-weight: 600;
+                            color: Theme.muted;
+                        }
+                    }
+                }
+                Text {
+                    text: module.title;
+                    font-size: Theme.body;
+                    font-weight: 500;
+                    color: Theme.fg;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: module.items;
+                    font-size: Theme.small;
+                    color: Theme.faint;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+
+    // The official pages.
+    if ExamPage.links.length > 0: HorizontalLayout {
+        padding-top: 40px;
+        spacing: 8px;
+        alignment: start;
+        Text {
+            text: ExamPage.official + ":";
+            font-size: Theme.small;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+        for link[i] in ExamPage.links: HorizontalLayout {
+            if i > 0: Separator {
+                width: 16px;
+                horizontal-alignment: center;
+            }
+            TextButton {
+                text: link.sub != "" ? link.label + " · " + link.sub : link.label;
+                has-icon: true;
+                icon: @image-url("../../icons/arrow-up-right.svg");
+                clicked => {
+                    ExamPage.act("open", link.url);
+                }
+            }
+        }
+    }
+
+    // The term's other exams.
+    if ExamPage.others.length > 0: VerticalLayout {
+        padding-top: 40px;
+        SectionHead {
+            title: ExamPage.others-title;
+        }
+        for other in ExamPage.others: HorizontalLayout {
+            alignment: start;
+            Rectangle {
+                height: 32px;
+                min-width: other-row.preferred-width;
+                border-radius: Theme.r-control;
+                background: other-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: button;
+                accessible-label: other.tag + " " + other.code + " " + other.when;
+                accessible-action-default => { ExamPage.go("exam", other.id, ""); }
+                other-touch := TouchArea {
+                    clicked => {
+                        ExamPage.go("exam", other.id, "");
+                    }
+                }
+                other-row := HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: other.tag;
+                        font-size: Theme.small;
+                        font-weight: 600;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+                    Dot {
+                        light: other.light;
+                        dark: other.dark;
+                    }
+                    Text {
+                        text: other.code;
+                        font-size: Theme.small;
+                        font-weight: 500;
+                        color: Theme.fg;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: other.when;
+                        font-size: Theme.small;
+                        color: Theme.faint;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component ExamScreen inherits ScrollView {
+    content-width: self.visible-width;
+    content-y: -ExamPage.scroll-share * max(0px, self.content-height - self.visible-height);
+    content-height: ExamPage.state == 0 ? exam.preferred-height : 400px;
+    exam := Exam {
+        visible: ExamPage.state == 0;
+        height: self.preferred-height;
+        width: min(parent.width, 1040px);
+        x: (parent.width - self.width) / 2;
+    }
+    if ExamPage.state == 1: VerticalLayout {
+        width: min(parent.width, 1040px);
+        x: (parent.width - self.width) / 2;
+        padding-left: 40px;
+        padding-right: 40px;
+        padding-top: 32px;
+        alignment: start;
+        EmptyState {
+            empty: ExamPage.missing;
+        }
     }
 }
