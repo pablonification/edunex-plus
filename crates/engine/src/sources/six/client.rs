@@ -4,11 +4,11 @@
 //! there first; a rate-limit answer (429) leaves SIX alone for at least 15 minutes; a page that came empty
 //! or cut short is no answer, never SIX changing (#403, #396, #407).
 
-use super::gate::{away_to, refreshes_away};
 use super::pages::{SixIdentity, SixPages};
 use super::status::{StatusPage, read_nim, read_status_page};
 use crate::clock::{Clock, Millis};
 use crate::errors::{EngineError, ErrorKind};
+use crate::http::network_sign_in::{away_to, refreshes_away};
 use crate::http::pace::{Line, Place, pause_for};
 use crate::http::transport::{FailReason, Redirect, Request, Transport};
 use crate::sources::source::{FeedRead, Noting};

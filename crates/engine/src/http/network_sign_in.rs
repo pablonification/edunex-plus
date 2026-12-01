@@ -1,8 +1,8 @@
 //! Wi-Fi that wants its own sign-in first (ITB's campus Wi-Fi, #381) answers for the sites the app reads with
 //! something that sends the browser to that sign-in: a page that refreshes there, or a redirect. Nothing of
-//! the site's came back: no connection yet, not the site changing or ending the session (#387). Ported from
-//! `src/engine/http/network-sign-in.ts`, as much as SIX needs; the Edunex and ITB sources need the same, so
-//! it could move to `http/` when they arrive.
+//! the site's came back: no connection yet, not the site changing or ending the session (#387). SIX, Edunex
+//! and ITB's public pages each ask here before they take an answer as one of their own
+//! (`src/engine/http/network-sign-in.ts`).
 
 use regex::Regex;
 use std::sync::LazyLock;

@@ -8,7 +8,6 @@ pub mod client;
 pub mod dates;
 pub mod differential;
 pub mod feeds;
-pub mod gate;
 pub mod html;
 pub mod pages;
 pub mod readers;

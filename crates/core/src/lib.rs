@@ -3,6 +3,7 @@
 
 pub mod fingerprint;
 pub mod hash;
+pub mod js;
 pub mod json;
 pub mod model_support;
 pub mod models;
