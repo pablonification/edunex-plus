@@ -1,0 +1,113 @@
+// What src/screens/presence.rs puts on Presensi (src/screens/presence/view.rs is the view model). Owner: the
+// presence screen child.
+
+// The absence bar: `allowed` segments, `used` filled (grey, or amber with `used-amber`), `over` red past the limit
+// line, each `over-width` wide. `estimate`: before SIX counts, hatched.
+export struct PBar {
+    shown: bool,
+    allowed: int,
+    used: int,
+    over: int,
+    estimate: bool,
+    used-amber: bool,
+    over-width: length,
+}
+
+// One status on a row's line. icon: 0 hand, 1 chat, 2 alert, 3 overlap, 4 calendar, 5 clipboard, -1 none;
+// tone: Kit.tone (1 muted, 2 warning, 3 danger).
+export struct PStatus {
+    icon: int,
+    text: string,
+    tone: int,
+}
+
+export struct PRow {
+    code: string,
+    name: string,
+    light: color,
+    dark: color,
+    known: bool,
+    meta: [string],
+    said: string,
+    // 0 none, 1 the budget, 2 a line of text.
+    side: int,
+    bar: PBar,
+    bold: string,
+    bold-tone: int,
+    own: string,
+    share: string,
+    share-said: string,
+    bar-said: string,
+    side-text: string,
+    side-danger: bool,
+    has-line: bool,
+    statuses: [PStatus],
+    why: string,
+    six: string,
+    six-url: string,
+    target: string,
+    target-said: string,
+}
+
+// A group's icon: 0 out, 1 none, 2 edunex, 3 spare, 4 unknown, 5 missed, 6 met, 7 courses.
+export struct PGroup {
+    icon: int,
+    title: string,
+    count: string,
+    rows: [PRow],
+}
+
+export struct PWindow {
+    title: string,
+    closes: string,
+    meta: [string],
+    why: string,
+    button: string,
+    primary: bool,
+    task: bool,
+    // The window's time left, 0–1, and whether it's in its last 15 minutes.
+    left: float,
+    soon: bool,
+    left-label: string,
+    said: string,
+    url: string,
+    task-id: string,
+}
+
+export struct PResult {
+    danger: bool,
+    title: string,
+    body: string,
+    button: string,
+    url: string,
+}
+
+export struct PClash {
+    title: string,
+    answer: string,
+    why: string,
+}
+
+export struct PCheckIn {
+    title: string,
+    line: string,
+    button: string,
+    said: string,
+    url: string,
+}
+
+export struct PKeyExample {
+    bar: PBar,
+    tone: int,
+    word: string,
+    means: string,
+}
+
+export struct PTarget {
+    code: string,
+    name: string,
+    light: color,
+    dark: color,
+    value: string,
+    own: bool,
+}
