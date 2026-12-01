@@ -7,6 +7,7 @@ pub mod js;
 pub mod json;
 pub mod model_support;
 pub mod models;
+pub mod schedule;
 pub mod strings;
 
 pub use hash::{hash_of, hash_of_serialize};
