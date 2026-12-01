@@ -400,9 +400,12 @@ export component PageHeader inherits HorizontalLayout {
             color: Theme.fg;
             accessible-role: text;
         }
+        // text-lead: 15 px on a 24 px line.
         if root.description != "": Text {
             text: root.description;
             font-size: Theme.lead;
+            min-height: 24px;
+            vertical-alignment: center;
             color: Theme.muted;
             wrap: word-wrap;
         }

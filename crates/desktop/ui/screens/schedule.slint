@@ -70,9 +70,10 @@ export component ScheduleScreen inherits ScrollView {
         root.glide = 1;
     }
 
+    // Electron keeps the scrollbar's gutter (10 px) whether or not the page scrolls.
     page := VerticalLayout {
-        width: min(parent.width, 1200px);
-        x: (parent.width - self.width) / 2;
+        width: min(parent.width - 10px, 1200px);
+        x: (parent.width - 10px - self.width) / 2;
         padding-left: 40px;
         padding-right: 40px;
         padding-top: 32px;

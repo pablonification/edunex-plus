@@ -492,8 +492,13 @@ component DayHead inherits VerticalLayout {
             width: max(28px, date.preferred-width + (day.today ? 12px : 0px));
             border-radius: 14px;
             background: day.today ? Theme.accent : transparent;
-            date := Text {
-                x: day.today || !day.wide ? (parent.width - self.width) / 2 : -1px;
+            // Centred in its 28 px box (place-items-center); a wide day's box sits a pixel left (-ml-px).
+            x: day.wide && !day.today ? -1px : 0px;
+            Text {
+                width: parent.width;
+                height: parent.height;
+                horizontal-alignment: center;
+                vertical-alignment: center;
                 text: day.date;
                 font-size: Theme.title;
                 font-weight: 600;
@@ -735,14 +740,17 @@ component MonthCell inherits Rectangle {
     in property <bool> last-column;
     in property <bool> last-row;
     callback clicked;
-    min-height: 104px;
+    min-height: max(104px, top.preferred-height + foot.preferred-height + 3px);
     background: cell.period ? (touch.has-hover ? Kit.itb-bg : (cell.in-month ? (Theme.dark ? #271d3ab3 : #f3ecfdb3) : (Theme.dark ? #271d3a66 : #f3ecfd66))) : cell.in-month ? (touch.has-hover ? Theme.hover : transparent) : Theme.sunken;
     accessible-role: button;
     accessible-label: cell.said;
     accessible-action-default => { clicked(); }
     animate background { duration: Theme.quick; }
-    VerticalLayout {
+    top := VerticalLayout {
+        y: 0px;
+        height: self.preferred-height;
         padding: 6px;
+        padding-bottom: 0px;
         spacing: 3px;
         alignment: start;
         HorizontalLayout {
@@ -753,6 +761,10 @@ component MonthCell inherits Rectangle {
                 border-radius: 12px;
                 background: cell.today ? Theme.accent : transparent;
                 num := Text {
+                    width: parent.width;
+                    height: parent.height;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
                     text: cell.number;
                     font-size: Theme.caption;
                     font-weight: 600;
@@ -807,7 +819,14 @@ component MonthCell inherits Rectangle {
             font-size: Theme.micro;
             color: Theme.faint;
         }
-        Rectangle { vertical-stretch: 1; min-height: 0px; }
+    }
+    // The day's classes, then the clash among them, at the cell's foot (mt-auto).
+    foot := VerticalLayout {
+        y: parent.height - self.height;
+        height: self.preferred-height;
+        padding: 6px;
+        padding-top: 0px;
+        spacing: 3px;
         if cell.routine != "" || cell.clash-quiet: HorizontalLayout {
             spacing: 4px;
             if cell.routine != "": Text {
@@ -877,7 +896,6 @@ export component MonthGrid inherits VerticalLayout {
     callback open(int, length, length, length, length);
     // Weekends hold little: they give their width to the weekdays (5 × 1fr, 2 × 0.7fr).
     property <length> unit: root.width / 6.4;
-    padding-top: 8px;
     HorizontalLayout {
         padding-bottom: 6px;
         for name[i] in weekdays: HorizontalLayout {

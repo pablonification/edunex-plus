@@ -2379,6 +2379,7 @@ fn day_details(ctx: &Ctx, day: &ScheduleDay, period: Option<&CalendarEvent>) -> 
 
 /// Every fact line the screen joins with " · " (block names, details' facts, month lines): for the ledger's
 /// property that none starts, ends or doubles the separator.
+#[cfg(test)]
 pub fn fact_lines(j: &Jadwal) -> Vec<String> {
     let mut out = Vec::new();
     let details = |d: &Details, out: &mut Vec<String>| {

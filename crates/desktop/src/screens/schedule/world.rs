@@ -64,11 +64,13 @@ impl World {
         World::from_root(root(data))
     }
 
+    #[cfg(test)]
     pub fn from_json(json: &Value) -> World {
         World::from_root(Rc::new(json.clone()))
     }
 
     /// The demo's snapshot as JSON, to edit into a scenario.
+    #[cfg(test)]
     pub fn demo_json() -> Value {
         serde_json::from_str(vm::SNAPSHOT).expect("the snapshot is JSON")
     }
@@ -162,6 +164,7 @@ impl World {
     }
 
     /// Marks a SIX page as changed in a JSON snapshot (tests: "SIX changed").
+    #[cfg(test)]
     pub fn with_changed_page(json: &mut Value, datasets: &[&str]) {
         if let Some(all) = json["statuses"].as_array_mut() {
             for s in all.iter_mut().filter(|s| s["source"] == "six") {
@@ -194,6 +197,7 @@ impl World {
     }
 
     /// Sets a dataset (or removes it with `Null`): for tests that turn the demo into a scenario.
+    #[cfg(test)]
     pub fn with_dataset(json: &mut Value, name: &str, value: Value) {
         let all = json["datasets"].as_array_mut().expect("datasets");
         all.retain(|d| d["name"] != name);
@@ -203,6 +207,7 @@ impl World {
     }
 
     /// Sets a source's state in a JSON snapshot (tests).
+    #[cfg(test)]
     pub fn with_source(json: &mut Value, source: &str, state: &str) {
         if let Some(all) = json["statuses"].as_array_mut() {
             for s in all.iter_mut().filter(|s| s["source"] == source) {
