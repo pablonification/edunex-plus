@@ -374,6 +374,9 @@ impl Scheduler {
                 this_turn.sort_by_key(|(every, _)| *every);
                 this_turn.into_iter().map(|(_, id)| id).collect()
             };
+            if !this_turn.is_empty() {
+                self.shared.clock.starting();
+            }
             for id in &this_turn {
                 let run = {
                     let mut state = self.state();
@@ -475,16 +478,16 @@ impl Scheduler {
         std::thread::spawn(move || {
             use std::sync::atomic::Ordering;
             let measure = MEASURE_RUNS.load(Ordering::Relaxed);
-            let before = if measure {
-                super::step_clock::thread_cpu_ns()
-            } else {
-                0
+            // Less the step clock's own waiting on this thread (a bench's clock, not the engine's work).
+            let here = || {
+                super::step_clock::thread_cpu_ns().saturating_sub(super::step_clock::clock_ns_here())
             };
+            let before = if measure { here() } else { 0 };
             ENDS_IN_TURN.with(|e| e.set(false));
             let result = run();
             let in_turn = ENDS_IN_TURN.with(|e| e.replace(false)) && result.is_err();
             if measure {
-                let spent = super::step_clock::thread_cpu_ns().saturating_sub(before);
+                let spent = here().saturating_sub(before);
                 RUN_CPU_NS.fetch_add(spent, Ordering::Relaxed);
             }
             let mut state = me.state();

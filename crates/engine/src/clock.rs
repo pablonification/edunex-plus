@@ -30,6 +30,9 @@ pub trait Clock: Send + Sync {
     /// settle until [`Clock::settled`], answers wait: TS handles an answer only once what runs at once has
     /// started.
     fn settle(&self) {}
+    /// About to start things in order ([`Clock::settle`] after each): answers and held results wait from
+    /// now, not only from the first settle, so a run quick to reach its first wait can't slip ahead.
+    fn starting(&self) {}
     /// Done starting things in order: answers held meanwhile go on.
     fn settled(&self) {}
     /// Where TS awaits something already done (an async helper that returned at once, a failure that needed

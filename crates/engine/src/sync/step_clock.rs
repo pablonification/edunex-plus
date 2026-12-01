@@ -123,6 +123,23 @@ impl Drop for Busy {
     }
 }
 
+thread_local! {
+    /// The clock's own work done on this thread so far (ns): a bench leaves it out of a run's CPU.
+    static CLOCK_NS_HERE: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// CPU time (ns) the step clock's own waiting has taken on this thread so far.
+pub fn clock_ns_here() -> u64 {
+    CLOCK_NS_HERE.with(|c| c.get())
+}
+
+impl Inner {
+    fn settled_for(&self, spent: u64) {
+        self.settle_ns.fetch_add(spent, Ordering::Relaxed);
+        CLOCK_NS_HERE.with(|c| c.set(c.get() + spent));
+    }
+}
+
 impl StepClock {
     pub fn new(now: Millis) -> Self {
         Self {
@@ -254,7 +271,7 @@ impl StepClock {
         let before = thread_cpu_ns();
         self.wait_quiet(true);
         let spent = thread_cpu_ns().saturating_sub(before);
-        self.inner.settle_ns.fetch_add(spent, Ordering::Relaxed);
+        self.inner.settled_for(spent);
         ticket.used = true;
         let mut answers = self.inner.answers.lock().expect("answers");
         answers.pass();
@@ -333,7 +350,13 @@ impl Clock for StepClock {
         }
         self.wait_quiet(true);
         let spent = thread_cpu_ns().saturating_sub(before);
-        self.inner.settle_ns.fetch_add(spent, Ordering::Relaxed);
+        self.inner.settled_for(spent);
+    }
+
+    fn starting(&self) {
+        if let Some(me) = current_tid() {
+            self.inner.settling.lock().expect("settling").insert(me);
+        }
     }
 
     fn hold_result(&self) {
@@ -358,7 +381,7 @@ impl Clock for StepClock {
         let before = thread_cpu_ns();
         self.wait_quiet(true);
         let spent = thread_cpu_ns().saturating_sub(before);
-        self.inner.settle_ns.fetch_add(spent, Ordering::Relaxed);
+        self.inner.settled_for(spent);
         let mut held = self.inner.held.lock().expect("held");
         held.pass();
         self.inner.answer_turn.notify_all();

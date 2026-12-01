@@ -137,6 +137,9 @@ impl Flight {
             state.done = Some(result);
             order
         };
+        if !order.is_empty() {
+            clock.starting();
+        }
         for &ticket in &order {
             self.state.lock().expect("flight").let_go[ticket] = true;
             self.over.notify_all();
