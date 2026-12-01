@@ -1,14 +1,24 @@
-//! Beranda's view model for the UI bake-off (throwaway; the real one comes with `crates/core`).
+//! Beranda's view model (from the UI bake-off; the real reasoning comes with `crates/core`).
 //!
-//! It reads `scripts/rust/demo-snapshot.json`: the demo's datasets, and Beranda's reasoning as the TS core worked it
+//! It reads a [`Snapshot`] (`data.rs`): the datasets, statuses and settings the engine published, or the demo's
+//! (`scripts/rust/demo-snapshot.json`), whose snapshot also carries Beranda's reasoning as the TS core worked it
 //! out (`derived`: what's on now, the day's plan, what needs the Student, what changed, each course's attendance
-//! health). This file only turns those into the rows and words the window draws, in Indonesian or English, with the
-//! strings copied exactly from `src/core/strings` (`strings` in the JSON). It is toolkit-free and byte-identical in
-//! `bakeoff-gpui` and `bakeoff-slint`, so the two slices differ only in how they draw.
+//! health; empty off the demo until `crates/core` works it out). This file only turns those into the rows and
+//! words the window draws, in Indonesian or English, with the strings copied exactly from `src/core/strings`
+//! (`strings` in the demo's JSON). It is toolkit-free.
 
+use edunex_desktop::data::Snapshot;
 use serde_json::Value;
+use std::sync::LazyLock;
 
-pub const SNAPSHOT: &str = include_str!("../../../scripts/rust/demo-snapshot.json");
+pub const SNAPSHOT: &str = edunex_desktop::data::DEMO;
+
+/// The words the view model uses, from the demo's file (the app's strings, not the demo's data).
+static STRINGS: LazyLock<Value> = LazyLock::new(|| {
+    let root: Value = serde_json::from_str(SNAPSHOT).expect("demo-snapshot.json is JSON");
+    root["strings"].clone()
+});
+static NULL: Value = Value::Null;
 
 const MINUTE: i64 = 60_000;
 const HOUR: i64 = 60 * MINUTE;
@@ -282,34 +292,54 @@ pub struct Beranda {
     pub courses: Vec<CourseRow>,
 }
 
-/// The snapshot, parsed once.
+/// One snapshot, as the screens read it.
 pub struct Data {
-    root: Value,
+    snapshot: Snapshot,
+    statuses: Value,
     pub now: i64,
 }
 
 impl Data {
+    /// The demo's snapshot, straight from its file (the tests' and the pictures' data).
     pub fn load() -> Data {
-        let root: Value = serde_json::from_str(SNAPSHOT).expect("demo-snapshot.json is JSON");
-        let now = root["now"].as_i64().expect("the snapshot has its moment");
-        Data { root, now }
+        Data::from_snapshot(Snapshot::demo())
     }
 
-    fn dataset(&self, name: &str) -> &Value {
-        self.root["datasets"]
-            .as_array()
-            .and_then(|all| all.iter().find(|d| d["name"] == name))
-            .map(|d| &d["value"])
-            .unwrap_or(&Value::Null)
+    /// What the engine published (or the demo's data layer).
+    pub fn from_snapshot(snapshot: Snapshot) -> Data {
+        Data {
+            statuses: Value::Array(snapshot.statuses.clone()),
+            now: snapshot.now,
+            snapshot,
+        }
+    }
+
+    #[allow(dead_code)] // For the screens being built against it.
+    pub fn snapshot(&self) -> &Snapshot {
+        &self.snapshot
+    }
+
+    /// A dataset's value as stored (`Null` when there's none yet).
+    pub fn dataset(&self, name: &str) -> &Value {
+        self.snapshot.dataset(name).unwrap_or(&NULL)
+    }
+
+    /// The Student's settings as the engine has them.
+    #[allow(dead_code)] // For the screens being built against it.
+    pub fn settings(&self) -> &Value {
+        &self.snapshot.settings
     }
 
     fn derived(&self, key: &str) -> &Value {
-        &self.root["derived"][key]
+        match &self.snapshot.derived {
+            Some(derived) => &derived[key],
+            None => &NULL,
+        }
     }
 
     /// The catalog's words for `key` (`{name}` placeholders filled; `count` picks an English plural form).
     pub fn t(&self, lang: Lang, key: &str, vars: &[(&str, String)]) -> String {
-        let entry = &self.root["strings"][key];
+        let entry = &STRINGS[key];
         let side = &entry[match lang {
             Lang::Id => "id",
             Lang::En => "en",
@@ -374,7 +404,8 @@ impl Data {
                     .collect()
             })
             .unwrap_or_default();
-        let statuses = self.root["statuses"]
+        let statuses = self
+            .statuses
             .as_array()
             .cloned()
             .unwrap_or_default();
