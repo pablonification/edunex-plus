@@ -17,7 +17,7 @@ use edunex_engine::http::transport::{
     HttpTransport, Method, NetworkError, Request, Response, Transport,
 };
 use edunex_engine::sources::edunex::differential::{BodyKind, FEEDS, Run};
-use edunex_engine::sources::six::differential::PretendWire;
+use edunex_engine::http::pretend::PretendWire;
 use edunex_engine::sources::source::Datasets;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;

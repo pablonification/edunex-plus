@@ -7,7 +7,7 @@ use super::Edunex;
 use crate::clock::Clock;
 use crate::errors::EngineError;
 use crate::http::transport::{Method, NetworkError, Request, Response, Transport};
-use crate::sources::six::differential::Published;
+use crate::sources::differential::Published;
 use crate::sources::source::{MemoryContext, Source, SourceContext};
 use serde_json::Value;
 use std::collections::BTreeMap;

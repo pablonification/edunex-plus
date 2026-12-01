@@ -6,38 +6,10 @@ use crate::clock::Clock;
 use crate::errors::EngineError;
 use crate::http::transport::Transport;
 use crate::sources::source::{MemoryContext, Source, SourceContext};
-use serde_json::{Map, Value};
+use crate::sources::differential::Published;
+use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::Arc;
-
-/// What one run published.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Published {
-    /// "ok", or the error as the bridge shows it ("VendorChanged: SIX jadwal: …").
-    pub outcome: String,
-    /// Every dataset after the run, by name, as normalised JSON.
-    pub datasets: BTreeMap<String, String>,
-    /// The feeds the run asked to run at once.
-    pub asked: Vec<String>,
-}
-
-impl Published {
-    /// All of it as one normalised JSON document: `{"asked":[…],"datasets":{…},"outcome":"…"}`.
-    pub fn to_json(&self) -> String {
-        let mut datasets = Map::new();
-        for (name, json) in &self.datasets {
-            datasets.insert(
-                name.clone(),
-                serde_json::from_str(json).unwrap_or(Value::Null),
-            );
-        }
-        let mut all = Map::new();
-        all.insert("asked".into(), Value::from(self.asked.clone()));
-        all.insert("datasets".into(), Value::Object(datasets));
-        all.insert("outcome".into(), Value::from(self.outcome.clone()));
-        edunex_core::json::stringify_sorted(&Value::Object(all))
-    }
-}
 
 /// Starts SIX with `cookie` over `saved` datasets (`resumed`: as when the app opens again), runs `feeds` one
 /// after another, and says what each published. With `change` (the scenario's change to the world), runs it
@@ -88,61 +60,4 @@ pub fn run_six_feeds(
             }
         })
         .collect())
-}
-
-/// The harness's wire (`test/differential/README.md`, "The wire") over a transport that already routes every
-/// request to the loopback world with `x-pretend-host` (`HttpTransport::pretend`): each request also says the
-/// engine's clock, whether redirects are followed (the world follows them; never this side, since a
-/// `location` names the real host) and its timeout; a 599 with `x-pretend-network-error` is no answer at all.
-pub struct PretendWire {
-    inner: Arc<dyn Transport>,
-    clock: Arc<dyn Clock>,
-}
-
-impl PretendWire {
-    pub fn new(inner: Arc<dyn Transport>, clock: Arc<dyn Clock>) -> Self {
-        Self { inner, clock }
-    }
-}
-
-impl Transport for PretendWire {
-    fn request(
-        &self,
-        request: &crate::http::transport::Request,
-    ) -> Result<crate::http::transport::Response, crate::http::transport::NetworkError> {
-        use crate::http::transport::{FailReason, NetworkError, Redirect};
-        let mut wired = request.clone();
-        wired
-            .headers
-            .push(("x-pretend-now".into(), self.clock.now().to_string()));
-        let follow = if request.redirect == Redirect::Manual {
-            "manual"
-        } else {
-            "follow"
-        };
-        wired
-            .headers
-            .push(("x-pretend-redirect".into(), follow.into()));
-        if let Some(timeout) = request.timeout_ms {
-            wired
-                .headers
-                .push(("x-pretend-timeout-ms".into(), timeout.to_string()));
-        }
-        wired.redirect = Redirect::Manual;
-        let mut response = self.inner.request(&wired)?;
-        if response.status == 599
-            && let Some(kind) = response.headers.get("x-pretend-network-error")
-        {
-            let reason = match kind.as_str() {
-                "offline" => FailReason::Offline,
-                "timeout" => FailReason::Timeout,
-                _ => FailReason::Failed,
-            };
-            return Err(NetworkError::new(reason, response.body));
-        }
-        if let Some(url) = response.headers.get("x-pretend-url") {
-            response.url = url.clone();
-        }
-        Ok(response)
-    }
 }
