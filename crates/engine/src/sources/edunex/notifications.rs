@@ -6,7 +6,7 @@ use super::client::EdunexClient;
 use super::feeds::{EdunexUser, MINUTE, fetch_me};
 use super::schema::Schema;
 use super::schema::build::*;
-use super::shared::{js_number, js_string};
+use edunex_core::js::{number_of as js_number, number_to_string as js_string};
 use super::times::{date_utc, parse_zoned};
 use crate::errors::{EngineError, ErrorKind};
 use crate::http::pace::Place;

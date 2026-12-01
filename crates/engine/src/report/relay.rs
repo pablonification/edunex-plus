@@ -211,7 +211,7 @@ fn otherwise(answer: &Answer) -> Posted {
                 .retry_after
                 .as_deref()
                 .map(|s| {
-                    crate::alerts::shared::js::trim(s)
+                    edunex_core::js::trim(s)
                         .parse()
                         .unwrap_or(f64::NAN)
                 })

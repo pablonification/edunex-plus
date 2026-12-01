@@ -9,7 +9,7 @@
 //! span is the tree's Nth `tr`.
 
 use super::reread::same_text;
-use crate::alerts::shared::js::{collapse_spaces, js_len, js_slice_to, trim};
+use edunex_core::js::{collapse_spaces, js_len, js_slice_to, trim};
 use crate::html::{self, Node};
 use edunex_core::models::{ReportCell, ReportPage, ReportPageSystem, SkippedRow};
 use regex::Regex;

@@ -3,6 +3,8 @@
 
 pub mod attendance;
 pub mod check_in;
+pub mod course_materials;
+pub mod digest;
 pub mod fingerprint;
 pub mod format;
 pub mod grades;

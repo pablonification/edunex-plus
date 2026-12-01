@@ -11,7 +11,7 @@
 
 use super::kept::{Kept, KeptKind};
 use super::relay::{Envelope, NoteAnswer, Posted, Refusal, Relay, post_note, post_report};
-use crate::alerts::shared::digest::sha256_hex;
+use edunex_core::digest::sha256_hex;
 use crate::errors::{EngineError, ErrorKind};
 use crate::store::Storage;
 use edunex_core::models::{
@@ -302,7 +302,7 @@ impl Outbox {
                 "This copy of the app has no relay to send to",
             ));
         };
-        let note = crate::alerts::shared::js::trim(note).to_string();
+        let note = edunex_core::js::trim(note).to_string();
         let posted = post_report(
             &relay,
             &Envelope {
@@ -372,7 +372,7 @@ impl Outbox {
         let (Some(relay), Some(token)) = (self.relay.clone(), self.tokens.get(id).cloned()) else {
             return Ok("gone");
         };
-        let noted = post_note(&relay, id, &token, crate::alerts::shared::js::trim(note));
+        let noted = post_note(&relay, id, &token, edunex_core::js::trim(note));
         Ok(match noted {
             NoteAnswer::Later { offline: true, .. } => {
                 return Err(EngineError::unreachable("The relay didn't answer"));

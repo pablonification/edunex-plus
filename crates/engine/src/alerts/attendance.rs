@@ -4,9 +4,9 @@
 
 use super::data::parse;
 use super::shared::attendance::{
-    AttendanceState, HealthInput, attendance_health, is_exam_activity, judge_class, lecture_period,
-    percent, result_gate, target_for,
+    AttendanceState, HealthInput, attendance_health, lecture_period, percent, target_for,
 };
+use edunex_core::attendance::{ClassResults, CountLog, is_exam_activity, judge_class, result_gate};
 use super::shared::time::wib_day;
 use super::{AlertDraft, Change, Context, PlannedAlert, text};
 use edunex_core::json::number_to_string;
@@ -24,6 +24,10 @@ pub fn six_not_counting(ctx: &Context<'_>) -> Vec<PlannedAlert> {
         return Vec::new();
     };
     let today = wib_day(ctx.now);
+    // Core's judge reads them by key: the order they were written in doesn't matter here.
+    let log: CountLog = log.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+    let results: ClassResults = results.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+    let sessions: Vec<_> = schedule.iter().collect();
     let mut planned = Vec::new();
     for session in schedule {
         if is_exam_activity(&session.activity) || wib_day(session.start) != today {
@@ -36,7 +40,7 @@ pub fn six_not_counting(ctx: &Context<'_>) -> Vec<PlannedAlert> {
         else {
             continue;
         };
-        let Some(judged) = judge_class(session, schedule, log, results, read) else {
+        let Some((judged, _)) = judge_class(session, &sessions, &log, &results, read) else {
             continue;
         };
         if judged == SixClassResultResult::Counted {

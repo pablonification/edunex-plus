@@ -4,7 +4,7 @@
 //! class in 15 minutes once the Student turns that on. Days read as the app writes them ("Kam, 15 Okt").
 
 use super::data::parse;
-use super::shared::attendance::is_exam_activity;
+use edunex_core::attendance::is_exam_activity;
 use super::shared::exams::{ExamKind, merge_exams};
 use super::shared::meetings::{OutsideMeeting, meetings_outside_six};
 use super::shared::schedule::{

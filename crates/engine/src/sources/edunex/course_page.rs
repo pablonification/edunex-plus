@@ -7,7 +7,7 @@ use super::client::EdunexClient;
 use super::feeds::{MINUTE, fetch_courses};
 use super::schema::Schema;
 use super::schema::build::*;
-use super::shared::{js_number, js_string};
+use edunex_core::js::{number_of as js_number, number_to_string as js_string};
 use super::task_records::num;
 use super::tasks::ids_of;
 use super::times::{WIB_OFFSET, date_utc, parse_zoned};

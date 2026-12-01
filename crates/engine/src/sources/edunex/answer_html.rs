@@ -3,7 +3,7 @@
 //! Edunex shows answers to lecturers as they are, without cleaning them, so nothing else is sent.
 
 use super::dom::Dom;
-use super::shared::html_text;
+use edunex_core::course_materials::html_text;
 
 const KEEP: [&str; 16] = [
     "p",

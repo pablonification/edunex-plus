@@ -6,7 +6,7 @@ use super::client::EdunexClient;
 use super::feeds::{MINUTE, fetch_courses};
 use super::schema::Schema;
 use super::schema::build::*;
-use super::shared::js_number;
+use edunex_core::js::number_of as js_number;
 use super::task_records::{
     EdunexTask, fetch_course_tasks, fetch_open_tasks, num, store_tasks, to_task, write_log,
 };
