@@ -1,0 +1,298 @@
+// Small pieces every screen uses: icons, buttons, focus rings, dots.
+import { Theme } from "theme.slint";
+import { NavData, CourseData, StatusData } from "data.slint";
+
+// ---------------------------------------------------------------- pieces
+
+export component Icon inherits Rectangle {
+    in property <image> source;
+    in property <color> tint: Theme.muted;
+    in property <length> size: 16px;
+    width: size;
+    min-height: size;
+    accessible-role: none;
+    Image {
+        source: root.source;
+        accessible-role: none;
+        colorize: root.tint;
+        width: root.size;
+        height: root.size;
+        image-fit: contain;
+    }
+}
+
+// Anything of a fixed size, centred across its row.
+export component Mid inherits Rectangle {
+    in property <length> w;
+    in property <length> h;
+    width: w;
+    min-height: h;
+    inner := Rectangle {
+        width: root.w;
+        height: root.h;
+        @children
+    }
+}
+
+// The focus ring: 2px in --focus, outside the control's own corner (Tailwind's `focus-ring`).
+export component FocusRing inherits Rectangle {
+    in property <bool> on;
+    in property <length> radius: Theme.r-control;
+    border-radius: radius;
+    border-width: on ? 2px : 0px;
+    border-color: Theme.focus;
+}
+
+// A course's identity mark: a small square in its color (CourseDot).
+export component Dot inherits Rectangle {
+    in property <color> light;
+    in property <color> dark;
+    width: 8px;
+    min-height: 8px;
+    Rectangle {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: Theme.dark ? root.dark : root.light;
+    }
+}
+
+// A plain button: `primary` (blue) or secondary (outlined), with an optional icon before its words.
+export component Button {
+    in property <string> text;
+    in property <string> said;
+    in property <bool> primary;
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <length> font-size: Theme.small;
+    callback clicked;
+    min-width: row.preferred-width;
+    height: 32px;
+    accessible-role: button;
+    accessible-label: said != "" ? said : text;
+    accessible-action-default => { clicked(); }
+
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    bg := Rectangle {
+        border-radius: Theme.r-control;
+        background: primary ? (touch.has-hover ? Theme.accent-hover : Theme.accent) : (touch.has-hover ? Theme.hover : Theme.surface);
+        border-width: primary ? 0px : 1px;
+        border-color: Theme.edge;
+        // Buttons press to 97% in 150 ms (docs/design-system.md, Motion).
+        animate background { duration: Theme.quick; }
+    }
+
+    FocusRing {
+        on: focus.has-focus;
+    }
+
+    row := HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 6px;
+        alignment: center;
+        if has-icon: Icon {
+            source: icon;
+            size: 14px;
+            tint: primary ? Theme.on-accent : Theme.fg;
+        }
+        Text {
+            text: text;
+            font-size: font-size;
+            font-weight: 600;
+            vertical-alignment: center;
+            color: primary ? Theme.on-accent : Theme.fg;
+        }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            focus.focus();
+            root.clicked();
+        }
+    }
+}
+
+// Facts on one line, quietly separated by "·" (Meta): a dot and code, then the rest.
+export component Separator inherits Text {
+    text: "·";
+    accessible-role: none;
+    color: Theme.faint;
+    font-size: Theme.small;
+    vertical-alignment: center;
+}
+
+export component StatusLine inherits HorizontalLayout {
+    in property <[StatusData]> statuses;
+    in property <length> size: Theme.small;
+    spacing: 6px;
+    for s[i] in statuses: HorizontalLayout {
+        spacing: 6px;
+        if i > 0: Separator { }
+        HorizontalLayout {
+            spacing: 4px;
+            if s.has-icon: Icon {
+                source: s.icon;
+                size: 14px;
+                tint: Theme.tone(s.tone);
+            }
+            VerticalLayout {
+                alignment: center;
+                Text {
+                    text: s.text;
+                    font-size: size;
+                    color: Theme.tone(s.tone);
+                }
+                // A status with a reason behind it is underlined with dots.
+                if s.explained: Rectangle {
+                    height: 1px;
+                    border-width: 0px;
+                    background: Theme.faint;
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- sidebar
+
+export component NavButton {
+    in property <NavData> item;
+    in property <bool> active;
+    in property <string> shortcut;
+    callback clicked;
+    height: 34px;
+    accessible-role: button;
+    accessible-label: item.badge != "" ? item.label + " " + item.badge + item.said : item.label;
+    accessible-description: shortcut;
+    accessible-action-default => { clicked(); }
+
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    Rectangle {
+        border-radius: Theme.r-control;
+        background: !active && touch.has-hover ? Theme.hover : transparent;
+    }
+
+    FocusRing {
+        on: focus.has-focus;
+    }
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+        Icon {
+            source: active ? item.icon-on : item.icon;
+            size: 17px;
+            tint: active ? Theme.accent-fg : Theme.muted;
+        }
+        Text {
+            text: item.label;
+            font-size: Theme.body;
+            font-weight: active ? 600 : 500;
+            color: Theme.fg;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        if item.badge != "": VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 18px;
+                border-radius: 9px;
+                background: item.warning ? Theme.warning-bg : Theme.neutral-bg;
+                HorizontalLayout {
+                    padding-left: 6px;
+                    padding-right: 6px;
+                    spacing: 2px;
+                    if item.warning: Icon {
+                        source: @image-url("../icons/alert-triangle.svg");
+                        size: 10px;
+                        tint: Theme.warning-fg;
+                    }
+                    Text {
+                        text: item.badge;
+                        font-size: Theme.micro;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                        color: item.warning ? Theme.warning-fg : Theme.neutral-fg;
+                    }
+                }
+            }
+        }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component CourseButton {
+    in property <CourseData> course;
+    height: 34px;
+    accessible-role: button;
+    accessible-label: course.code + ", " + course.name;
+    accessible-action-default => { }
+
+    focus := FocusScope { }
+
+    Rectangle {
+        border-radius: Theme.r-control;
+        background: touch.has-hover ? Theme.hover : transparent;
+    }
+
+    FocusRing {
+        on: focus.has-focus;
+    }
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+        Dot {
+            light: course.light;
+            dark: course.dark;
+        }
+        Text {
+            text: course.code;
+            font-size: Theme.body;
+            font-weight: 500;
+            color: Theme.fg;
+            vertical-alignment: center;
+        }
+        Text {
+            text: course.name;
+            font-size: Theme.small;
+            color: Theme.muted;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            focus.focus();
+        }
+    }
+}

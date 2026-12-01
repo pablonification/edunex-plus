@@ -1,0 +1,108 @@
+// The data status panel: each source, when it last read, and sign-in.
+import { Theme } from "theme.slint";
+import { SourceData } from "data.slint";
+import { Button, Separator } from "widgets.slint";
+
+export component StatusPanel inherits Rectangle {
+    in property <string> title;
+    in property <[SourceData]> sources;
+    in property <string> pdf-label;
+    callback sign-in(int);
+    callback open-pdf;
+    width: 340px;
+    border-radius: Theme.r-card;
+    border-width: 1px;
+    border-color: Theme.edge;
+    background: Theme.raised;
+    drop-shadow-blur: 24px;
+    drop-shadow-offset-y: 8px;
+    drop-shadow-color: #00000026;
+    accessible-role: groupbox;
+    accessible-label: title;
+    VerticalLayout {
+        padding: 6px;
+        Text {
+            text: title;
+            font-size: Theme.caption;
+            font-weight: 600;
+            color: Theme.faint;
+        }
+        for source[i] in sources: Rectangle {
+          accessible-role: list-item;
+          accessible-label: source.name + ", " + source.state + ". " + source.updated;
+          HorizontalLayout {
+            padding: 10px;
+            spacing: 12px;
+            Rectangle {
+                width: 32px;
+                height: 32px;
+                Image {
+                    source: source.six ? @image-url("../images/six.png") : @image-url("../images/edunex.png");
+                    width: 32px;
+                    height: 32px;
+                }
+                Rectangle {
+                    x: 22px;
+                    y: 22px;
+                    width: 14px;
+                    height: 14px;
+                    border-radius: 7px;
+                    background: Theme.raised;
+                    Rectangle {
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 4px;
+                        background: source.live ? Theme.live : Theme.faint;
+                    }
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Text {
+                        text: source.name;
+                        font-size: Theme.body;
+                        font-weight: 500;
+                        color: Theme.fg;
+                    }
+                    Separator { }
+                    Text {
+                        text: source.state;
+                        font-size: Theme.body;
+                        color: Theme.muted;
+                    }
+                }
+                Text {
+                    text: source.updated;
+                    font-size: Theme.small;
+                    color: Theme.muted;
+                }
+            }
+            Button {
+                text: source.sign-in;
+                clicked => {
+                    sign-in(i);
+                }
+            }
+          }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.line;
+        }
+        HorizontalLayout {
+            padding: 6px;
+            Button {
+                text: pdf-label;
+                has-icon: true;
+                icon: @image-url("../icons/file-text.svg");
+                horizontal-stretch: 1;
+                clicked => {
+                    open-pdf();
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,325 @@
+// The shell: sidebar and top bar.
+import { Theme } from "theme.slint";
+import { NavData, CourseData } from "data.slint";
+import { Icon, Mid, FocusRing, NavButton, CourseButton } from "widgets.slint";
+
+export component Sidebar inherits Rectangle {
+    in property <[NavData]> nav;
+    in property <int> selected;
+    in property <string> menu-label;
+    in property <string> courses-label;
+    in property <string> course-colors-label;
+    in property <[CourseData]> courses;
+    in property <string> account-name;
+    in property <string> account-initials;
+    in property <string> settings-label;
+    callback navigate(int);
+    width: 248px;
+    background: Theme.sidebar;
+
+    Rectangle {
+        x: parent.width - 1px;
+        width: 1px;
+        background: Theme.line;
+    }
+
+    VerticalLayout {
+        // The app's name, level with the top bar.
+        HorizontalLayout {
+            height: 52px;
+            padding-left: 20px;
+            spacing: 10px;
+            Mid {
+                w: 20px;
+                h: 20px;
+                Image {
+                    source: @image-url("../images/edunex-plus.png");
+                    width: 20px;
+                    height: 20px;
+                    accessible-role: none;
+                }
+            }
+            Text {
+                text: "Edunex Plus";
+                font-size: Theme.body;
+                font-weight: 600;
+                letter-spacing: -0.14px;
+                color: Theme.fg;
+                vertical-alignment: center;
+            }
+        }
+
+        // The places, with the selection's highlight gliding to the pick (the bake-off's transition:
+        // --duration-quick, --ease-out, as SlidingHighlight).
+        Rectangle {
+            height: nav.length * 36px - 2px;
+            accessible-role: list;
+            accessible-label: menu-label;
+
+            highlight := Rectangle {
+                x: 12px;
+                width: parent.width - 24px;
+                height: 34px;
+                y: selected * 36px;
+                border-radius: Theme.r-control;
+                background: Theme.selected;
+                animate y { duration: Theme.quick; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+            }
+
+            for item[i] in nav: NavButton {
+                x: 12px;
+                y: i * 36px;
+                width: parent.width - 24px;
+                item: item;
+                active: i == selected;
+                shortcut: "Ctrl+\{i + 1}";
+                clicked => {
+                    navigate(i);
+                }
+            }
+        }
+
+        // The term's courses.
+        VerticalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-top: 24px;
+            spacing: 2px;
+            vertical-stretch: 1;
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 4px;
+                padding-bottom: 4px;
+                Text {
+                    text: courses-label;
+                    font-size: Theme.caption;
+                    font-weight: 600;
+                    color: Theme.faint;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                Rectangle {
+                    width: 24px;
+                    height: 24px;
+                    accessible-role: button;
+                    accessible-label: course-colors-label;
+                    palette-focus := FocusScope { }
+                    FocusRing {
+                        on: palette-focus.has-focus;
+                        radius: Theme.r-tag;
+                    }
+                    Icon {
+                        source: @image-url("../icons/palette.svg");
+                        size: 14px;
+                        tint: Theme.faint;
+                    }
+                }
+            }
+            for course in courses: CourseButton {
+                course: course;
+            }
+            Rectangle {
+                vertical-stretch: 1;
+            }
+        }
+
+        // The Student, and Settings.
+        Rectangle {
+            height: 1px;
+            background: Theme.line;
+        }
+        Rectangle {
+            height: 56px;
+            accessible-role: button;
+            accessible-label: account-name + ", " + settings-label;
+            account-focus := FocusScope { }
+            FocusRing {
+                x: 6px;
+                width: parent.width - 12px;
+                on: account-focus.has-focus;
+            }
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 18px;
+                spacing: 10px;
+                Mid {
+                    w: 28px;
+                    h: 28px;
+                    Rectangle {
+                        border-radius: 14px;
+                        background: Theme.info-bg;
+                    }
+                    Text {
+                        text: account-initials;
+                        font-size: Theme.micro;
+                        font-weight: 700;
+                        color: Theme.info-fg;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Text {
+                        text: account-name;
+                        font-size: Theme.small;
+                        font-weight: 600;
+                        color: Theme.fg;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: settings-label;
+                        font-size: Theme.caption;
+                        color: Theme.faint;
+                    }
+                }
+                Icon {
+                    source: @image-url("../icons/settings.svg");
+                    tint: Theme.faint;
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- top bar
+
+export component TopBar inherits Rectangle {
+    in property <string> search-label;
+    in property <string> alerts-label;
+    in property <string> status-title;
+    in property <string> status-text;
+    in property <bool> status-live;
+    callback status-clicked(length, length);
+    height: 52px;
+
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.line;
+    }
+
+    HorizontalLayout {
+        padding-right: 20px;
+        padding-left: 20px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        spacing: 4px;
+        alignment: end;
+
+        // Quick search's way in (the palette itself isn't in the slice).
+        search := Rectangle {
+            width: 208px;
+            height: 32px;
+            border-radius: Theme.r-control;
+            border-width: 1px;
+            border-color: Theme.edge;
+            background: search-touch.has-hover ? Theme.hover : Theme.surface;
+            accessible-role: button;
+            accessible-label: search-label;
+            search-focus := FocusScope { }
+            FocusRing {
+                on: search-focus.has-focus;
+            }
+            search-touch := TouchArea { }
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 8px;
+                spacing: 8px;
+                Icon {
+                    source: @image-url("../icons/search.svg");
+                    size: 14px;
+                    tint: Theme.muted;
+                }
+                Text {
+                    text: search-label;
+                    font-size: Theme.small;
+                    color: Theme.muted;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                for key in ["Ctrl", "K"]: Mid {
+                  w: key-text.preferred-width + 8px;
+                  h: 18px;
+                  Rectangle {
+                    border-radius: Theme.r-tag;
+                    border-width: 1px;
+                    border-color: Theme.edge;
+                    background: Theme.sunken;
+                    key-text := Text {
+                        text: key;
+                        font-size: Theme.micro;
+                        color: Theme.muted;
+                    }
+                  }
+                }
+            }
+        }
+
+        Rectangle {
+            width: 32px;
+            height: 32px;
+            border-radius: Theme.r-control;
+            background: bell-touch.has-hover ? Theme.hover : transparent;
+            accessible-role: button;
+            accessible-label: alerts-label;
+            bell-focus := FocusScope { }
+            FocusRing {
+                on: bell-focus.has-focus;
+            }
+            bell-touch := TouchArea { }
+            Icon {
+                source: @image-url("../icons/bell.svg");
+                tint: Theme.muted;
+            }
+        }
+
+        // The data status: quiet while every source is fresh; it opens each source in words.
+        status := Rectangle {
+            height: 32px;
+            width: status-row.preferred-width + 20px;
+            border-radius: Theme.r-control;
+            background: status-touch.has-hover ? Theme.hover : transparent;
+            accessible-role: button;
+            accessible-label: status-title + ": " + status-text;
+            accessible-action-default => { status-clicked(status.absolute-position.x, status.absolute-position.y + status.height); }
+            status-focus := FocusScope {
+                key-pressed(event) => {
+                    if event.text == " " || event.text == "\n" {
+                        status-clicked(status.absolute-position.x, status.absolute-position.y + status.height);
+                        return accept;
+                    }
+                    reject
+                }
+            }
+            FocusRing {
+                on: status-focus.has-focus;
+            }
+            status-touch := TouchArea {
+                clicked => {
+                    status-clicked(status.absolute-position.x, status.absolute-position.y + status.height);
+                }
+            }
+            status-row := HorizontalLayout {
+                padding-left: 10px;
+                spacing: 8px;
+                Mid {
+                    w: 8px;
+                    h: 8px;
+                    Rectangle {
+                        border-radius: 4px;
+                        background: status-live ? Theme.live : Theme.faint;
+                    }
+                }
+                Text {
+                    text: status-text;
+                    font-size: Theme.small;
+                    font-weight: 500;
+                    color: status-touch.has-hover ? Theme.fg : Theme.muted;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Beranda

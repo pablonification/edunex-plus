@@ -1,0 +1,61 @@
+// The design tokens of src/app/styles.css, light and dark (docs/design-system.md).
+
+export global Theme {
+    in-out property <bool> dark: false;
+    // Surfaces.
+    out property <color> canvas: dark ? #161618 : #ffffff;
+    out property <color> sidebar: dark ? #1b1b1e : #f5f5f7;
+    out property <color> surface: dark ? #1c1c1f : #ffffff;
+    out property <color> raised: dark ? #1f1f23 : #ffffff;
+    out property <color> edge: dark ? #2a2a2f : #e4e4e9;
+    out property <color> line: dark ? #26262b : #ededf0;
+    out property <color> hover: dark ? #222226 : #f1f1f4;
+    // rgb(0 0 0 / 0.055) and rgb(255 255 255 / 0.07).
+    out property <color> selected: dark ? #ffffff12 : #0000000e;
+    out property <color> sunken: dark ? #19191c : #f7f7f9;
+    // Text and accent.
+    out property <color> fg: dark ? #ececef : #1d1d1f;
+    out property <color> muted: dark ? #a8a8b0 : #5b5b61;
+    out property <color> faint: dark ? #97979d : #68686e;
+    out property <color> accent: #2f6feb;
+    out property <color> accent-hover: dark ? #2a66df : #2763d8;
+    out property <color> accent-fg: dark ? #7aa2ff : #2862d6;
+    out property <color> on-accent: #ffffff;
+    out property <color> focus: dark ? #6f9bff : #2f6feb;
+    // Tones.
+    out property <color> warning-bg: dark ? #382d10 : #fdf2d6;
+    out property <color> warning-fg: dark ? #f2c862 : #855000;
+    out property <color> danger-fg: dark ? #ff9c8f : #b42318;
+    out property <color> success-fg: dark ? #80e0a9 : #166240;
+    out property <color> info-bg: dark ? #1b2742 : #e6eefe;
+    out property <color> info-fg: dark ? #9ab8ff : #2a58b8;
+    out property <color> neutral-bg: dark ? #27272b : #f0f0f2;
+    out property <color> neutral-fg: dark ? #bdbdc5 : #4f4f56;
+    out property <color> live: dark ? #2fbf6c : #22a35a;
+    // Meters.
+    out property <color> meter-track: dark ? #2c2c30 : #ececef;
+    out property <color> meter-warning: dark ? #f2c862 : #b26b00;
+    out property <color> pip-ring: dark ? #77777d : #7a7a80;
+    // Type (size / line), radii, motion.
+    out property <length> micro: 11px;
+    out property <length> caption: 12px;
+    out property <length> small: 13px;
+    out property <length> body: 14px;
+    out property <length> lead: 15px;
+    out property <length> title: 16px;
+    out property <length> heading: 20px;
+    out property <length> display: 28px;
+    out property <length> r-tag: 4px;
+    out property <length> r-control: 8px;
+    out property <length> r-card: 12px;
+    out property <duration> quick: 150ms;
+
+    // A tone (vm::Tone) as text color: 0 plain, 1 muted, 2 warning, 3 danger, 4 success.
+    public pure function tone(t: int) -> color {
+        if t == 1 { return muted; }
+        if t == 2 { return warning-fg; }
+        if t == 3 { return danger-fg; }
+        if t == 4 { return success-fg; }
+        return fg;
+    }
+}

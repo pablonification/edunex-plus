@@ -1,4 +1,11 @@
-# bakeoff-slint
+# edunex-desktop (from the bake-off's Slint slice)
+
+The native desktop app (ADR 0019): Slint, picked by the bake-off. It began as the bake-off's Slint slice; the notes
+below are that slice's, with names updated. The window's `.slint` is split: `ui/theme.slint` (tokens), `ui/data.slint`
+(structs the Rust side fills), `ui/widgets.slint`, `ui/shell.slint` (sidebar, top bar), `ui/status-panel.slint`,
+`ui/app.slint` (the window), and one file per screen in `ui/screens/`; view models in `src/vm*`.
+
+## The slice's notes
 
 The UI bake-off's Slint slice (ADR 0019): Edunex Plus's shell and Beranda on the demo's snapshot, drawn with
 Slint. Its twin is `crates/bakeoff-gpui`; the lead measures both and deletes the loser.
@@ -17,9 +24,9 @@ Slint. Its twin is `crates/bakeoff-gpui`; the lead measures both and deletes the
 ```sh
 . ~/.cargo/env
 export CARGO_TARGET_DIR=/home/pabs/.cache/edunex-rust-target CARGO_BUILD_JOBS=3
-cargo run -p bakeoff-slint                          # dev (both binaries build; the webview helper sits beside it)
-cargo build -p bakeoff-slint --release              # release: root profile (opt-level s, fat LTO, abort, strip)
-$CARGO_TARGET_DIR/release/bakeoff-slint             # needs $CARGO_TARGET_DIR/release/bakeoff-slint-webview beside it
+cargo run -p edunex-desktop                          # dev (both binaries build; the webview helper sits beside it)
+cargo build -p edunex-desktop --release              # release: root profile (opt-level s, fat LTO, abort, strip)
+$CARGO_TARGET_DIR/release/edunex-plus             # needs $CARGO_TARGET_DIR/release/edunex-plus-webview beside it
 xvfb-run -a -s "-screen 0 1280x800x24" <binary>     # no display
 ```
 
@@ -70,7 +77,7 @@ Shared with the GPUI slice, byte-identical (`diff` the two `src/` folders: only 
   `src/core/strings` (`strings`), and Beranda's reasoning by the TS core itself (`derived`: `nowCard`,
   `todayPlan`, `attention`, `recentChanges`, attendance health, course colors, the sidebar's counts). The
   reasoning stays TS's because `crates/core` is being written by another child; `vm.rs` only lays it out.
-  `cargo test -p bakeoff-slint` checks the words against Electron's own window (both languages).
+  `cargo test -p edunex-desktop` checks the words against Electron's own window (both languages).
 - **Shell:** the sidebar (app name, the six places with Electron's counts 7 / ⚠1 / 1, the term's five courses
   with their colors, the Student and Settings), the top bar (search field, bell, the data status), and the data
   status panel (Edunex and SIX: state and "last updated", with "Masuk ke …" each and "Buka bakeoff-sample.pdf").
@@ -87,7 +94,7 @@ Shared with the GPUI slice, byte-identical (`diff` the two `src/` folders: only 
   (never a real host); pressing "Masuk" stores a made-up token in localStorage, the helper reads it back by
   script as the real sign-in does, says `signed-in` and closes.
 - **PDF window:** WebKitGTK's own viewer (PDF.js inside WebKitGTK 2.52) on the sample PDF, in its own top-level
-  window. Both webview windows run in a helper process (`bakeoff-slint-webview`), so the app's process never
+  window. Both webview windows run in a helper process (`edunex-plus-webview`), so the app's process never
   maps WebKitGTK, and the window's web processes end with it: the scripted run checks the pids they had are
   gone (`web processes left: none`).
 

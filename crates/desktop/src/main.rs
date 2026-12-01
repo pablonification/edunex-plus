@@ -1,5 +1,5 @@
 //! The UI bake-off's Slint slice: Edunex Plus's shell and Beranda on the demo's snapshot (docs/adr/0019).
-//! Run: `cargo run -p bakeoff-slint` (Ctrl+Shift+T light/dark, Ctrl+Shift+L id/en, Ctrl+Shift+S sign-in,
+//! Run: `cargo run -p edunex-desktop` (Ctrl+Shift+T light/dark, Ctrl+Shift+L id/en, Ctrl+Shift+S sign-in,
 //! Ctrl+Shift+P the PDF). Measurement hooks: see `script.rs`.
 
 mod launcher;

@@ -1,0 +1,101 @@
+// What the Rust side hands the window: one struct per row or card (src/vm).
+
+export struct NavData {
+    label: string,
+    icon: image,
+    icon-on: image,
+    badge: string,
+    warning: bool,
+    said: string,
+}
+
+export struct CourseData {
+    code: string,
+    name: string,
+    light: color,
+    dark: color,
+}
+
+export struct StatusData {
+    text: string,
+    tone: int,
+    icon: image,
+    has-icon: bool,
+    explained: bool,
+}
+
+export struct DayData {
+    start: string,
+    end: string,
+    title: string,
+    code: string,
+    light: color,
+    dark: color,
+    room: string,
+    statuses: [StatusData],
+    note: string,
+    join: string,
+    said: string,
+}
+
+export struct StepData {
+    six: bool,
+    label: string,
+    status: string,
+    left: float,
+    has-bar: bool,
+    button: string,
+    button-said: string,
+    primary: bool,
+}
+
+export struct NowData {
+    shown: bool,
+    start: string,
+    end: string,
+    live: bool,
+    eyebrow: string,
+    title: string,
+    code: string,
+    light: color,
+    dark: color,
+    room: string,
+    statuses: [StatusData],
+    steps: [StepData],
+}
+
+export struct NeedData {
+    title: string,
+    meta: string,
+    when: string,
+    snooze: string,
+}
+
+export struct ChangeData {
+    kind: string,
+    code: string,
+    light: color,
+    dark: color,
+    when: string,
+}
+
+export struct CourseRowData {
+    code: string,
+    name: string,
+    light: color,
+    dark: color,
+    pips: [int],
+    full: bool,
+    word: string,
+    tone: int,
+    said: string,
+}
+
+export struct SourceData {
+    six: bool,
+    name: string,
+    state: string,
+    live: bool,
+    updated: string,
+    sign-in: string,
+}

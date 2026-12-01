@@ -1,0 +1,191 @@
+// The window: the shell around the screen the sidebar picks. Each screen lives in ui/screens/.
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { NavData, CourseData, DayData, NowData, NeedData, ChangeData, CourseRowData, SourceData } from "data.slint";
+import { Sidebar, TopBar } from "shell.slint";
+import { Beranda } from "screens/home.slint";
+
+export { Theme } from "theme.slint";
+export { NavData, CourseData, StatusData, DayData, StepData, NowData, NeedData, ChangeData, CourseRowData, SourceData } from "data.slint";
+import { StatusPanel } from "status-panel.slint";
+
+// ---------------------------------------------------------------- the window
+
+export component AppWindow inherits Window {
+    // Shell.
+    in property <[NavData]> nav;
+    in-out property <int> selected: 0;
+    in property <string> menu-label;
+    in property <string> courses-label;
+    in property <string> course-colors-label;
+    in property <[CourseData]> courses;
+    in property <string> account-name;
+    in property <string> account-initials;
+    in property <string> settings-label;
+    in property <string> search-label;
+    in property <string> alerts-label;
+    in property <string> status-title;
+    in property <string> status-text;
+    in property <bool> status-live;
+    in property <[SourceData]> sources;
+    in property <string> pdf-label;
+    // Beranda.
+    in property <string> greeting;
+    in property <string> exam-week;
+    in property <string> exam-week-said;
+    in property <string> now-label;
+    in property <NowData> now;
+    in property <string> today-title;
+    in property <[DayData]> today;
+    in property <string> tomorrow-title;
+    in property <[DayData]> tomorrow;
+    in property <string> needs-title;
+    in property <[NeedData]> needs;
+    in property <string> changes-title;
+    in property <string> changes-all;
+    in property <[ChangeData]> changes;
+    in property <string> changes-empty;
+    in property <string> courses-title;
+    in property <string> budget-label;
+    in property <[CourseRowData]> course-rows;
+
+    callback navigate(int);
+    callback toggle-theme;
+    callback toggle-language;
+    callback sign-in(int);
+    callback open-pdf;
+    callback step-clicked(int);
+
+    title: "Edunex Plus (Slint)";
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    min-width: 900px;
+    min-height: 560px;
+    background: Theme.canvas;
+    default-font-size: Theme.body;
+
+    /// Scrolls Beranda to a share of its height (the scripted run).
+    public function scroll-to(share: float) {
+        page.content-y = -share * max(0px, page.content-height - page.visible-height);
+    }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.modifiers.control && !event.modifiers.shift {
+                if event.text == "1" { navigate(0); return accept; }
+                if event.text == "2" { navigate(1); return accept; }
+                if event.text == "3" { navigate(2); return accept; }
+                if event.text == "4" { navigate(3); return accept; }
+                if event.text == "5" { navigate(4); return accept; }
+                if event.text == "6" { navigate(5); return accept; }
+            }
+            if event.modifiers.control && event.modifiers.shift {
+                if event.text == "t" || event.text == "T" { toggle-theme(); return accept; }
+                if event.text == "l" || event.text == "L" { toggle-language(); return accept; }
+                if event.text == "s" || event.text == "S" { sign-in(0); return accept; }
+                if event.text == "p" || event.text == "P" { open-pdf(); return accept; }
+            }
+            reject
+        }
+
+        HorizontalLayout {
+            Sidebar {
+                nav: nav;
+                selected: selected;
+                menu-label: menu-label;
+                courses-label: courses-label;
+                course-colors-label: course-colors-label;
+                courses: courses;
+                account-name: account-name;
+                account-initials: account-initials;
+                settings-label: settings-label;
+                navigate(i) => {
+                    navigate(i);
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                TopBar {
+                    search-label: search-label;
+                    alerts-label: alerts-label;
+                    status-title: status-title;
+                    status-text: status-text;
+                    status-live: status-live;
+                    status-clicked(x, y) => {
+                        panel.show();
+                    }
+                }
+                page := ScrollView {
+                    vertical-stretch: 1;
+                    content-width: self.visible-width;
+                    content-height: selected == 0 ? home.preferred-height : other.preferred-height;
+                    home := Beranda {
+                        visible: selected == 0;
+                        height: self.preferred-height;
+                        width: min(parent.width, 1040px);
+                        x: (parent.width - self.width) / 2;
+                        greeting: greeting;
+                        exam-week: exam-week;
+                        exam-week-said: exam-week-said;
+                        now-label: now-label;
+                        now: now;
+                        today-title: today-title;
+                        today: today;
+                        tomorrow-title: tomorrow-title;
+                        tomorrow: tomorrow;
+                        needs-title: needs-title;
+                        needs: needs;
+                        changes-title: changes-title;
+                        changes-all: changes-all;
+                        changes: changes;
+                        changes-empty: changes-empty;
+                        courses-title: courses-title;
+                        budget-label: budget-label;
+                        courses: course-rows;
+                        step-clicked(i) => {
+                            step-clicked(i);
+                        }
+                    }
+                    // Every other place: its title only (not in the slice).
+                    other := VerticalLayout {
+                        visible: selected != 0;
+                        height: self.preferred-height;
+                        width: min(parent.width, 1040px);
+                        x: (parent.width - self.width) / 2;
+                        padding-left: 40px;
+                        padding-top: 32px;
+                        Text {
+                            text: selected >= 0 && selected < nav.length ? nav[selected].label : "";
+                            font-size: Theme.display;
+                            font-weight: 600;
+                            letter-spacing: -0.56px;
+                            color: Theme.fg;
+                            accessible-role: text;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    panel := PopupWindow {
+        x: root.width - 340px - 20px;
+        y: 58px;
+        width: 340px;
+        StatusPanel {
+            title: status-title;
+            sources: sources;
+            pdf-label: pdf-label;
+            sign-in(i) => {
+                sign-in(i);
+            }
+            open-pdf => {
+                open-pdf();
+            }
+        }
+    }
+
+    init => {
+        keys.focus();
+    }
+}
