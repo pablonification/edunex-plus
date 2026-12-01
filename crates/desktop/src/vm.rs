@@ -20,6 +20,7 @@ use serde_json::Value;
 use std::cell::OnceCell;
 use std::collections::BTreeMap;
 
+#[cfg(test)]
 pub const SNAPSHOT: &str = edunex_desktop::data::DEMO;
 
 static NULL: Value = Value::Null;
@@ -243,7 +244,8 @@ impl Data {
         }
     }
 
-    /// The same data at another moment (tests, and the screens' "a minute later").
+    /// The same data at another moment (tests).
+    #[cfg(test)]
     pub fn at(&self, now: i64) -> Data {
         let mut snapshot = self.snapshot.clone();
         snapshot.now = now;
@@ -592,6 +594,26 @@ pub fn row_label(parts: &[&str]) -> String {
         .join(", ")
 }
 
+/// This computer's offset from UTC at a moment (the OS's time zone rules, as JavaScript reads them); WIB where they
+/// can't be read.
+pub fn local_zone() -> Zone {
+    Zone::new(|at| offset_at(at).unwrap_or(WIB as f64))
+}
+
+#[cfg(unix)]
+fn offset_at(at: f64) -> Option<f64> {
+    let seconds = (at / 1000.0).floor() as libc::time_t;
+    // SAFETY: localtime_r writes only into `tm`, which lives on this stack frame.
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    let done = unsafe { libc::localtime_r(&seconds, &mut tm) };
+    (!done.is_null()).then_some(tm.tm_gmtoff as f64 * 1000.0)
+}
+
+#[cfg(not(unix))]
+fn offset_at(_at: f64) -> Option<f64> {
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -649,24 +671,4 @@ mod tests {
             ]
         );
     }
-}
-
-/// This computer's offset from UTC at a moment (the OS's time zone rules, as JavaScript reads them); WIB where they
-/// can't be read.
-pub fn local_zone() -> Zone {
-    Zone::new(|at| offset_at(at).unwrap_or(WIB as f64))
-}
-
-#[cfg(unix)]
-fn offset_at(at: f64) -> Option<f64> {
-    let seconds = (at / 1000.0).floor() as libc::time_t;
-    // SAFETY: localtime_r writes only into `tm`, which lives on this stack frame.
-    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
-    let done = unsafe { libc::localtime_r(&seconds, &mut tm) };
-    (!done.is_null()).then_some(tm.tm_gmtoff as f64 * 1000.0)
-}
-
-#[cfg(not(unix))]
-fn offset_at(_at: f64) -> Option<f64> {
-    None
 }

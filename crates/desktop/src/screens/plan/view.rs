@@ -355,7 +355,7 @@ fn krs_view(
                     .map_or_else(|| k.name.clone(), |t| t.name.clone()),
                 sks: k
                     .sks
-                    .map(|v| edunex_core::json::number_to_string(v))
+                    .map(edunex_core::json::number_to_string)
                     .unwrap_or_default(),
                 clash: (!with.is_empty())
                     .then(|| c.tv("krs.clashWith", &[("code", s(with.join(", ")))])),
