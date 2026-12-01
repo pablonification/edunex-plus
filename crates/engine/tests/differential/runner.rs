@@ -141,6 +141,9 @@ impl Transport for Wire {
         if let Some(timeout) = request.timeout_ms {
             header(&mut wired, "x-pretend-timeout-ms", timeout.to_string());
         }
+        // The world plays the timeout on its clock: none in real time, where a busy box's slow answer from the
+        // world (one request at a time) would read as the site not answering.
+        wired.timeout_ms = None;
         if request.body.is_some() {
             // Edunex's JSON writes are text, storage uploads bytes.
             let text = request.headers.iter().any(|(n, v)| {
