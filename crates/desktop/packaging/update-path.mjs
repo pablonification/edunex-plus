@@ -37,7 +37,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "../../..");
 const { createJiti } = await import(path.join(repo, "node_modules/jiti/lib/jiti.mjs"));
 // Electron's own fs is node's fs outside Electron.
-const jiti = createJiti(import.meta.url, { alias: { "original-fs": "node:fs" } });
+const jiti = createJiti(import.meta.url, { alias: { "original-fs": path.join(here, "original-fs.mjs") } });
 const { createUpdater, isDownloadUrl } = await jiti.import(path.join(repo, "src/desktop/self-update.ts"));
 const { downloadPartial } = await jiti.import(path.join(repo, "src/desktop/partial-update.ts"));
 
