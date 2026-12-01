@@ -5,7 +5,8 @@ import type { UpdateNotice } from "../../../src/core/models";
 import type { Clock } from "../../../src/engine/clock";
 import { AnswerError, EngineError } from "../../../src/engine/errors";
 import type { Transport } from "../../../src/engine/http/transport";
-import { KeptPages } from "../../../src/engine/report/kept-pages";
+import { type Kept, KeptPages } from "../../../src/engine/report/kept-pages";
+import { buildReport } from "../../../src/engine/report/report";
 import { nameForms, Replacements, studentNumbers } from "../../../src/engine/report/scrub";
 import { createUpdateCheck } from "../../../src/engine/updates";
 import { MemoryStorage } from "../../pretend/memory";
@@ -140,6 +141,47 @@ describe("the answer a problem report keeps (bugs.toml 8305611f)", () => {
         .catch(() => undefined);
       // The one answer that failed, whatever came after it.
       expect(kept.list()[0]?.pages.map((page) => page.url)).toEqual([answers[failed]!.url]);
+    });
+  });
+});
+
+describe("a cut row in a report (bugs.toml 7aeb271b)", () => {
+  it("a report's cut row ends in '…' with no half word or number before it", async () => {
+    // A row the app kept cut at its length: words, then a cell cut inside a number or a word.
+    const run = gen.tuple(
+      gen.array(gen.constantFrom("Tagihan", "menunggu", "verifikasi", "1 - Ganjil", "Rp"), { minLength: 1, maxLength: 4 }),
+      gen.constantFrom("5.4", "10.500", "Fakul", "3,2", "2026-0", "AB"),
+      gen.constantFrom(" · ", " "),
+    );
+    await holdsAsync("cut row", run, async ([words, half, gap]) => {
+      const row = `${words.join(" ")}${gap}${half}…`;
+      const kept: Kept = {
+        feed: "six.bills",
+        kind: "skipped",
+        check: "x",
+        rows: [{ row, why: "x" }],
+        datasets: ["six.bills"],
+        affects: ["six.bills"],
+        pages: [],
+        at: 1,
+        lastGoodAt: null,
+      } as unknown as Kept;
+      const report = await buildReport({
+        kept: [kept],
+        about: {},
+        get: () => undefined,
+        fetchedAt: () => null,
+        statuses: [],
+        log: [],
+        version: "test",
+        now: 1,
+        seed: 1,
+      } as never);
+      const sent = report.problems[0]!.rows[0]!.row;
+      // Still cut, and the half that no scrubbing rule knows is gone: only whole words before the "…".
+      expect(sent.endsWith("…")).toBe(true);
+      expect(sent).not.toContain(`${half}…`);
+      expect(/[\s·]…$/.test(sent)).toBe(true);
     });
   });
 });
