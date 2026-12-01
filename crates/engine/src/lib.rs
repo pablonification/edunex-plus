@@ -2,10 +2,12 @@
 //! [`http::transport::Transport`]), each site's line ([`http::pace`]), the saved datasets ([`store`]), and
 //! its errors.
 
+pub mod alerts;
 pub mod clock;
 pub mod errors;
 pub mod html;
 pub mod http;
+pub mod report;
 pub mod sources;
 pub mod store;
 pub mod sync;
