@@ -281,4 +281,3 @@ mod tests {
         assert!(!valid_key("a b"));
     }
 }
-

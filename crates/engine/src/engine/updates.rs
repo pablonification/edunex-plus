@@ -89,7 +89,10 @@ pub fn compare_versions(a: &Version, b: &Version) -> Ordering {
         let numeric = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
         return match (numeric(x), numeric(y)) {
             (true, true) => {
-                let (xn, yn) = (x.parse::<f64>().unwrap_or(0.0), y.parse::<f64>().unwrap_or(0.0));
+                let (xn, yn) = (
+                    x.parse::<f64>().unwrap_or(0.0),
+                    y.parse::<f64>().unwrap_or(0.0),
+                );
                 xn.partial_cmp(&yn).unwrap_or(Ordering::Equal)
             }
             (true, false) => Ordering::Less,
@@ -289,7 +292,10 @@ impl UpdateCheck {
                 .filter_map(|r| r["tag_name"].as_str());
             return Some(newest_tag(tags).map(String::from));
         }
-        if !shaped(&answer) || answer["draft"] == Value::Bool(true) || answer["prerelease"] == Value::Bool(true) {
+        if !shaped(&answer)
+            || answer["draft"] == Value::Bool(true)
+            || answer["prerelease"] == Value::Bool(true)
+        {
             return None;
         }
         // The latest release without this app's file: nothing to offer it yet.
@@ -298,10 +304,14 @@ impl UpdateCheck {
 
     fn check(&self) -> UpdateCheckResult {
         let every_release = is_prerelease(&self.deps.version);
-        let request = Request::get(if every_release { RELEASES_API } else { LATEST_RELEASE_API })
-            .header("user-agent", self.deps.user_agent.clone())
-            .header("accept", "application/vnd.github+json")
-            .header("x-github-api-version", "2022-11-28");
+        let request = Request::get(if every_release {
+            RELEASES_API
+        } else {
+            LATEST_RELEASE_API
+        })
+        .header("user-agent", self.deps.user_agent.clone())
+        .header("accept", "application/vnd.github+json")
+        .header("x-github-api-version", "2022-11-28");
         let request = Request {
             timeout_ms: Some(15_000),
             ..request
@@ -311,7 +321,9 @@ impl UpdateCheck {
             self.schedule(RETRY_OFFLINE_AFTER);
             return UpdateCheckResult::Unknown;
         };
-        let checked_at = edunex_core::json::stringify(&serde_json::json!({ "checkedAt": self.deps.clock.now() }));
+        let checked_at = edunex_core::json::stringify(
+            &serde_json::json!({ "checkedAt": self.deps.clock.now() }),
+        );
         let _ = self.deps.storage.write(STATE_KEY, &checked_at);
         let found = (|| {
             // 404: no release published yet.
@@ -348,7 +360,11 @@ impl UpdateCheck {
 }
 
 pub fn result_name(result: UpdateCheckResult) -> &'static str {
-    match serde_json::to_value(result).ok().as_ref().and_then(Value::as_str) {
+    match serde_json::to_value(result)
+        .ok()
+        .as_ref()
+        .and_then(Value::as_str)
+    {
         Some("newer") => "newer",
         Some("latest") => "latest",
         Some("off") => "off",
@@ -368,7 +384,10 @@ mod tests {
         assert!(is_newer_release("0.1.0-beta", "0.1.0-alpha.9"));
         assert!(!is_newer_release("nonsense", "0.1.0"));
         assert!(is_prerelease("0.1.0-alpha.1") && !is_prerelease("0.1.0"));
-        assert_eq!(newest_tag(["v0.1.0-alpha.2", "x", "v0.1.0-alpha.10"]), Some("v0.1.0-alpha.10"));
+        assert_eq!(
+            newest_tag(["v0.1.0-alpha.2", "x", "v0.1.0-alpha.10"]),
+            Some("v0.1.0-alpha.10")
+        );
         assert_eq!(
             release_page_url("v0.1.0+b/1"),
             "https://github.com/pablonification/edunex-plus/releases/tag/v0.1.0%2Bb%2F1"

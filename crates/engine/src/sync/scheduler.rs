@@ -215,11 +215,8 @@ impl Scheduler {
             let mut state = self.state();
             state.started = true;
             let mut due = Vec::new();
-            let plans: Vec<(u64, Millis)> = state
-                .feeds
-                .iter()
-                .map(|f| (f.id, wait(&f.spec)))
-                .collect();
+            let plans: Vec<(u64, Millis)> =
+                state.feeds.iter().map(|f| (f.id, wait(&f.spec))).collect();
             for (id, fresh) in plans {
                 if fresh > 0 {
                     self.plan(&mut state, id, fresh);
@@ -239,7 +236,7 @@ impl Scheduler {
         self.shared.clock.set_timeout(
             0,
             Box::new(move || {
-                std::thread::spawn(move || me.in_turns(due));
+                std::thread::spawn(move || me.in_turns(due, None));
             }),
         );
     }
@@ -263,19 +260,31 @@ impl Scheduler {
     /// Runs the matching feeds right away, in turns, and returns once they're done (a manual refresh, or a
     /// new session).
     pub fn run_now(&self, matches: impl Fn(&str) -> bool) {
-        let ids: Vec<u64> = {
-            let mut state = self.state();
-            state
-                .feeds
-                .iter_mut()
-                .filter(|f| matches(&f.spec.name))
-                .map(|f| {
-                    f.queued = true;
-                    f.id
-                })
-                .collect()
-        };
-        self.in_turns(ids);
+        let ids = self.queue(matches);
+        self.in_turns(ids, None);
+    }
+
+    /// Starts the matching feeds in turns, as [`Scheduler::run_now`] does, and returns once each source's
+    /// first turn has started, not waiting for the runs (what a source asks for in the middle of a run).
+    pub fn run_soon(&self, matches: impl Fn(&str) -> bool) {
+        let ids = self.queue(matches);
+        let (started, first) = std::sync::mpsc::channel();
+        let me = self.clone();
+        std::thread::spawn(move || me.in_turns(ids, Some(started)));
+        let _ = first.recv();
+    }
+
+    fn queue(&self, matches: impl Fn(&str) -> bool) -> Vec<u64> {
+        let mut state = self.state();
+        state
+            .feeds
+            .iter_mut()
+            .filter(|f| matches(&f.spec.name))
+            .map(|f| {
+                f.queued = true;
+                f.id
+            })
+            .collect()
     }
 
     /// Whether a feed has a run planned.
@@ -297,13 +306,16 @@ impl Scheduler {
     /// Source by source, each in turns: its `Now` feeds together, then `Soon` once those are done, then
     /// `Later`; within a turn the most frequent first. Sources don't wait for each other (they're different
     /// sites). A feed that ran meanwhile isn't run again. When every feed of a turn got no answer at all,
-    /// the source's later turns are left to their own schedule.
-    fn in_turns(&self, ids: Vec<u64>) {
+    /// the source's later turns are left to their own schedule. `started` is told once every source's first
+    /// turn has started.
+    fn in_turns(&self, ids: Vec<u64>, started: Option<std::sync::mpsc::Sender<()>>) {
         let mut by_source: Vec<(String, Vec<u64>)> = Vec::new();
         {
             let mut state = self.state();
             for id in ids {
-                let Some(feed) = state.by_id(id) else { continue };
+                let Some(feed) = state.by_id(id) else {
+                    continue;
+                };
                 let source = feed.spec.source().to_string();
                 match by_source.iter_mut().find(|(s, _)| *s == source) {
                     Some((_, feeds)) => feeds.push(id),
@@ -313,14 +325,20 @@ impl Scheduler {
         }
         std::thread::scope(|scope| {
             for (_, feeds) in by_source {
-                scope.spawn(move || self.source_in_turns(&feeds));
                 // TS starts each source's first turn in order before any of them waits.
-                self.shared.clock.settle();
+                let (first, begun) = std::sync::mpsc::channel();
+                scope.spawn(move || self.source_in_turns(&feeds, first));
+                let _ = begun.recv();
+            }
+            if let Some(started) = started {
+                let _ = started.send(());
             }
         });
     }
 
-    fn source_in_turns(&self, feeds: &[u64]) {
+    /// `first` is told once the first turn's runs have started.
+    fn source_in_turns(&self, feeds: &[u64], first: std::sync::mpsc::Sender<()>) {
+        let mut first = Some(first);
         for turn in TURNS {
             let mut waits: Vec<Arc<Running>> = Vec::new();
             let this_turn: Vec<u64> = {
@@ -355,6 +373,10 @@ impl Scheduler {
                     // Each run goes as far as it can before the next starts, as TS's do.
                     self.shared.clock.settle();
                 }
+            }
+            self.shared.clock.settled();
+            if let Some(first) = first.take() {
+                let _ = first.send(());
             }
             for run in waits {
                 run.wait();
@@ -391,13 +413,19 @@ impl Scheduler {
     }
 
     fn plan(&self, state: &mut State, id: u64, delay: Millis) {
+        self.plan_ordered(state, id, delay, u64::MAX);
+    }
+
+    /// `order`: the clock's mark of when the run asking for it started.
+    fn plan_ordered(&self, state: &mut State, id: u64, delay: Millis, order: u64) {
         let Some(feed) = state.by_id(id) else { return };
         if let Some(timer) = feed.timer.take() {
             self.shared.clock.clear_timeout(timer);
         }
         let me = self.clone();
-        let timer = self.shared.clock.set_timeout(
+        let timer = self.shared.clock.set_timeout_ordered(
             delay,
+            order,
             Box::new(move || {
                 let mut state = me.state();
                 if let Some(feed) = state.by_id(id) {
@@ -424,6 +452,7 @@ impl Scheduler {
         let running = Arc::new(Running::default());
         feed.running = Some(running.clone());
         let run = feed.spec.run.clone();
+        let begun = self.shared.clock.mark();
         let (me, done) = (self.clone(), running.clone());
         std::thread::spawn(move || {
             let result = run();
@@ -452,7 +481,7 @@ impl Scheduler {
                 && started
             {
                 let delay = delay_after(every, jitter, failures, (me.shared.random)());
-                me.plan(&mut state, id, delay);
+                me.plan_ordered(&mut state, id, delay, begun);
             }
             drop(state);
             done.finish();

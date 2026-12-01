@@ -16,12 +16,26 @@ pub type TimerRun = Box<dyn FnOnce() + Send>;
 pub trait Timers: Clock {
     /// Runs `run` once, `ms` from now (0 or less: at the next turn of the clock, not right here).
     fn set_timeout(&self, ms: Millis, run: TimerRun) -> TimerId;
+    /// [`Timers::set_timeout`], placed by `order` (a [`Timers::mark`]) among the timers asked for at the same
+    /// moment and due at the same moment: a scheduler's next run, by when the run that asks for it started,
+    /// as TS's would be (runs that end together in a site's line end in the order they started).
+    fn set_timeout_ordered(&self, ms: Millis, _order: u64, run: TimerRun) -> TimerId {
+        self.set_timeout(ms, run)
+    }
+    /// A number that orders what's started now among what's asked of the clock (for set_timeout_ordered).
+    fn mark(&self) -> u64 {
+        0
+    }
     /// Forgets a timer that hasn't run; nothing if it has.
     fn clear_timeout(&self, id: TimerId);
     /// Lets the work started so far go as far as it can before the caller goes on: on the step clock (tests,
     /// the differential harness), so that what TS starts in order is started in that order here too. Nothing
-    /// on the computer's clock, where order within a moment isn't promised by anything anyway.
+    /// on the computer's clock, where order within a moment isn't promised by anything anyway. From the first
+    /// settle until [`Timers::settled`], answers wait: TS handles an answer only once what runs at once has
+    /// started.
     fn settle(&self) {}
+    /// Done starting things in order: answers held meanwhile go on.
+    fn settled(&self) {}
 }
 
 /// The computer's clock with timers: one thread keeps them, in order of when they're due.
@@ -86,7 +100,12 @@ impl RealTimers {
                         .unwrap_or_else(|e| e.into_inner())
                         .0;
                 }
-                None => state = shared.changed.wait(state).unwrap_or_else(|e| e.into_inner()),
+                None => {
+                    state = shared
+                        .changed
+                        .wait(state)
+                        .unwrap_or_else(|e| e.into_inner())
+                }
             }
         }
     }
@@ -94,7 +113,11 @@ impl RealTimers {
 
 impl Drop for RealTimers {
     fn drop(&mut self) {
-        self.shared.state.lock().unwrap_or_else(|e| e.into_inner()).stopped = true;
+        self.shared
+            .state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .stopped = true;
         self.shared.changed.notify_all();
     }
 }

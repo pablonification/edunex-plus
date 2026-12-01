@@ -139,12 +139,20 @@ impl Transport for Wire {
         if request.body.is_some() {
             // Edunex's JSON writes are text, storage uploads bytes.
             let text = request.headers.iter().any(|(n, v)| {
-                n.eq_ignore_ascii_case("content-type") && (v.contains("json") || v.starts_with("text/"))
+                n.eq_ignore_ascii_case("content-type")
+                    && (v.contains("json") || v.starts_with("text/"))
             });
-            header(&mut wired, "x-pretend-body", if text { "text" } else { "bytes" }.into());
+            header(
+                &mut wired,
+                "x-pretend-body",
+                if text { "text" } else { "bytes" }.into(),
+            );
         }
         wired.redirect = Redirect::Manual;
-        let mut response = self.inner.request(&wired)?;
+        let answer = self.inner.request(&wired);
+        // What runs at once starts before any answer is handled, as in TS.
+        self.clock.hold_answer();
+        let mut response = answer?;
         if response.status == 599
             && let Some(kind) = response.headers.get("x-pretend-network-error")
         {
@@ -240,7 +248,12 @@ pub fn start_engine(
     storage: Arc<MemoryStorage>,
     vault: Arc<MemoryVault>,
 ) -> Engine {
-    let mut deps = EngineDeps::new(world.wire(), Arc::new(world.clock.clone()), storage.clone(), vault);
+    let mut deps = EngineDeps::new(
+        world.wire(),
+        Arc::new(world.clock.clone()),
+        storage.clone(),
+        vault,
+    );
     deps.check_for_updates = options.check_for_updates;
     deps.start_due_only = options.start_due_only;
     deps.quick_refresh = options.quick_refresh;
@@ -278,10 +291,20 @@ pub fn registered() -> Vec<SourceId> {
 
 /// The first full read: Edunex, then SIX, then five seconds for ITB's calendar and what's left. A source
 /// the Rust engine doesn't have yet isn't signed in to.
-pub fn first_read(engine: &Engine, world: &World, edunex: bool, six: bool, actions: &mut Vec<Value>) {
+pub fn first_read(
+    engine: &Engine,
+    world: &World,
+    edunex: bool,
+    six: bool,
+    actions: &mut Vec<Value>,
+) {
     let have = registered();
     for (id, wanted, session) in [
-        (SourceId::Edunex, edunex, json!({ "token": PRETEND_EDUNEX_TOKEN })),
+        (
+            SourceId::Edunex,
+            edunex,
+            json!({ "token": PRETEND_EDUNEX_TOKEN }),
+        ),
         (SourceId::Six, six, json!({ "cookie": PRETEND_SIX_COOKIE })),
     ] {
         if !wanted || !have.contains(&id) {
@@ -289,7 +312,9 @@ pub fn first_read(engine: &Engine, world: &World, edunex: bool, six: bool, actio
         }
         let e = engine.clone();
         let result = world.until(move || e.sign_in(id, &session, None).map(|()| Value::Null));
-        actions.push(json!({ "name": format!("signIn {}", source_name(id)), "result": settled(result) }));
+        actions.push(
+            json!({ "name": format!("signIn {}", source_name(id)), "result": settled(result) }),
+        );
     }
     world.clock.advance(5_000);
 }
@@ -331,7 +356,8 @@ pub fn run_scenario(server: &Server, scenario: &Value) -> Value {
         });
         // A refresh of a source the Rust engine doesn't have yet reads nothing, and isn't compared.
         if only.is_none_or(|s| registered().contains(&s)) {
-            actions.push(json!({ "name": format!("refresh {refresh}"), "result": settled(result) }));
+            actions
+                .push(json!({ "name": format!("refresh {refresh}"), "result": settled(result) }));
         }
         world.clock.advance(5_000);
     }
@@ -342,7 +368,13 @@ pub fn run_scenario(server: &Server, scenario: &Value) -> Value {
     engine.stop();
     if std::env::var("DIFFERENTIAL_DEBUG").is_ok() {
         for entry in engine.log().entries() {
-            eprintln!("  log {} {:?} {} {}", entry.at as i64 - world.t0, entry.level, entry.area, entry.message);
+            eprintln!(
+                "  log {} {:?} {} {}",
+                entry.at as i64 - world.t0,
+                entry.level,
+                entry.area,
+                entry.message
+            );
         }
     }
     json!({
@@ -385,9 +417,14 @@ pub const TIMED: [&str; 3] = ["six.checkIn", "six.countLog", "six.classResults"]
 /// A scenario run while some sources aren't ported: what can match without them. Their datasets, statuses,
 /// actions and requests are left out, and so are the milliseconds (ITB's catalog shares SIX's line, so SIX's
 /// pages land later in TS's run), but every dataset's hash and every request's order must match.
-/// Returns what differs, and apart from it what may differ only because the milliseconds do (a retry
-/// landing inside the run or after its end): more or fewer requests at the end of the same sequence.
-pub fn compare_partial(golden: &Value, golden_requests: &Value, dump: &Value, have: &[SourceId]) -> (Vec<String>, Vec<String>) {
+/// Returns what differs, and apart from it what may differ only because the milliseconds do: the requests
+/// (a retry landing inside the run or after its end, or in another order).
+pub fn compare_partial(
+    golden: &Value,
+    golden_requests: &Value,
+    dump: &Value,
+    have: &[SourceId],
+) -> (Vec<String>, Vec<String>) {
     let mine = |owner: Option<SourceId>| owner.is_none_or(|s| have.contains(&s));
     let mut lines = Vec::new();
     let empty = serde_json::Map::new();
@@ -415,10 +452,14 @@ pub fn compare_partial(golden: &Value, golden_requests: &Value, dump: &Value, ha
         }
         match (golden_sets.get(name), ours.get(name)) {
             (Some(_), None) => lines.push(format!("dataset {name}: missing from the run")),
-            (None, Some(d)) => lines.push(format!("dataset {name}: not in the golden (hash {})", d["hash"])),
-            (Some(g), Some(d)) if g["hash"] != d["hash"] => {
-                lines.push(format!("dataset {name}: hash {} → {}", g["hash"], d["hash"]))
-            }
+            (None, Some(d)) => lines.push(format!(
+                "dataset {name}: not in the golden (hash {})",
+                d["hash"]
+            )),
+            (Some(g), Some(d)) if g["hash"] != d["hash"] => lines.push(format!(
+                "dataset {name}: hash {} → {}",
+                g["hash"], d["hash"]
+            )),
             _ => {}
         }
     }
@@ -430,7 +471,9 @@ pub fn compare_partial(golden: &Value, golden_requests: &Value, dump: &Value, ha
         s
     };
     for status in golden["statuses"].as_array().into_iter().flatten() {
-        let Some(source) = status["source"].as_str().and_then(source_named) else { continue };
+        let Some(source) = status["source"].as_str().and_then(source_named) else {
+            continue;
+        };
         if !have.contains(&source) {
             continue;
         }
@@ -442,7 +485,11 @@ pub fn compare_partial(golden: &Value, golden_requests: &Value, dump: &Value, ha
         let theirs = edunex_core::json::stringify_sorted(&without_time(status));
         let ours = ours.map(|s| edunex_core::json::stringify_sorted(&without_time(s)));
         if ours.as_deref() != Some(theirs.as_str()) {
-            lines.push(format!("status {}: {theirs} → {}", status["source"], ours.unwrap_or_default()));
+            lines.push(format!(
+                "status {}: {theirs} → {}",
+                status["source"],
+                ours.unwrap_or_default()
+            ));
         }
     }
     let action_mine = |a: &Value| {
@@ -450,21 +497,46 @@ pub fn compare_partial(golden: &Value, golden_requests: &Value, dump: &Value, ha
         let source = name.rsplit(' ').next().and_then(source_named);
         source.is_none_or(|s| have.contains(&s))
     };
-    let theirs: Vec<&Value> = golden["actions"].as_array().into_iter().flatten().filter(|a| action_mine(a)).collect();
+    let theirs: Vec<&Value> = golden["actions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|a| action_mine(a))
+        .collect();
     let ours: Vec<&Value> = dump["actions"].as_array().into_iter().flatten().collect();
-    if theirs.len() != ours.len() || theirs.iter().zip(&ours).any(|(a, b)| edunex_core::json::stringify_sorted(a) != edunex_core::json::stringify_sorted(b)) {
+    if theirs.len() != ours.len()
+        || theirs.iter().zip(&ours).any(|(a, b)| {
+            edunex_core::json::stringify_sorted(a) != edunex_core::json::stringify_sorted(b)
+        })
+    {
         lines.push(format!("actions: {theirs:?} → {ours:?}"));
     }
-    if edunex_core::json::stringify_sorted(&golden["settings"]) != edunex_core::json::stringify_sorted(&dump["settings"]) {
+    if edunex_core::json::stringify_sorted(&golden["settings"])
+        != edunex_core::json::stringify_sorted(&dump["settings"])
+    {
         lines.push("settings differ".into());
     }
-    let key = |method: &str, host: &str, path: &str, status: &Value| format!("{method} {host}{path} {status}");
+    let key = |method: &str, host: &str, path: &str, status: &Value| {
+        format!("{method} {host}{path} {status}")
+    };
     let theirs: Vec<String> = golden_requests
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|r| mine(request_owner(r["host"].as_str().unwrap_or(""), r["path"].as_str().unwrap_or(""))))
-        .map(|r| key(r["method"].as_str().unwrap_or(""), r["host"].as_str().unwrap_or(""), r["path"].as_str().unwrap_or(""), &r["status"]))
+        .filter(|r| {
+            mine(request_owner(
+                r["host"].as_str().unwrap_or(""),
+                r["path"].as_str().unwrap_or(""),
+            ))
+        })
+        .map(|r| {
+            key(
+                r["method"].as_str().unwrap_or(""),
+                r["host"].as_str().unwrap_or(""),
+                r["path"].as_str().unwrap_or(""),
+                &r["status"],
+            )
+        })
         .collect();
     let mut ours: Vec<(i64, String)> = dump["requests"]
         .as_array()
@@ -473,17 +545,31 @@ pub fn compare_partial(golden: &Value, golden_requests: &Value, dump: &Value, ha
         .filter_map(|r| {
             let url = r["url"].as_str()?.strip_prefix("https://")?;
             let (host, path) = url.split_at(url.find('/').unwrap_or(url.len()));
-            Some((r["at"].as_i64()?, key(r["method"].as_str()?, host, path, &r["status"])))
+            Some((
+                r["at"].as_i64()?,
+                key(r["method"].as_str()?, host, path, &r["status"]),
+            ))
         })
         .collect();
     ours.sort();
     let ours: Vec<String> = ours.into_iter().map(|(_, k)| k).collect();
     let mut timing = Vec::new();
     match theirs.iter().zip(&ours).position(|(g, a)| g != a) {
-        Some(i) => lines.push(format!("request {i}: {} → {}", theirs[i], ours[i])),
+        // The milliseconds move the order too (a retry's timer, ITB's catalog taking a turn in SIX's line):
+        // the run against the TS engine with the same sources says whether the order is right.
+        Some(i) => timing.push(format!("request {i}: {} → {}", theirs[i], ours[i])),
         None if theirs.len() != ours.len() => {
-            let extra = if theirs.len() > ours.len() { &theirs[ours.len()..] } else { &ours[theirs.len()..] };
-            timing.push(format!("requests: {} → {} (the same up to {:?})", theirs.len(), ours.len(), extra));
+            let extra = if theirs.len() > ours.len() {
+                &theirs[ours.len()..]
+            } else {
+                &ours[theirs.len()..]
+            };
+            timing.push(format!(
+                "requests: {} → {} (the same up to {:?})",
+                theirs.len(),
+                ours.len(),
+                extra
+            ));
         }
         None => {}
     }

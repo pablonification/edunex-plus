@@ -101,11 +101,17 @@ fn field(key: &str, value: &Value) -> Option<Value> {
 /// Whole numbers as integers at any depth (a hand-edited `80.0` is still 80), as JS has no other kind.
 fn as_whole(value: &Value) -> Value {
     match value {
-        Value::Number(n) if !n.is_i64() && n.as_f64().is_some_and(|f| f.fract() == 0.0 && f.abs() < 9e15) => {
+        Value::Number(n)
+            if !n.is_i64()
+                && n.as_f64()
+                    .is_some_and(|f| f.fract() == 0.0 && f.abs() < 9e15) =>
+        {
             Value::from(n.as_f64().unwrap_or_default() as i64)
         }
         Value::Array(items) => Value::Array(items.iter().map(as_whole).collect()),
-        Value::Object(map) => Value::Object(map.iter().map(|(k, v)| (k.clone(), as_whole(v))).collect()),
+        Value::Object(map) => {
+            Value::Object(map.iter().map(|(k, v)| (k.clone(), as_whole(v))).collect())
+        }
         other => other.clone(),
     }
 }
@@ -191,15 +197,23 @@ mod tests {
         assert_eq!(loaded["needsAhead"], 14);
         assert_eq!(loaded["phoneQuietHours"], json!({ "start": 22, "end": 6 }));
         assert_eq!(loaded["attendanceTargets"], json!({ "PL3002": 75 }));
-        let off = json_of(&load(&json!({ "phoneQuietHours": null, "deadlineReminders": [] })));
+        let off = json_of(&load(
+            &json!({ "phoneQuietHours": null, "deadlineReminders": [] }),
+        ));
         assert_eq!(off["phoneQuietHours"], Value::Null);
         assert_eq!(off["deadlineReminders"], json!([]));
     }
 
     #[test]
     fn saved_before_the_guide_a_student_past_the_first_scan_isnt_offered_it() {
-        assert_eq!(json_of(&load(&json!({ "firstScanDone": true })))["guideDone"], true);
-        assert_eq!(json_of(&load(&json!({ "firstScanDone": false })))["guideDone"], false);
+        assert_eq!(
+            json_of(&load(&json!({ "firstScanDone": true })))["guideDone"],
+            true
+        );
+        assert_eq!(
+            json_of(&load(&json!({ "firstScanDone": false })))["guideDone"],
+            false
+        );
         assert_eq!(
             json_of(&load(&json!({ "firstScanDone": true, "guideDone": false })))["guideDone"],
             false

@@ -318,12 +318,18 @@ impl Engine {
                     log: Some(log.clone()),
                     asset: deps.release_asset.clone(),
                     publish: Box::new(move |notice: Option<UpdateNotice>| {
-                        let Some(inner) = published.upgrade() else { return };
+                        let Some(inner) = published.upgrade() else {
+                            return;
+                        };
                         let now = inner.deps.clock.now() as f64;
                         let _ = match notice {
                             Some(notice) => inner
                                 .store
-                                .set_value("app.update", serde_json::to_value(notice).unwrap_or_default(), now)
+                                .set_value(
+                                    "app.update",
+                                    serde_json::to_value(notice).unwrap_or_default(),
+                                    now,
+                                )
                                 .map(|_| ()),
                             None => inner.store.remove("app.update"),
                         };
@@ -455,10 +461,10 @@ impl Engine {
                 .collect();
             state.insert("lastReads".into(), Value::Object(reads));
         }
-        let _ = self
-            .deps()
-            .storage
-            .write("state.json", &edunex_core::json::stringify(&Value::Object(state)));
+        let _ = self.deps().storage.write(
+            "state.json",
+            &edunex_core::json::stringify(&Value::Object(state)),
+        );
     }
 
     fn set_status(&self, source: SourceId, patch: StatusPatch) {
@@ -496,7 +502,11 @@ impl Engine {
                     SourceState::Connecting | SourceState::Live | SourceState::SignedOut
                 );
                 self.inner.log.add(
-                    if quiet { LogLevel::Info } else { LogLevel::Warn },
+                    if quiet {
+                        LogLevel::Info
+                    } else {
+                        LogLevel::Warn
+                    },
                     source_name(source),
                     &format!("{} → {}", state_name(current.state), state_name(next.state)),
                 );
@@ -511,7 +521,9 @@ impl Engine {
     /// A feed finished. The source's status is the worst of its feeds' latest outcomes, except that an
     /// answer to a request sent after a feed got no answer at all ends that outcome.
     fn settle(&self, feed: &str, error: Option<EngineError>) {
-        let Some(source) = source_of(feed) else { return };
+        let Some(source) = source_of(feed) else {
+            return;
+        };
         if let Some(error) = &error
             && error.kind == ErrorKind::Unauthorized
         {
@@ -552,7 +564,10 @@ impl Engine {
             .iter()
             .find(|s| s.source == source)
             .map(|s| s.state);
-        if matches!(state, Some(SourceState::Expired | SourceState::SignedOut) | None) {
+        if matches!(
+            state,
+            Some(SourceState::Expired | SourceState::SignedOut) | None
+        ) {
             return;
         }
         let mine: Vec<(&String, &Option<EngineError>)> = book
@@ -562,7 +577,10 @@ impl Engine {
             .map(|(n, o)| (n, o))
             .collect();
         let is_change = |o: &EngineError| {
-            matches!(o.kind, ErrorKind::VendorChanged | ErrorKind::Failed | ErrorKind::Rejected)
+            matches!(
+                o.kind,
+                ErrorKind::VendorChanged | ErrorKind::Failed | ErrorKind::Rejected
+            )
         };
         // A page whose screens say it changed, or the part of a page that changed alone, isn't the whole
         // source changing: the rest reads on.
@@ -724,7 +742,9 @@ impl Engine {
             // Only a signed-in Student's pages are worth a report.
             let needs_session = me.source(source).is_some_and(|s| s.needs_session());
             let read = if needs_session {
-                me.inner.hooks.read_for(&feed.name, feed.shows.or(feed.part))
+                me.inner
+                    .hooks
+                    .read_for(&feed.name, feed.shows.or(feed.part))
             } else {
                 unnoted()
             };
@@ -802,9 +822,11 @@ impl Engine {
             sessions.contexts.insert(source.id(), context.clone());
         }
         if let Err(error) = source.start(context, &session, resumed) {
-            self.inner
-                .log
-                .add(LogLevel::Error, source_name(source.id()), &error_line(&error));
+            self.inner.log.add(
+                LogLevel::Error,
+                source_name(source.id()),
+                &error_line(&error),
+            );
         }
     }
 
@@ -930,7 +952,9 @@ impl Engine {
             let id = source.id();
             if !source.needs_session() {
                 self.start_source(&source, Value::Null, true);
-                if let Some(status) = lock(&self.inner.statuses).iter_mut().find(|s| s.source == id)
+                if let Some(status) = lock(&self.inner.statuses)
+                    .iter_mut()
+                    .find(|s| s.source == id)
                     && status.state == SourceState::SignedOut
                 {
                     status.state = SourceState::Connecting;
@@ -942,16 +966,18 @@ impl Engine {
                 Some(session) => {
                     self.start_source(&source, session, true);
                     // A saved session counts as signed in at once; the feeds check it in the background.
-                    if let Some(status) =
-                        lock(&self.inner.statuses).iter_mut().find(|s| s.source == id)
+                    if let Some(status) = lock(&self.inner.statuses)
+                        .iter_mut()
+                        .find(|s| s.source == id)
                     {
                         status.state = SourceState::Connecting;
                         status.detail = None;
                     }
                 }
                 None => {
-                    if let Some(status) =
-                        lock(&self.inner.statuses).iter_mut().find(|s| s.source == id)
+                    if let Some(status) = lock(&self.inner.statuses)
+                        .iter_mut()
+                        .find(|s| s.source == id)
                         && status.state != SourceState::Expired
                     {
                         status.state = SourceState::SignedOut;
@@ -967,7 +993,9 @@ impl Engine {
     pub fn start(&self) {
         if self.deps().start_due_only {
             let me = self.clone();
-            self.inner.scheduler.start(move |spec| me.fresh_for(&spec.name));
+            self.inner
+                .scheduler
+                .start(move |spec| me.fresh_for(&spec.name));
         } else {
             self.inner.scheduler.start(|_| 0);
         }
@@ -1022,7 +1050,9 @@ impl Engine {
         let source = self
             .source(id)
             .filter(|s| s.needs_session())
-            .ok_or_else(|| EngineError::new(ErrorKind::Rejected, format!("{name} has no sign-in")))?;
+            .ok_or_else(|| {
+                EngineError::new(ErrorKind::Rejected, format!("{name} has no sign-in"))
+            })?;
         if !source.session_ok(raw) {
             return Err(EngineError::new(
                 ErrorKind::Rejected,
@@ -1033,10 +1063,10 @@ impl Engine {
         self.end_session(id);
         let mut saved = raw.as_object().cloned().unwrap_or_default();
         saved.insert("savedAt".into(), Value::from(self.now()));
-        let _ = self
-            .deps()
-            .vault
-            .set(&session_key(id), &edunex_core::json::stringify(&Value::Object(saved)));
+        let _ = self.deps().vault.set(
+            &session_key(id),
+            &edunex_core::json::stringify(&Value::Object(saved)),
+        );
         self.set_status(
             id,
             StatusPatch {
@@ -1056,7 +1086,10 @@ impl Engine {
             .find(|s| s.source == id)
             .map(|s| s.state);
         if self.generation(id) == mine
-            && !matches!(state, Some(SourceState::Expired | SourceState::SignedOut) | None)
+            && !matches!(
+                state,
+                Some(SourceState::Expired | SourceState::SignedOut) | None
+            )
             && let Some(accepted) = accepted
         {
             accepted();
@@ -1107,7 +1140,8 @@ impl Engine {
                     || settings.guide_done != Some(false)
                     || !settings.attendance_targets.is_empty()
                     || settings.budget_explained == Some(true)
-                    || settings::report_sending(&settings) != edunex_core::models::ReportSending::Ask
+                    || settings::report_sending(&settings)
+                        != edunex_core::models::ReportSending::Ask
                     || settings.report_asked == Some(true);
                 if personal {
                     settings.first_scan_done = false;
@@ -1195,7 +1229,9 @@ impl Engine {
 
     /// Reads what's due now (a phone's sync with the app closed).
     pub fn refresh_due(&self) {
-        self.inner.scheduler.run_now(|name| self.fresh_for(name) == 0);
+        self.inner
+            .scheduler
+            .run_now(|name| self.fresh_for(name) == 0);
     }
 
     /// Runs a write the Student asked for with the source's current session.
@@ -1220,14 +1256,19 @@ impl Engine {
                 Ok(done)
             }
             Err(error) => {
-                self.inner.log.add(level_of(&error), &label, &error_line(&error));
+                self.inner
+                    .log
+                    .add(level_of(&error), &label, &error_line(&error));
                 // A refusal asks the liveness check; no answer at all asks every signed-in source.
                 if error.kind == ErrorKind::Unauthorized {
                     let me = self.clone();
                     std::thread::spawn(move || me.check_liveness(id));
                 } else if error.kind == ErrorKind::Offline && error.unreachable {
-                    let signed_in: Vec<SourceId> =
-                        lock(&self.inner.sessions).sessions.keys().copied().collect();
+                    let signed_in: Vec<SourceId> = lock(&self.inner.sessions)
+                        .sessions
+                        .keys()
+                        .copied()
+                        .collect();
                     for source in signed_in {
                         let me = self.clone();
                         std::thread::spawn(move || me.check_liveness(source));
@@ -1334,7 +1375,8 @@ impl SourceContext for EngineContext {
         }
         let store = &self.engine.inner.store;
         let now = self.engine.now() as f64;
-        let failed = |e: std::io::Error| EngineError::new(ErrorKind::Failed, format!("{name}: {e}"));
+        let failed =
+            |e: std::io::Error| EngineError::new(ErrorKind::Failed, format!("{name}: {e}"));
         let changed = store.set_value(name, value, now).map_err(failed)?;
         self.read.stored(name, skipped);
         if !skipped.is_empty() {
@@ -1359,7 +1401,10 @@ impl SourceContext for EngineContext {
             let earlier = others.shift_remove(name).is_some();
             if earlier || !skipped.is_empty() {
                 if !skipped.is_empty() {
-                    others.insert(name.to_string(), serde_json::to_value(skipped).unwrap_or_default());
+                    others.insert(
+                        name.to_string(),
+                        serde_json::to_value(skipped).unwrap_or_default(),
+                    );
                 }
                 store
                     .set_value(notes, Value::Object(others), now)
@@ -1387,15 +1432,12 @@ impl SourceContext for EngineContext {
     }
 
     fn run_now(&self, matches: Box<dyn Fn(&str) -> bool + Send + Sync>) {
-        let (engine, source) = (self.engine.clone(), self.source);
-        std::thread::spawn(move || {
-            engine
-                .inner
-                .scheduler
-                .run_now(|name| source_of(name) == Some(source) && matches(name));
-        });
-        // Started here, as TS's promise is: it reaches the line before the caller goes on.
-        self.engine.deps().clock.settle();
+        // Started before the caller goes on, as TS's promise is; not waited for.
+        let source = self.source;
+        self.engine
+            .inner
+            .scheduler
+            .run_soon(|name| source_of(name) == Some(source) && matches(name));
     }
 
     fn pace(&self, site: &str) -> Line {

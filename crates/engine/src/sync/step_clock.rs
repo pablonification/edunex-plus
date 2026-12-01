@@ -28,17 +28,25 @@ struct Inner {
     busy: AtomicUsize,
     /// Threads waiting in [`Timers::settle`]: they wait on the others, so they don't hold each other up.
     settling: Mutex<HashSet<u32>>,
+    /// Told when a settle ends: answers held for it go on ([`StepClock::hold_answer`]).
+    settled: Condvar,
     /// CPU time (ns) the clock's own settling spent on threads other than the driver's, so a bench can
     /// leave it out of the engine's.
     settle_ns: AtomicU64,
 }
 
+/// (due, asked for at, order, seq): entries due at once go in the order they were asked for, as TS's timers
+/// do; asked for at the same moment, by `order` (the seq of when the run asking for it started, for a
+/// scheduler's next run: [`Timers::set_timeout_ordered`]), which is what TS's order is then.
+type Key = (Millis, Millis, u64, u64);
+
 #[derive(Default)]
 struct State {
     now: Millis,
     seq: u64,
-    queue: BTreeMap<(Millis, u64), Entry>,
-    timers: BTreeMap<TimerId, Millis>,
+    /// By when it's due, when it was asked for, then by who asked first (`Key`).
+    queue: BTreeMap<Key, Entry>,
+    timers: BTreeMap<TimerId, Key>,
 }
 
 enum Entry {
@@ -71,6 +79,7 @@ impl StepClock {
                 }),
                 busy: AtomicUsize::new(0),
                 settling: Mutex::default(),
+                settled: Condvar::new(),
                 settle_ns: AtomicU64::new(0),
             }),
         }
@@ -101,8 +110,8 @@ impl StepClock {
                 let mut state = self.state();
                 let first = state.queue.keys().next().copied();
                 match first {
-                    Some((at, seq)) if at <= target => {
-                        let entry = state.queue.remove(&(at, seq)).expect("listed");
+                    Some(key @ (at, _, _, seq)) if at <= target => {
+                        let entry = state.queue.remove(&key).expect("listed");
                         if let Entry::Timer(_) = entry {
                             state.timers.remove(&seq);
                         }
@@ -135,29 +144,28 @@ impl StepClock {
 
     /// When the next timer or sleeper is due, if any.
     pub fn next_due(&self) -> Option<Millis> {
-        self.state().queue.keys().next().map(|(at, _)| *at)
+        self.state().queue.keys().next().map(|key| key.0)
     }
 
-    /// Waits until nothing runs: no thread runnable but the caller (and, `as_settler`, the threads settling
-    /// too) and nothing in flight.
+    /// Holds an answer that came back while work is still being started in order ([`Timers::settle`]), as
+    /// TS handles an answer only once what runs at once has started: the wire calls it with each answer.
+    pub fn hold_answer(&self) {
+        let mut settling = self.inner.settling.lock().expect("settling");
+        while !settling.is_empty() {
+            settling = self.inner.settled.wait(settling).expect("settling");
+        }
+    }
+
+    /// Waits until nothing runs: no thread runnable but the caller, and for the driver nothing in flight and
+    /// nobody starting things in order either. A settler doesn't wait for answers: a run that has
+    /// sent its request has gone as far as it can at once (its answer is held until the settle ends).
     fn wait_quiet(&self, as_settler: bool) {
         let me = current_tid();
         let mut quiet_in_a_row = 0;
         let mut spins = 0u32;
         loop {
-            let ignore: HashSet<u32> = if as_settler {
-                self.inner
-                    .settling
-                    .lock()
-                    .expect("settling")
-                    .iter()
-                    .copied()
-                    .chain(me)
-                    .collect()
-            } else {
-                me.into_iter().collect()
-            };
-            let quiet = self.inner.busy.load(Ordering::SeqCst) == 0
+            let ignore: HashSet<u32> = me.into_iter().collect();
+            let quiet = (as_settler || self.inner.busy.load(Ordering::SeqCst) == 0)
                 && !anyone_runnable(&ignore)
                 && (as_settler || self.inner.settling.lock().expect("settling").is_empty());
             if quiet {
@@ -194,7 +202,8 @@ impl Clock for StepClock {
             state.seq += 1;
             let seq = state.seq;
             let gate = Arc::new(Gate::default());
-            state.queue.insert((at, seq), Entry::Sleeper(gate.clone()));
+            let key = (at, state.now, seq, seq);
+            state.queue.insert(key, Entry::Sleeper(gate.clone()));
             gate
         };
         let mut open = gate.open.lock().expect("gate");
@@ -215,34 +224,47 @@ impl Clock for StepClock {
 
 impl Timers for StepClock {
     fn set_timeout(&self, ms: Millis, run: TimerRun) -> TimerId {
+        self.set_timeout_ordered(ms, u64::MAX, run)
+    }
+
+    fn set_timeout_ordered(&self, ms: Millis, order: u64, run: TimerRun) -> TimerId {
         let mut state = self.state();
         state.seq += 1;
         let seq = state.seq;
-        let at = state.now + ms.max(0);
-        state.queue.insert((at, seq), Entry::Timer(run));
-        state.timers.insert(seq, at);
+        let key = (state.now + ms.max(0), state.now, order.min(seq), seq);
+        state.queue.insert(key, Entry::Timer(run));
+        state.timers.insert(seq, key);
         seq
+    }
+
+    fn mark(&self) -> u64 {
+        let mut state = self.state();
+        state.seq += 1;
+        state.seq
     }
 
     fn clear_timeout(&self, id: TimerId) {
         let mut state = self.state();
-        if let Some(at) = state.timers.remove(&id) {
-            state.queue.remove(&(at, id));
+        if let Some(key) = state.timers.remove(&id) {
+            state.queue.remove(&key);
         }
     }
 
     fn settle(&self) {
-        let me = current_tid();
         let before = thread_cpu_ns();
-        if let Some(me) = me {
+        if let Some(me) = current_tid() {
             self.inner.settling.lock().expect("settling").insert(me);
         }
         self.wait_quiet(true);
-        if let Some(me) = me {
-            self.inner.settling.lock().expect("settling").remove(&me);
-        }
         let spent = thread_cpu_ns().saturating_sub(before);
         self.inner.settle_ns.fetch_add(spent, Ordering::Relaxed);
+    }
+
+    fn settled(&self) {
+        if let Some(me) = current_tid() {
+            self.inner.settling.lock().expect("settling").remove(&me);
+            self.inner.settled.notify_all();
+        }
     }
 }
 
@@ -276,7 +298,11 @@ fn anyone_runnable(ignore: &HashSet<u32>) -> bool {
         return false;
     };
     for task in tasks.flatten() {
-        let Some(tid) = task.file_name().to_str().and_then(|t| t.parse::<u32>().ok()) else {
+        let Some(tid) = task
+            .file_name()
+            .to_str()
+            .and_then(|t| t.parse::<u32>().ok())
+        else {
             continue;
         };
         if ignore.contains(&tid) {
@@ -322,7 +348,10 @@ mod tests {
         clock.advance(0);
         for at in [500, 1_000, 2_500] {
             let (log, c) = (log.clone(), clock.clone());
-            clock.set_timeout(at, Box::new(move || log.lock().unwrap().push(format!("timer {}", c.now()))));
+            clock.set_timeout(
+                at,
+                Box::new(move || log.lock().unwrap().push(format!("timer {}", c.now()))),
+            );
         }
         let gone = clock.set_timeout(700, Box::new(|| panic!("cleared")));
         clock.clear_timeout(gone);
@@ -330,7 +359,13 @@ mod tests {
         sleeper.join().unwrap();
         assert_eq!(
             *log.lock().unwrap(),
-            ["timer 500", "slept 1000", "timer 1000", "slept 2000", "timer 2500"]
+            [
+                "timer 500",
+                "slept 1000",
+                "timer 1000",
+                "slept 2000",
+                "timer 2500"
+            ]
         );
         assert_eq!(clock.now(), 3_000);
     }

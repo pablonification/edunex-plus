@@ -3,6 +3,7 @@
 //! update check against a pretend GitHub. The behaviours of `test/engine/{edunex-session, six-session,
 //! reachability, settings, start-due-only, updates}.test.ts` that are the engine's, not a source's.
 
+use edunex_core::models::{SourceAsks, SourceId};
 use edunex_engine::engine::{EngineDeps, SOURCE_IDS};
 use edunex_engine::http::transport::{FailReason, NetworkError, Request, Response, Transport};
 use edunex_engine::sources::source::{Feed, Source, SourceContext};
@@ -10,7 +11,6 @@ use edunex_engine::store::{MemoryStorage, MemoryVault, Storage, Vault};
 use edunex_engine::sync::StepClock;
 use edunex_engine::sync::scheduler::Priority;
 use edunex_engine::{Engine, EngineError, ErrorKind, Event};
-use edunex_core::models::{SourceAsks, SourceId};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
@@ -79,7 +79,10 @@ impl Source for FakeSource {
         self.needs_session
     }
     fn session_ok(&self, session: &Value) -> bool {
-        session.get("token").and_then(Value::as_str).is_some_and(|t| !t.is_empty())
+        session
+            .get("token")
+            .and_then(Value::as_str)
+            .is_some_and(|t| !t.is_empty())
     }
     fn liveness(&self) -> Option<&'static str> {
         self.liveness
@@ -145,14 +148,23 @@ struct GitHub {
 
 impl Transport for GitHub {
     fn request(&self, request: &Request) -> Result<Response, NetworkError> {
-        if let Some(feed) = request.url.strip_prefix("https://").and_then(|r| r.strip_suffix('/'))
+        if let Some(feed) = request
+            .url
+            .strip_prefix("https://")
+            .and_then(|r| r.strip_suffix('/'))
             && let Some(world) = self.world.lock().unwrap().clone()
         {
-            let unreachable = matches!(world.answers.lock().unwrap().get(feed), Some(Err(e)) if e.unreachable);
+            let unreachable =
+                matches!(world.answers.lock().unwrap().get(feed), Some(Err(e)) if e.unreachable);
             if unreachable {
                 return Err(NetworkError::new(FailReason::Offline, "no answer"));
             }
-            return Ok(Response { status: 200, headers: BTreeMap::new(), body: String::new(), url: request.url.clone() });
+            return Ok(Response {
+                status: 200,
+                headers: BTreeMap::new(),
+                body: String::new(),
+                url: request.url.clone(),
+            });
         }
         self.asks.lock().unwrap().push(request.url.clone());
         match self.answer.lock().unwrap().clone() {
@@ -195,7 +207,8 @@ impl Rig {
     }
 
     fn sources(&self) -> Vec<Arc<dyn Source>> {
-        let mut announcements = fake_feed("edunex.announcements", "edunex.announcements", 30 * 60_000);
+        let mut announcements =
+            fake_feed("edunex.announcements", "edunex.announcements", 30 * 60_000);
         announcements.refresh_after = Some(60 * 60_000);
         let mut me = fake_feed("edunex.me", "edunex.account", 5 * 60_000);
         me.priority = Priority::Now;
@@ -297,7 +310,10 @@ fn a_first_start_is_signed_out_with_itb_connecting_and_publishes_ts_json() {
     assert_eq!(snapshot.settings.lang, edunex_core::models::Lang::Id);
     rig.clock.advance(1_000);
     assert_eq!(status_json(&engine, SourceId::Itb)["state"], "live");
-    assert_eq!(status_json(&engine, SourceId::Itb)["updatedAt"].as_f64(), Some(T0 as f64));
+    assert_eq!(
+        status_json(&engine, SourceId::Itb)["updatedAt"].as_f64(),
+        Some(T0 as f64)
+    );
     let text = edunex_core::json::to_string(&engine.snapshot()).unwrap();
     assert!(text.starts_with(r#"{"version":"2.0.0-test","datasets":[{"name":"itb.calendar","value":{"checkedAt":0,"events":[]},"fetchedAt":"#));
     assert_eq!(SOURCE_IDS.len(), 3);
@@ -312,25 +328,39 @@ fn signing_in_keeps_the_session_in_the_vault_only_and_reads_every_feed() {
     let said = accepted.clone();
     let e = engine.clone();
     rig.until(move || {
-        e.sign_in(SourceId::Edunex, &json!({ "token": "t" }), Some(&|| *said.lock().unwrap() = true))
+        e.sign_in(
+            SourceId::Edunex,
+            &json!({ "token": "t" }),
+            Some(&|| *said.lock().unwrap() = true),
+        )
     })
     .unwrap();
     assert!(*accepted.lock().unwrap());
-    assert_eq!(dataset(&engine, "edunex.account"), Some(json!({ "name": "Ada", "nim": "18223901" })));
+    assert_eq!(
+        dataset(&engine, "edunex.account"),
+        Some(json!({ "name": "Ada", "nim": "18223901" }))
+    );
     assert_eq!(dataset(&engine, "edunex.announcements"), Some(json!([])));
     assert_eq!(status_json(&engine, SourceId::Edunex)["state"], "live");
-    let saved: Value = serde_json::from_str(&rig.vault.get("edunex.session").unwrap().unwrap()).unwrap();
+    let saved: Value =
+        serde_json::from_str(&rig.vault.get("edunex.session").unwrap().unwrap()).unwrap();
     assert_eq!(saved, json!({ "token": "t", "savedAt": T0 }));
     for (key, text) in rig.storage.files.lock().unwrap().iter() {
         assert!(!text.contains("\"token\""), "{key} holds the session");
     }
     assert!(matches!(
         engine.sign_in(SourceId::Edunex, &json!({ "nope": 1 }), None),
-        Err(EngineError { kind: ErrorKind::Rejected, .. })
+        Err(EngineError {
+            kind: ErrorKind::Rejected,
+            ..
+        })
     ));
     assert!(matches!(
         engine.sign_in(SourceId::Itb, &json!({ "token": "t" }), None),
-        Err(EngineError { kind: ErrorKind::Rejected, .. })
+        Err(EngineError {
+            kind: ErrorKind::Rejected,
+            ..
+        })
     ));
     engine.stop();
 }
@@ -342,18 +372,26 @@ fn restarting_shows_saved_data_at_once_then_says_offline() {
     rig.sign_in(&engine).unwrap();
     engine.stop();
     rig.clock.advance(60_000);
-    rig.world
-        .answer("edunex.me", Err(EngineError::unreachable("Edunex is unreachable")));
+    rig.world.answer(
+        "edunex.me",
+        Err(EngineError::unreachable("Edunex is unreachable")),
+    );
     let again = rig.engine();
     // Saved data first: before the clock moves, nothing has been asked and everything shows.
-    assert_eq!(dataset(&again, "edunex.account"), Some(json!({ "name": "Ada", "nim": "18223901" })));
+    assert_eq!(
+        dataset(&again, "edunex.account"),
+        Some(json!({ "name": "Ada", "nim": "18223901" }))
+    );
     assert_eq!(status_json(&again, SourceId::Edunex)["state"], "connecting");
     assert_eq!(rig.world.runs_of("edunex.me").len(), 1);
     rig.clock.advance(1_000);
     let status = status_json(&again, SourceId::Edunex);
     assert_eq!(status["state"], "offline");
     assert_eq!(status["detail"], "no answer");
-    assert_eq!(dataset(&again, "edunex.account"), Some(json!({ "name": "Ada", "nim": "18223901" })));
+    assert_eq!(
+        dataset(&again, "edunex.account"),
+        Some(json!({ "name": "Ada", "nim": "18223901" }))
+    );
     again.stop();
 }
 
@@ -363,14 +401,20 @@ fn back_online_one_answer_is_enough() {
     let engine = rig.engine();
     rig.sign_in(&engine).unwrap();
     for feed in ["edunex.me", "edunex.announcements"] {
-        rig.world.answer(feed, Err(EngineError::unreachable("no answer")));
+        rig.world
+            .answer(feed, Err(EngineError::unreachable("no answer")));
     }
     let e = engine.clone();
     rig.until(move || e.refresh(Some(SourceId::Edunex)));
     assert_eq!(status_json(&engine, SourceId::Edunex)["state"], "offline");
     // The liveness check answers; the announcements take their time: connected again before they're in.
-    rig.world.answer("edunex.me", Ok(json!({ "name": "Ada", "nim": "18223901" })));
-    rig.world.slow.lock().unwrap().insert("edunex.announcements".into(), 10 * 60_000);
+    rig.world
+        .answer("edunex.me", Ok(json!({ "name": "Ada", "nim": "18223901" })));
+    rig.world
+        .slow
+        .lock()
+        .unwrap()
+        .insert("edunex.announcements".into(), 10 * 60_000);
     let e = engine.clone();
     let refresh = std::thread::spawn(move || e.refresh(Some(SourceId::Edunex)));
     rig.clock.advance(1_000);
@@ -393,8 +437,10 @@ fn an_ended_session_expires_that_source_only_and_keeps_its_data() {
     rig.until(move || e.refresh(None));
     // A refusal on another feed only asks the liveness check, which still answers.
     assert_eq!(status_json(&engine, SourceId::Edunex)["state"], "live");
-    rig.world
-        .answer("edunex.me", Err(EngineError::new(ErrorKind::Unauthorized, "401")));
+    rig.world.answer(
+        "edunex.me",
+        Err(EngineError::new(ErrorKind::Unauthorized, "401")),
+    );
     let e = engine.clone();
     rig.until(move || e.refresh(None));
     assert_eq!(status_json(&engine, SourceId::Edunex)["state"], "expired");
@@ -411,7 +457,10 @@ fn a_vendor_change_says_changed_and_a_page_that_shows_it_says_so_on_its_screens(
     rig.sign_in(&engine).unwrap();
     rig.world.answer(
         "edunex.announcements",
-        Err(EngineError::new(ErrorKind::VendorChanged, "Edunex announcements: id is a string")),
+        Err(EngineError::new(
+            ErrorKind::VendorChanged,
+            "Edunex announcements: id is a string",
+        )),
     );
     let e = engine.clone();
     rig.until(move || e.refresh(None));
@@ -420,7 +469,10 @@ fn a_vendor_change_says_changed_and_a_page_that_shows_it_says_so_on_its_screens(
     assert_eq!(status["detail"], "Edunex announcements: id is a string");
     rig.world.answer(
         "edunex.me",
-        Err(EngineError::action_needed(SourceAsks::Datainduk, "update your data first")),
+        Err(EngineError::action_needed(
+            SourceAsks::Datainduk,
+            "update your data first",
+        )),
     );
     let e = engine.clone();
     rig.until(move || e.refresh(None));
@@ -441,10 +493,20 @@ fn signing_out_of_everything_wipes_every_dataset_session_and_first_run_choice() 
     let patch = json!({ "firstScanDone": true, "guideDone": true, "attendanceTargets": { "PL3002": 75 }, "theme": "dark" });
     engine.update_settings(patch.as_object().unwrap()).unwrap();
     engine.sign_out(None);
-    let names: Vec<String> = engine.snapshot().datasets.iter().map(|d| d.name.clone()).collect();
+    let names: Vec<String> = engine
+        .snapshot()
+        .datasets
+        .iter()
+        .map(|d| d.name.clone())
+        .collect();
     assert_eq!(names, ["itb.calendar"]);
     assert_eq!(rig.vault.get("edunex.session").unwrap(), None);
-    assert!(rig.storage.read("datasets/edunex.account.json").unwrap().is_none());
+    assert!(
+        rig.storage
+            .read("datasets/edunex.account.json")
+            .unwrap()
+            .is_none()
+    );
     assert_eq!(
         status_json(&engine, SourceId::Edunex),
         json!({ "source": "edunex", "state": "signed-out", "updatedAt": null, "detail": null })
@@ -471,8 +533,10 @@ fn signing_out_while_a_read_is_still_running_never_brings_the_data_back() {
         .lock()
         .unwrap()
         .insert("edunex.announcements".into(), 10_000);
-    rig.world
-        .answer("edunex.announcements", Ok(json!([{ "id": 1, "courseId": 2, "text": "x", "author": null, "postedAt": null }])));
+    rig.world.answer(
+        "edunex.announcements",
+        Ok(json!([{ "id": 1, "courseId": 2, "text": "x", "author": null, "postedAt": null }])),
+    );
     let e = engine.clone();
     let refresh = std::thread::spawn(move || e.refresh(None));
     rig.clock.advance(2_000);
@@ -480,7 +544,10 @@ fn signing_out_while_a_read_is_still_running_never_brings_the_data_back() {
     rig.clock.advance(20_000);
     refresh.join().unwrap();
     assert_eq!(dataset(&engine, "edunex.announcements"), None);
-    assert_eq!(status_json(&engine, SourceId::Edunex)["state"], "signed-out");
+    assert_eq!(
+        status_json(&engine, SourceId::Edunex)["state"],
+        "signed-out"
+    );
     engine.stop();
 }
 
@@ -489,7 +556,10 @@ fn a_damaged_saved_session_counts_as_signed_out() {
     let rig = Rig::new();
     rig.vault.set("edunex.session", "{not json").unwrap();
     let engine = rig.engine();
-    assert_eq!(status_json(&engine, SourceId::Edunex)["state"], "signed-out");
+    assert_eq!(
+        status_json(&engine, SourceId::Edunex)["state"],
+        "signed-out"
+    );
     engine.stop();
 }
 
@@ -504,8 +574,21 @@ fn settings_are_remembered_across_restarts_and_a_bad_one_is_refused() {
     engine.stop();
     let again = rig.engine();
     let settings = serde_json::to_value(again.settings()).unwrap();
-    assert_eq!((settings["theme"].clone(), settings["attendanceTarget"].clone(), settings["lang"].clone()), (json!("dark"), json!(75), json!("id")));
-    assert!(rig.events.lock().unwrap().iter().any(|e| matches!(e, Event::Settings { .. })));
+    assert_eq!(
+        (
+            settings["theme"].clone(),
+            settings["attendanceTarget"].clone(),
+            settings["lang"].clone()
+        ),
+        (json!("dark"), json!(75), json!("id"))
+    );
+    assert!(
+        rig.events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, Event::Settings { .. }))
+    );
     again.stop();
 }
 
@@ -521,7 +604,10 @@ fn a_refresh_skips_background_feeds_and_on_the_phone_what_read_well_lately() {
     let e = engine.clone();
     rig.until(move || e.refresh(None));
     assert_eq!(rig.world.runs_of("itb.calendar").len(), calendar);
-    assert_eq!(rig.world.runs_of("edunex.announcements").len(), announcements);
+    assert_eq!(
+        rig.world.runs_of("edunex.announcements").len(),
+        announcements
+    );
     assert_eq!(rig.world.runs_of("edunex.me").len(), 2);
     engine.stop();
 }
@@ -562,15 +648,31 @@ fn actions_go_to_their_source_with_its_session() {
     let engine = rig.engine();
     assert!(matches!(
         engine.act(SourceId::Edunex, "echo", &json!(1)),
-        Err(EngineError { kind: ErrorKind::Unauthorized, .. })
+        Err(EngineError {
+            kind: ErrorKind::Unauthorized,
+            ..
+        })
     ));
     rig.sign_in(&engine).unwrap();
-    assert_eq!(engine.act(SourceId::Edunex, "echo", &json!({ "a": 1 })).unwrap(), json!({ "a": 1 }));
+    assert_eq!(
+        engine
+            .act(SourceId::Edunex, "echo", &json!({ "a": 1 }))
+            .unwrap(),
+        json!({ "a": 1 })
+    );
     assert!(matches!(
         engine.act(SourceId::Edunex, "nope", &json!(1)),
-        Err(EngineError { kind: ErrorKind::Rejected, .. })
+        Err(EngineError {
+            kind: ErrorKind::Rejected,
+            ..
+        })
     ));
-    let lines: Vec<String> = engine.log().entries().iter().map(|e| format!("{} {}", e.area, e.message)).collect();
+    let lines: Vec<String> = engine
+        .log()
+        .entries()
+        .iter()
+        .map(|e| format!("{} {}", e.area, e.message))
+        .collect();
     assert!(lines.contains(&"edunex.echo ok".to_string()), "{lines:?}");
     engine.stop();
 }
@@ -580,7 +682,8 @@ fn the_update_check_tells_about_a_newer_release_a_minute_after_start_asking_as_t
     let rig = Rig::new();
     *rig.github.answer.lock().unwrap() = Some((
         200,
-        json!({ "tag_name": "v2.1.0", "draft": false, "prerelease": false, "assets": [] }).to_string(),
+        json!({ "tag_name": "v2.1.0", "draft": false, "prerelease": false, "assets": [] })
+            .to_string(),
     ));
     let full = |deps: &mut EngineDeps| {
         deps.check_for_updates = true;
@@ -596,7 +699,9 @@ fn the_update_check_tells_about_a_newer_release_a_minute_after_start_asking_as_t
     );
     assert_eq!(
         dataset(&engine, "app.update"),
-        Some(json!({ "version": "2.1.0", "url": "https://github.com/pablonification/edunex-plus/releases/tag/v2.1.0" }))
+        Some(
+            json!({ "version": "2.1.0", "url": "https://github.com/pablonification/edunex-plus/releases/tag/v2.1.0" })
+        )
     );
     // Once a day, also across restarts.
     engine.stop();
@@ -617,6 +722,9 @@ fn the_update_check_tells_about_a_newer_release_a_minute_after_start_asking_as_t
     );
     again.stop();
     let off = rig.engine();
-    assert_eq!(off.check_for_updates(), edunex_core::models::UpdateCheckResult::Off);
+    assert_eq!(
+        off.check_for_updates(),
+        edunex_core::models::UpdateCheckResult::Off
+    );
     off.stop();
 }

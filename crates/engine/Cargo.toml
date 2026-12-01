@@ -20,3 +20,9 @@ url = "2"
 
 [dev-dependencies]
 proptest = "1"
+libc = "0.2"
+
+[[bench]]
+# The sync bench (bench/sync/README.md, "Plugging in other engines"): cargo bench -p edunex-engine --bench sync
+name = "sync"
+harness = false
