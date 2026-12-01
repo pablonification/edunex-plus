@@ -235,9 +235,12 @@ pub fn slot_standings(input: &SlotInput<'_>) -> Vec<(String, SlotStanding)> {
     for slot in input.slots {
         let own = list.iter().find(|r| fills_slot(&slot.code, &r.course.code));
         let fix = input.fixes.get(&slot.code);
-        let settled = if let Some(fix) =
-            fix.filter(|f| !matches!(f, CurriculumFix::Mine { .. } | CurriculumFix::ProgramAdds { .. }))
-        {
+        let settled = if let Some(fix) = fix.filter(|f| {
+            !matches!(
+                f,
+                CurriculumFix::Mine { .. } | CurriculumFix::ProgramAdds { .. }
+            )
+        }) {
             let six_left = own.is_some_and(|o| {
                 matches!(
                     row_status(&o.course, d_fails),
@@ -336,8 +339,17 @@ pub fn slot_standings(input: &SlotInput<'_>) -> Vec<(String, SlotStanding)> {
             if m == 0 {
                 continue;
             }
-            let score = m as f64 + if r.semester == slot.semester { 2.0 } else { 0.0 }
-                - if guessed.contains(&r.course.code) { 0.5 } else { 0.0 };
+            let score = m as f64
+                + if r.semester == slot.semester {
+                    2.0
+                } else {
+                    0.0
+                }
+                - if guessed.contains(&r.course.code) {
+                    0.5
+                } else {
+                    0.0
+                };
             if best.is_none_or(|(_, b)| score > b) {
                 best = Some((r, score));
             }

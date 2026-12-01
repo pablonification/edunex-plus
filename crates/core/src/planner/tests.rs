@@ -152,7 +152,8 @@ fn numbers_semesters_from_the_entry_term_short_semesters_have_none() {
 }
 
 #[test]
-fn past_terms_carry_sixs_ip_and_the_ipk_the_rows_make_this_term_and_the_plan_at_the_expected_grades() {
+fn past_terms_carry_sixs_ip_and_the_ipk_the_rows_make_this_term_and_the_plan_at_the_expected_grades()
+ {
     let r = record_of(&data());
     let p = project(&r, &default_plan(&r));
     let steps: Vec<(&str, Option<f64>, Option<f64>, bool)> = p
@@ -187,7 +188,11 @@ fn the_students_expected_grades_move_this_terms_ip_and_every_ipk_after_it() {
         plan.expected.insert(code.into(), Letter::A);
     }
     let p = project(&r, &plan);
-    let now = p.steps.iter().find(|s| s.term == "2026-1").expect("this term");
+    let now = p
+        .steps
+        .iter()
+        .find(|s| s.term == "2026-1")
+        .expect("this term");
     assert_eq!((now.ip, now.ipk), (Some(4.0), Some(3.34)));
 }
 
@@ -312,11 +317,24 @@ fn finishing_within_8_semesters_9_or_later() {
     all.push(ii4092.clone());
     assert!(matches!(
         finish(&plan(&[("2026-2", all)])),
-        Rule::Finish { level: RuleLevel::Ok, semester: 8.0, blocked: None, .. }
+        Rule::Finish {
+            level: RuleLevel::Ok,
+            semester: 8.0,
+            blocked: None,
+            ..
+        }
     ));
     assert!(matches!(
-        finish(&plan(&[("2026-2", rest.clone()), ("2027-1", vec![ii4092.clone()])])),
-        Rule::Finish { level: RuleLevel::Warn, semester: 9.0, blocked: None, .. }
+        finish(&plan(&[
+            ("2026-2", rest.clone()),
+            ("2027-1", vec![ii4092.clone()])
+        ])),
+        Rule::Finish {
+            level: RuleLevel::Warn,
+            semester: 9.0,
+            blocked: None,
+            ..
+        }
     ));
     let late = plan(&[
         ("2026-2", rest),
@@ -325,7 +343,11 @@ fn finishing_within_8_semesters_9_or_later() {
     ]);
     assert!(matches!(
         finish(&late),
-        Rule::Finish { level: RuleLevel::Warn, semester: 10.0, .. }
+        Rule::Finish {
+            level: RuleLevel::Warn,
+            semester: 10.0,
+            ..
+        }
     ));
     assert!(
         honors_outlook(&project(&r, &late))
@@ -339,7 +361,15 @@ fn one_sks_count_the_starting_plan_144_needed_151_counted() {
     let r = record_of(&data());
     let m = sks_model(&r, &default_plan(&r));
     assert_eq!(
-        (m.need, m.passed, m.in_progress, m.planned, m.total, m.short, m.extra),
+        (
+            m.need,
+            m.passed,
+            m.in_progress,
+            m.planned,
+            m.total,
+            m.short,
+            m.extra
+        ),
         (144.0, 125.0, 14.0, 12.0, 151.0, 0.0, 7.0)
     );
     assert_eq!(m.electives_have, 37.0);
@@ -404,7 +434,11 @@ fn a_plan_made_last_semester_drops_the_semesters_that_have_started() {
         ("2026-1", vec![course(&r, "II4021", Letter::AB, false)]),
         ("2026-2", vec![course(&r, "II4022", Letter::AB, false)]),
     ]);
-    let terms: Vec<String> = live_plan(&old, &r).terms.into_iter().map(|t| t.term).collect();
+    let terms: Vec<String> = live_plan(&old, &r)
+        .terms
+        .into_iter()
+        .map(|t| t.term)
+        .collect();
     assert_eq!(terms, ["2026-2"]);
 }
 

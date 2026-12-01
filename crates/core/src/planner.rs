@@ -4,13 +4,11 @@
 //! edits beyond the target and expected grades stay in TypeScript until Rencana studi is ported.
 
 use crate::curriculum_slots::{
-    ProgressRow, Slot, SlotStanding, StandingStatus, Via, WhatIf, failing_grade, fills_slot,
-    slot_standings, SlotInput,
+    ProgressRow, Slot, SlotInput, SlotStanding, StandingStatus, Via, WhatIf, failing_grade,
+    fills_slot, slot_standings,
 };
 use crate::grades::{IndexSum, cumulative_index, project_ipk, round_index, term_index};
-use crate::honors::{
-    Blocked, HONORS, HonorLevel, Path, blocked_by, honor_for, nearest_letter,
-};
+use crate::honors::{Blocked, HONORS, HonorLevel, Path, blocked_by, honor_for, nearest_letter};
 use crate::models::{
     CourseCatalog, CourseKind, CoursePackage, Curriculum, CurriculumFix, Letter, PlannedCourse,
     PlannedTerm, Progress, ProgressCourseStatus, SchemeRegistrationKind, Standing, StudyPlan,
@@ -241,7 +239,10 @@ fn new_sks(this_term: &[TermCourseRecord], graded: &Ordered<Graded>) -> f64 {
 }
 
 fn is_elective(kind: CourseKind) -> bool {
-    matches!(kind, CourseKind::ProgramElective | CourseKind::OutsideElective)
+    matches!(
+        kind,
+        CourseKind::ProgramElective | CourseKind::OutsideElective
+    )
 }
 
 pub fn student_record(input: RecordInput<'_>) -> StudentRecord {
@@ -251,12 +252,16 @@ pub fn student_record(input: RecordInput<'_>) -> StudentRecord {
     let catalog = input.catalog;
     let d_fails = input.d_fails;
     let terms: &[crate::models::TranscriptTerm] = transcript.map_or(&[], |t| &t.terms);
-    let term = input.term.clone().or_else(|| terms.last().map(|t| t.term.clone()));
+    let term = input
+        .term
+        .clone()
+        .or_else(|| terms.last().map(|t| t.term.clone()));
     let entry_term = progress
         .and_then(|p| p.entry_term.clone())
         .or_else(|| terms.first().map(|t| t.term.clone()));
 
-    let rows: Vec<&crate::models::TranscriptCourse> = terms.iter().flat_map(|t| &t.courses).collect();
+    let rows: Vec<&crate::models::TranscriptCourse> =
+        terms.iter().flat_map(|t| &t.courses).collect();
     let progress_rows: Vec<ProgressRow> = progress
         .map(|p| {
             p.stages
@@ -280,11 +285,11 @@ pub fn student_record(input: RecordInput<'_>) -> StudentRecord {
 
     let mut courses: HashMap<String, CourseInfo> = HashMap::new();
     let know = |courses: &mut HashMap<String, CourseInfo>,
-                    code: &str,
-                    name: &str,
-                    sks: Option<f64>,
-                    owner: Option<String>,
-                    over: bool| {
+                code: &str,
+                name: &str,
+                sks: Option<f64>,
+                owner: Option<String>,
+                over: bool| {
         if let Some(sks) = sks
             && (over || !courses.contains_key(code))
         {
@@ -301,12 +306,26 @@ pub fn student_record(input: RecordInput<'_>) -> StudentRecord {
         }
     };
     for c in catalog.map_or(&[][..], |c| &c.courses) {
-        know(&mut courses, &c.code, &c.name, Some(c.sks), c.owner.clone(), true);
+        know(
+            &mut courses,
+            &c.code,
+            &c.name,
+            Some(c.sks),
+            c.owner.clone(),
+            true,
+        );
     }
     let program_code = curriculum.and_then(|c| c.program.code.clone());
     if let Some(cur) = curriculum {
         for c in &cur.catalog {
-            know(&mut courses, &c.code, &c.name, c.sks, program_code.clone(), true);
+            know(
+                &mut courses,
+                &c.code,
+                &c.name,
+                c.sks,
+                program_code.clone(),
+                true,
+            );
         }
         for c in &cur.required {
             let owner = courses.get(&c.code).and_then(|x| x.owner.clone());
@@ -327,7 +346,14 @@ pub fn student_record(input: RecordInput<'_>) -> StudentRecord {
         know(&mut courses, &c.code, &c.name, c.sks, None, false);
     }
     for r in &progress_rows {
-        know(&mut courses, &r.course.code, &r.course.name, r.course.sks, None, false);
+        know(
+            &mut courses,
+            &r.course.code,
+            &r.course.name,
+            r.course.sks,
+            None,
+            false,
+        );
     }
     for (code, name, sks) in input.term_courses.iter().flatten() {
         know(&mut courses, code, name, Some(*sks), None, false);
@@ -355,7 +381,14 @@ pub fn student_record(input: RecordInput<'_>) -> StudentRecord {
         Some(t) => t
             .courses
             .iter()
-            .map(|c| (c.code.clone(), c.name.clone(), c.sks, letter(c.grade.as_deref())))
+            .map(|c| {
+                (
+                    c.code.clone(),
+                    c.name.clone(),
+                    c.sks,
+                    letter(c.grade.as_deref()),
+                )
+            })
             .collect(),
         None => input
             .term_courses
@@ -427,8 +460,10 @@ pub fn student_record(input: RecordInput<'_>) -> StudentRecord {
         .iter()
         .map(|(c, g)| (c.to_string(), g.name.clone(), g.grade.as_str().to_string()))
         .collect();
-    let this_term_list: Vec<(String, String)> =
-        this_term.iter().map(|c| (c.code.clone(), c.name.clone())).collect();
+    let this_term_list: Vec<(String, String)> = this_term
+        .iter()
+        .map(|c| (c.code.clone(), c.name.clone()))
+        .collect();
     let empty_fixes = BTreeMap::new();
     let fixes = input.fixes.unwrap_or(&empty_fixes);
     let slots = Ordered {
@@ -515,7 +550,9 @@ pub fn student_record(input: RecordInput<'_>) -> StudentRecord {
         .collect();
     let sum_rows = |unread: &mut Vec<Unread>, list: &[&ProgressRow]| -> f64 {
         list.iter()
-            .map(|r| sks_to_count(unread, &r.course.code, &r.course.name, r.course.sks).unwrap_or(0.0))
+            .map(|r| {
+                sks_to_count(unread, &r.course.code, &r.course.name, r.course.sks).unwrap_or(0.0)
+            })
             .sum()
     };
     let elective_passed = if progress.is_some() {
@@ -533,7 +570,9 @@ pub fn student_record(input: RecordInput<'_>) -> StudentRecord {
         graded
             .iter()
             .filter(|(code, g)| {
-                !required.has(code) && !filling.contains(*code) && passed_grade(Some(g.grade), d_fails)
+                !required.has(code)
+                    && !filling.contains(*code)
+                    && passed_grade(Some(g.grade), d_fails)
             })
             .map(|(code, g)| sks_to_count(&mut unread, code, &g.name, Some(g.sks)).unwrap_or(0.0))
             .sum()
@@ -617,7 +656,12 @@ pub fn student_record(input: RecordInput<'_>) -> StudentRecord {
         .filter_map(|(code, _)| required.get(code).cloned())
         .collect();
     let mut program_names: HashMap<String, String> = catalog
-        .map(|c| c.programs.iter().map(|p| (p.id.clone(), p.name.clone())).collect())
+        .map(|c| {
+            c.programs
+                .iter()
+                .map(|p| (p.id.clone(), p.name.clone()))
+                .collect()
+        })
         .unwrap_or_default();
     if let (Some(id), Some(name)) = (&program_id, &program_name) {
         program_names.insert(id.clone(), name.clone());
@@ -628,11 +672,15 @@ pub fn student_record(input: RecordInput<'_>) -> StudentRecord {
         transcript: transcript.cloned(),
         progress: progress.cloned(),
         curriculum: curriculum.cloned(),
-        semester_now: term.as_deref().and_then(|t| semester_of(t, entry_term.as_deref())),
+        semester_now: term
+            .as_deref()
+            .and_then(|t| semester_of(t, entry_term.as_deref())),
         term,
         entry_term,
         graduation_sks,
-        normal_semesters: curriculum.and_then(|c| c.semesters).unwrap_or(DEFAULT_SEMESTERS),
+        normal_semesters: curriculum
+            .and_then(|c| c.semesters)
+            .unwrap_or(DEFAULT_SEMESTERS),
         program: program_id.zip(program_name),
         this_term,
         this_term_dropped: Vec::new(),
@@ -776,7 +824,11 @@ pub fn ahead_plan(plan: &StudyPlan, record: &StudentRecord) -> StudyPlan {
         None => kept.terms.clone(),
     };
     StudyPlan {
-        now: if ended.is_none() { kept.now.clone() } else { None },
+        now: if ended.is_none() {
+            kept.now.clone()
+        } else {
+            None
+        },
         terms: sorted_terms(ahead),
         ..kept
     }
@@ -832,7 +884,12 @@ pub fn prune_what_ifs(plan: &StudyPlan, record: &StudentRecord) -> StudyPlan {
         return plan.clone();
     };
     let in_krs = |code: &str| record.this_term.iter().any(|t| t.code == code);
-    let added: Vec<WhatIfCourse> = now.added.iter().filter(|c| !in_krs(&c.code)).cloned().collect();
+    let added: Vec<WhatIfCourse> = now
+        .added
+        .iter()
+        .filter(|c| !in_krs(&c.code))
+        .cloned()
+        .collect();
     let dropped: Vec<String> = now
         .dropped
         .iter()
@@ -931,7 +988,9 @@ pub fn with_what_if(record: &StudentRecord, plan: &StudyPlan) -> StudentRecord {
         let Some(standing) = slots.get(&slot).cloned() else {
             continue;
         };
-        if standing.status != StandingStatus::InProgress && standing.status != StandingStatus::Failed {
+        if standing.status != StandingStatus::InProgress
+            && standing.status != StandingStatus::Failed
+        {
             continue;
         }
         let before = record.graded.get(&c.code);
@@ -967,7 +1026,9 @@ pub fn with_what_if(record: &StudentRecord, plan: &StudyPlan) -> StudentRecord {
                 },
             },
         );
-        if !required_left.iter().any(|r| r.code == slot || r.code == c.code)
+        if !required_left
+            .iter()
+            .any(|r| r.code == slot || r.code == c.code)
             && let Some(r) = record.required.get(&slot)
         {
             required_left.push(r.clone());
@@ -1009,13 +1070,13 @@ pub fn with_what_if(record: &StudentRecord, plan: &StudyPlan) -> StudentRecord {
         .filter(|c| {
             is_elective(c.kind)
                 && (c.status == ProgressCourseStatus::InProgress
-                    || (c.status == ProgressCourseStatus::Graded && letter(c.grade.as_deref()).is_none()))
+                    || (c.status == ProgressCourseStatus::Graded
+                        && letter(c.grade.as_deref()).is_none()))
         })
         .map(|c| c.code.clone())
         .collect();
-    let is_required = |code: &str| {
-        slot_of(code).is_some() || record.required_left.iter().any(|r| r.code == code)
-    };
+    let is_required =
+        |code: &str| slot_of(code).is_some() || record.required_left.iter().any(|r| r.code == code);
     let elective_in_progress = record.elective_in_progress
         - dropped
             .iter()
@@ -1066,7 +1127,11 @@ fn place_back(plan: &StudyPlan, tried: &WhatIfCourse, after: &str) -> StudyPlan 
     {
         return plan.clone();
     }
-    let later: Vec<&PlannedTerm> = plan.terms.iter().filter(|t| t.term.as_str() > after).collect();
+    let later: Vec<&PlannedTerm> = plan
+        .terms
+        .iter()
+        .filter(|t| t.term.as_str() > after)
+        .collect();
     let back = if later.iter().any(|t| t.term == from.term) {
         from.term.clone()
     } else {
@@ -1121,7 +1186,10 @@ pub fn planned_codes(plan: &StudyPlan) -> HashMap<String, String> {
 }
 
 /// The registered specialization, unless the Student said they aren't continuing it.
-pub fn active_specialization<'a>(record: &'a StudentRecord, plan: &StudyPlan) -> Option<&'a CoursePackage> {
+pub fn active_specialization<'a>(
+    record: &'a StudentRecord,
+    plan: &StudyPlan,
+) -> Option<&'a CoursePackage> {
     let spec = record.specialization.as_ref()?;
     (!not_continuing(plan, "specialization", &spec.name)).then_some(spec)
 }
@@ -1195,8 +1263,10 @@ pub fn default_plan(record: &StudentRecord) -> StudyPlan {
     }
     if let Some(spec) = active_specialization(record, &empty) {
         for course in &spec.courses {
-            let taken = passed_grade(record.graded.get(&course.code).map(|g| g.grade), record.d_fails)
-                || record.this_term.iter().any(|c| c.code == course.code)
+            let taken = passed_grade(
+                record.graded.get(&course.code).map(|g| g.grade),
+                record.d_fails,
+            ) || record.this_term.iter().any(|c| c.code == course.code)
                 || items
                     .iter()
                     .any(|(_, list)| list.iter().any(|c| c.code == course.code));
@@ -1358,7 +1428,8 @@ pub fn project(record: &StudentRecord, raw_plan: &StudyPlan) -> Projection {
                 (
                     c.code.clone(),
                     c.sks,
-                    c.grade.unwrap_or_else(|| expected_grade(record, &plan, &c.code)),
+                    c.grade
+                        .unwrap_or_else(|| expected_grade(record, &plan, &c.code)),
                 )
             })
             .collect();
@@ -1373,12 +1444,21 @@ pub fn project(record: &StudentRecord, raw_plan: &StudyPlan) -> Projection {
         });
     }
     for t in &plan.terms {
-        targets.extend(t.courses.iter().map(|c| (c.code.clone(), c.sks as f64, c.grade)));
+        targets.extend(
+            t.courses
+                .iter()
+                .map(|c| (c.code.clone(), c.sks as f64, c.grade)),
+        );
         steps.push(ProjectedStep {
             term: t.term.clone(),
             semester: semester_of(&t.term, record.entry_term.as_deref()),
             sks: Some(t.courses.iter().map(|c| c.sks as f64).sum()),
-            ip: term_index(t.courses.iter().map(|c| (Some(c.sks as f64), Some(c.grade.as_str())))).value,
+            ip: term_index(
+                t.courses
+                    .iter()
+                    .map(|c| (Some(c.sks as f64), Some(c.grade.as_str()))),
+            )
+            .value,
             ipk: ipk_with(record, &targets).value,
             projected: true,
         });
@@ -1401,7 +1481,10 @@ pub fn project(record: &StudentRecord, raw_plan: &StudyPlan) -> Projection {
     };
     let path = Path {
         retakes: record.retook_before
-            || plan.terms.iter().any(|t| t.courses.iter().any(|c| c.retake)),
+            || plan
+                .terms
+                .iter()
+                .any(|t| t.courses.iter().any(|c| c.retake)),
         semesters: finish_semester,
     };
 
@@ -1501,15 +1584,55 @@ pub struct Shortfall {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Rule {
-    Total { level: RuleLevel, have: f64, need: f64 },
-    Required { level: RuleLevel, missing: Vec<String> },
-    Electives { level: RuleLevel, have: f64, need: f64 },
-    Specialization { level: RuleLevel, name: String, missing: Vec<String> },
-    Minor { level: RuleLevel, name: String, have: f64, need: f64 },
-    Load { level: RuleLevel, term: String, sks: f64, limit: f64 },
-    Parity { level: RuleLevel, term: String, code: String, semester: f64 },
-    Early { level: RuleLevel, term: String, code: String, semester: f64 },
-    Finish { level: RuleLevel, semester: f64, normal: f64, blocked: Option<Shortfall> },
+    Total {
+        level: RuleLevel,
+        have: f64,
+        need: f64,
+    },
+    Required {
+        level: RuleLevel,
+        missing: Vec<String>,
+    },
+    Electives {
+        level: RuleLevel,
+        have: f64,
+        need: f64,
+    },
+    Specialization {
+        level: RuleLevel,
+        name: String,
+        missing: Vec<String>,
+    },
+    Minor {
+        level: RuleLevel,
+        name: String,
+        have: f64,
+        need: f64,
+    },
+    Load {
+        level: RuleLevel,
+        term: String,
+        sks: f64,
+        limit: f64,
+    },
+    Parity {
+        level: RuleLevel,
+        term: String,
+        code: String,
+        semester: f64,
+    },
+    Early {
+        level: RuleLevel,
+        term: String,
+        code: String,
+        semester: f64,
+    },
+    Finish {
+        level: RuleLevel,
+        semester: f64,
+        normal: f64,
+        blocked: Option<Shortfall>,
+    },
 }
 
 impl Rule {
@@ -1557,19 +1680,31 @@ pub fn minor_coverage(record: &StudentRecord, plan: &StudyPlan, minor: &MinorOpt
 }
 
 pub fn minor_need(record: &StudentRecord, minor: &MinorOption) -> f64 {
-    minor
-        .sks
-        .unwrap_or_else(|| minor.courses.iter().map(|c| course_info(record, c).sks).sum())
+    minor.sks.unwrap_or_else(|| {
+        minor
+            .courses
+            .iter()
+            .map(|c| course_info(record, c).sks)
+            .sum()
+    })
 }
 
 /// Every rule the plan is checked against, live.
-pub fn check_plan(record: &StudentRecord, raw_plan: &StudyPlan, projection: &Projection) -> Vec<Rule> {
+pub fn check_plan(
+    record: &StudentRecord,
+    raw_plan: &StudyPlan,
+    projection: &Projection,
+) -> Vec<Rule> {
     let plan = live_plan(raw_plan, record);
     let planned = planned_codes(&plan);
     let sks = sks_model(record, &plan);
     let mut rules = Vec::new();
     rules.push(Rule::Total {
-        level: if sks.short > 0.0 { RuleLevel::Error } else { RuleLevel::Ok },
+        level: if sks.short > 0.0 {
+            RuleLevel::Error
+        } else {
+            RuleLevel::Ok
+        },
         have: sks.total,
         need: sks.need,
     });
@@ -1580,12 +1715,20 @@ pub fn check_plan(record: &StudentRecord, raw_plan: &StudyPlan, projection: &Pro
         .map(|c| c.code.clone())
         .collect();
     rules.push(Rule::Required {
-        level: if missing.is_empty() { RuleLevel::Ok } else { RuleLevel::Error },
+        level: if missing.is_empty() {
+            RuleLevel::Ok
+        } else {
+            RuleLevel::Error
+        },
         missing,
     });
     if let Some(need) = record.elective_need {
         rules.push(Rule::Electives {
-            level: if sks.electives_short > 0.0 { RuleLevel::Error } else { RuleLevel::Ok },
+            level: if sks.electives_short > 0.0 {
+                RuleLevel::Error
+            } else {
+                RuleLevel::Ok
+            },
             have: sks.electives_have,
             need,
         });
@@ -1619,7 +1762,11 @@ pub fn check_plan(record: &StudentRecord, raw_plan: &StudyPlan, projection: &Pro
         let need = minor_need(record, minor);
         let have = minor_coverage(record, &plan, minor);
         rules.push(Rule::Minor {
-            level: if have >= need { RuleLevel::Ok } else { RuleLevel::Warn },
+            level: if have >= need {
+                RuleLevel::Ok
+            } else {
+                RuleLevel::Warn
+            },
             name: minor.name.clone(),
             have,
             need,
@@ -1634,13 +1781,20 @@ pub fn check_plan(record: &StudentRecord, raw_plan: &StudyPlan, projection: &Pro
     if let Some(term) = &what_if {
         terms.push((
             term.clone(),
-            record.this_term.iter().map(|c| (c.code.clone(), c.sks)).collect(),
+            record
+                .this_term
+                .iter()
+                .map(|c| (c.code.clone(), c.sks))
+                .collect(),
         ));
     }
     for t in &plan.terms {
         terms.push((
             t.term.clone(),
-            t.courses.iter().map(|c| (c.code.clone(), c.sks as f64)).collect(),
+            t.courses
+                .iter()
+                .map(|c| (c.code.clone(), c.sks as f64))
+                .collect(),
         ));
     }
     for (term, courses) in &terms {
@@ -1648,7 +1802,12 @@ pub fn check_plan(record: &StudentRecord, raw_plan: &StudyPlan, projection: &Pro
         let short = term_kind(term) == TermKind::Short;
         let limit = if short { SHORT_SKS } else { MAX_SKS };
         if total > limit {
-            rules.push(Rule::Load { level: RuleLevel::Error, term: term.clone(), sks: total, limit });
+            rules.push(Rule::Load {
+                level: RuleLevel::Error,
+                term: term.clone(),
+                sks: total,
+                limit,
+            });
         } else if !short && total > NORMAL_SKS {
             rules.push(Rule::Load {
                 level: RuleLevel::Warn,
@@ -1694,7 +1853,10 @@ pub fn check_plan(record: &StudentRecord, raw_plan: &StudyPlan, projection: &Pro
         }
     }
     if let Some(semester) = projection.finish_semester {
-        let errors: Vec<&Rule> = rules.iter().filter(|r| r.level() == RuleLevel::Error).collect();
+        let errors: Vec<&Rule> = rules
+            .iter()
+            .filter(|r| r.level() == RuleLevel::Error)
+            .collect();
         let blocked = (!errors.is_empty()).then(|| {
             let mut s = Shortfall {
                 sks: 0.0,
@@ -1756,17 +1918,25 @@ pub fn sks_model(record: &StudentRecord, raw_plan: &StudyPlan) -> SksModel {
     let by_program: f64 = record
         .by_program
         .iter()
-        .filter(|c| !planned.contains_key(&c.code) && !record.this_term.iter().any(|t| t.code == c.code))
+        .filter(|c| {
+            !planned.contains_key(&c.code) && !record.this_term.iter().any(|t| t.code == c.code)
+        })
         .map(|c| c.sks)
         .sum();
     let total = record.passed_sks + record.in_progress_sks + planned_sks + by_program;
-    let left: HashSet<&str> = record.required_left.iter().map(|c| c.code.as_str()).collect();
+    let left: HashSet<&str> = record
+        .required_left
+        .iter()
+        .map(|c| c.code.as_str())
+        .collect();
     let again: Vec<&PlannedCourse> = plan
         .terms
         .iter()
         .flat_map(|t| {
             t.courses.iter().filter(|c| {
-                c.retake && record.d_fails && record.graded.get(&c.code).map(|g| g.grade) == Some(Letter::D)
+                c.retake
+                    && record.d_fails
+                    && record.graded.get(&c.code).map(|g| g.grade) == Some(Letter::D)
             })
         })
         .collect();

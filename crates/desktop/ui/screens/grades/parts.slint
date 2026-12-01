@@ -1,0 +1,808 @@
+// Nilai's own pieces: a grade badge, the expected-grade picker, a fact's line, the IP/IPK chart and its
+// legend, a course row, the target control, a transcript term, the line where hidden grades were.
+// Owner: the schedule screen child (Nilai). Shared ones live in ../schedule/kit.slint.
+import { Theme } from "../../theme.slint";
+import { Kit, Icons, Glyph, Ring, KitButton, IconButton, Segmented, Explained, CourseDot } from "../schedule/kit.slint";
+import { NilaiPart, NilaiChart, NilaiTermRow, NilaiTarget, NilaiTerm, NilaiCourse, NilaiNote, NilaiEdunexRow } from "data.slint";
+
+// A grade: neutral, and only a failing one (D, E) in red.
+export component GradeBadge inherits Rectangle {
+    in property <string> grade;
+    in property <bool> failing;
+    in property <bool> struck;
+    in property <string> said;
+    width: max(32px, t.preferred-width + 12px);
+    height: 24px;
+    border-radius: Kit.r-item;
+    background: failing ? Kit.danger-bg : Theme.neutral-bg;
+    accessible-role: text;
+    accessible-label: said != "" ? said + " " + grade : grade;
+    t := Text {
+        text: root.grade;
+        font-size: Theme.small;
+        font-weight: 700;
+        color: root.failing ? Theme.danger-fg : Theme.neutral-fg;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if struck: Rectangle {
+        width: t.preferred-width;
+        height: 1px;
+        background: root.failing ? Theme.danger-fg : Theme.neutral-fg;
+    }
+}
+
+// The expected grade: a picker of A…E, dashed and quiet while it's a guess (an assumption, not a fact).
+export component GradeSelect inherits Rectangle {
+    in property <[string]> letters;
+    in property <int> value;
+    in property <bool> guess;
+    in property <bool> masked;
+    in property <string> label;
+    callback picked(int);
+    width: 62px;
+    height: 28px;
+    border-radius: Kit.r-item;
+    border-width: guess ? 0px : 1px;
+    border-color: Theme.dark ? #6c6c72 : #8d8d92;
+    background: touch.has-hover ? Theme.hover : guess ? transparent : Theme.surface;
+    accessible-role: combobox;
+    accessible-label: label;
+    accessible-value: masked ? "•••" : letters[value];
+    accessible-action-default => { popup.show(); }
+    animate background { duration: Theme.quick; }
+
+    // A dashed edge while it's a guess (Slint draws no dashed border: 3px dashes, 3px apart).
+    if guess: Rectangle {
+        HorizontalLayout {
+            y: 0px;
+            height: 1px;
+            padding-left: 4px;
+            padding-right: 4px;
+            spacing: 3px;
+            for i in 9: Rectangle { width: 3px; background: Theme.dark ? #6c6c72 : #8d8d92; }
+        }
+        HorizontalLayout {
+            y: parent.height - 1px;
+            height: 1px;
+            padding-left: 4px;
+            padding-right: 4px;
+            spacing: 3px;
+            for i in 9: Rectangle { width: 3px; background: Theme.dark ? #6c6c72 : #8d8d92; }
+        }
+        VerticalLayout {
+            x: 0px;
+            width: 1px;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            spacing: 3px;
+            for i in 3: Rectangle { height: 3px; background: Theme.dark ? #6c6c72 : #8d8d92; }
+        }
+        VerticalLayout {
+            x: parent.width - 1px;
+            width: 1px;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            spacing: 3px;
+            for i in 3: Rectangle { height: 3px; background: Theme.dark ? #6c6c72 : #8d8d92; }
+        }
+    }
+
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" { popup.show(); return accept; }
+            if event.text == Key.DownArrow && root.value < root.letters.length - 1 { root.picked(root.value + 1); return accept; }
+            if event.text == Key.UpArrow && root.value > 0 { root.picked(root.value - 1); return accept; }
+            reject
+        }
+    }
+    Ring {
+        on: focus.has-focus;
+        radius: Kit.r-item;
+    }
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        Text {
+            text: root.masked ? "•••" : root.letters[root.value];
+            font-size: Theme.small;
+            font-weight: 600;
+            color: root.guess ? Theme.muted : Theme.fg;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            horizontal-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            Image {
+                source: Icons.chevron-right;
+                colorize: root.guess ? Theme.muted : Theme.fg;
+                width: 12px;
+                height: 12px;
+                transform-rotation: 90deg;
+            }
+        }
+    }
+    touch := TouchArea {
+        clicked => {
+            focus.focus();
+            popup.show();
+        }
+    }
+    popup := PopupWindow {
+        x: 0px;
+        y: root.height + 4px;
+        width: root.width;
+        Rectangle {
+            border-radius: Theme.r-control;
+            background: Theme.raised;
+            border-width: 1px;
+            border-color: Theme.edge;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: Kit.shadow;
+            VerticalLayout {
+                padding: 4px;
+                for letter[i] in root.letters: Rectangle {
+                    height: 26px;
+                    border-radius: Kit.r-item;
+                    background: ta.has-hover ? Theme.hover : i == root.value ? Theme.selected : transparent;
+                    Text {
+                        text: letter;
+                        font-size: Theme.small;
+                        font-weight: i == root.value ? 600 : 400;
+                        color: Theme.fg;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    ta := TouchArea {
+                        clicked => { root.picked(i); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// One line of facts: each part in its tone, a reason behind it dotted; "·" between parts.
+export component PartsLine inherits HorizontalLayout {
+    in property <[NilaiPart]> parts;
+    in property <length> size: Theme.small;
+    spacing: 0px;
+    alignment: start;
+    for p[i] in parts: HorizontalLayout {
+        spacing: 0px;
+        if i > 0: Text {
+            text: " · ";
+            font-size: root.size;
+            color: Theme.faint;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+        if p.warn: Glyph {
+            source: Icons.alert-triangle;
+            size: 14px;
+            tint: Theme.warning-fg;
+        }
+        if p.warn: Rectangle { width: 4px; }
+        if p.why != "": VerticalLayout {
+            alignment: center;
+            padding-top: 2px;
+            Explained {
+                text: p.text;
+                why: p.why;
+                tint: Kit.tone(p.tone);
+                font-size: root.size;
+            }
+        }
+        if p.why == "": Text {
+            text: p.text;
+            font-size: root.size;
+            color: Kit.tone(p.tone);
+            vertical-alignment: center;
+        }
+    }
+}
+
+// A hairline across a list, between its rows.
+export component Hairline inherits Rectangle {
+    height: 1px;
+    background: Theme.line;
+}
+
+// The IP per semester (dots) and the IPK after each (a line), estimates dashed and hollow, the target as a
+// labelled dashed line (src/app/ui/chart.tsx LineChart), and the legend under it.
+export component IpkChart inherits VerticalLayout {
+    in property <NilaiChart> chart;
+    spacing: 0px;
+    // chart.tsx's PAD and height.
+    property <length> top: 12px;
+    property <length> left: 34px;
+    property <length> plot-h: 168px - 12px - 26px;
+    property <int> n: chart.columns.length;
+    accessible-role: image;
+    accessible-label: chart.label;
+
+    plot := Rectangle {
+        height: 168px;
+        property <length> plot-w: max(0px, self.width - root.left - 12px - chart.room * 1px);
+        property <length> step: root.n > 1 ? self.plot-w / (root.n - 1) : 0px;
+        // Gridlines and their values.
+        for g in chart.grid: Rectangle {
+            property <length> gy: root.top + (chart.max - g.v) / (chart.max - chart.min) * root.plot-h;
+            Rectangle {
+                x: root.left;
+                y: parent.gy;
+                width: plot.plot-w;
+                height: 1px;
+                background: Theme.line;
+            }
+            Text {
+                x: root.left - 8px - self.width;
+                y: parent.gy - self.height / 2;
+                text: g.label;
+                font-size: 11px;
+                color: Theme.faint;
+            }
+        }
+        // Column names.
+        for c[i] in chart.columns: Text {
+            x: root.left + i * plot.step - self.width / 2;
+            y: 168px - 8px - 11px;
+            text: c;
+            font-size: 11px;
+            color: chart.estimate-from >= 0 && i >= chart.estimate-from ? Theme.muted : Theme.faint;
+        }
+        // The target: a dashed line and its label past the plot's end.
+        if chart.has-target: Rectangle {
+            property <length> ty: root.top + (chart.max - chart.target) / (chart.max - chart.min) * root.plot-h;
+            HorizontalLayout {
+                x: root.left;
+                y: parent.ty - 0.5px;
+                width: plot.plot-w;
+                height: 1.25px;
+                spacing: 4px;
+                alignment: start;
+                for i in Math.floor(plot.plot-w / 9px): Rectangle {
+                    width: 5px;
+                    background: Theme.muted;
+                }
+            }
+            Text {
+                x: root.left + plot.plot-w + 10px;
+                y: parent.ty - self.height / 2;
+                text: chart.target-label;
+                font-size: 11px;
+                font-weight: 600;
+                color: Theme.muted;
+            }
+        }
+        // The IPK line: solid for what happened, dashed for the estimate.
+        for s in chart.segs: seg := Rectangle {
+            property <length> x1: root.left + s.i1 * plot.step;
+            property <length> x2: root.left + s.i2 * plot.step;
+            property <length> y1: root.top + (chart.max - Math.clamp(s.v1, chart.min, chart.max)) / (chart.max - chart.min) * root.plot-h;
+            property <length> y2: root.top + (chart.max - Math.clamp(s.v2, chart.min, chart.max)) / (chart.max - chart.min) * root.plot-h;
+            property <float> len: Math.sqrt(Math.pow((self.x2 - self.x1) / 1px, 2) + Math.pow((self.y2 - self.y1) / 1px, 2));
+            if !s.dashed: Path {
+                x: 0px;
+                y: 0px;
+                width: plot.width;
+                height: plot.height;
+                viewbox-x: 0;
+                viewbox-y: 0;
+                viewbox-width: plot.width / 1px;
+                viewbox-height: plot.height / 1px;
+                stroke: Theme.accent;
+                stroke-width: 2px;
+                MoveTo { x: seg.x1 / 1px; y: seg.y1 / 1px; }
+                LineTo { x: seg.x2 / 1px; y: seg.y2 / 1px; }
+            }
+            // Dashes 5 on, 4 off (stroke-dasharray="5 4"), as short paths.
+            for k in s.dashed ? Math.ceil(seg.len / 9) : 0: Path {
+                property <float> t0: k * 9 / seg.len;
+                property <float> t1: Math.min(1, (k * 9 + 5) / seg.len);
+                x: 0px;
+                y: 0px;
+                width: plot.width;
+                height: plot.height;
+                viewbox-x: 0;
+                viewbox-y: 0;
+                viewbox-width: plot.width / 1px;
+                viewbox-height: plot.height / 1px;
+                stroke: Theme.accent;
+                stroke-width: 2px;
+                MoveTo {
+                    x: (seg.x1 + (seg.x2 - seg.x1) * t0) / 1px;
+                    y: (seg.y1 + (seg.y2 - seg.y1) * t0) / 1px;
+                }
+                LineTo {
+                    x: (seg.x1 + (seg.x2 - seg.x1) * t1) / 1px;
+                    y: (seg.y1 + (seg.y2 - seg.y1) * t1) / 1px;
+                }
+            }
+        }
+        // The IPK's points: the last one larger, estimates hollow.
+        for p[i] in chart.ipk: Rectangle {
+            property <bool> est: chart.estimate-from >= 0 && i >= chart.estimate-from;
+            property <length> r: i == root.n - 1 ? 4px : 3px;
+            visible: p.has;
+            x: root.left + i * plot.step - self.r - 1px;
+            y: root.top + (chart.max - Math.clamp(p.v, chart.min, chart.max)) / (chart.max - chart.min) * root.plot-h - self.r - 1px;
+            width: self.r * 2 + 2px;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: self.est ? Theme.surface : Theme.accent;
+            border-width: self.est ? 1.75px : 2px;
+            border-color: self.est ? Theme.accent : Theme.surface;
+        }
+        // Each semester's IP.
+        for p[i] in chart.ip: Rectangle {
+            property <bool> est: chart.estimate-from >= 0 && i >= chart.estimate-from;
+            visible: p.has;
+            x: root.left + i * plot.step - 5px;
+            y: root.top + (chart.max - Math.clamp(p.v, chart.min, chart.max)) / (chart.max - chart.min) * root.plot-h - 5px;
+            width: 10px;
+            height: 10px;
+            border-radius: 5px;
+            background: self.est ? Theme.surface : Theme.faint;
+            border-width: self.est ? 1.75px : 2px;
+            border-color: self.est ? Theme.faint : Theme.surface;
+        }
+    }
+
+    // The legend: each series' mark and name, then what hollow means.
+    HorizontalLayout {
+        spacing: 16px;
+        alignment: start;
+        HorizontalLayout {
+            spacing: 6px;
+            Rectangle {
+                width: 14px;
+                Rectangle { width: 12px; height: 2px; border-radius: 1px; background: Theme.accent; }
+            }
+            Text { text: chart.ipk-name; font-size: Theme.caption; color: Theme.muted; vertical-alignment: center; }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            Rectangle {
+                width: 8px;
+                Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.faint; }
+            }
+            Text { text: chart.ip-name; font-size: Theme.caption; color: Theme.muted; vertical-alignment: center; }
+        }
+        if chart.estimate != "": HorizontalLayout {
+            spacing: 6px;
+            Rectangle {
+                width: 8px;
+                Rectangle { width: 8px; height: 8px; border-radius: 4px; border-width: 1.5px; border-color: Theme.muted; }
+            }
+            Text { text: chart.estimate; font-size: Theme.caption; color: Theme.muted; vertical-alignment: center; }
+        }
+    }
+}
+
+// A course of this term (a kit Row): its code, name and SKS, the way to "Butuh berapa?", and its grade.
+export component TermCourse inherits Rectangle {
+    in property <NilaiTermRow> item;
+    in property <[string]> letters;
+    in property <bool> masked;
+    callback need();
+    callback picked(int);
+    accessible-role: list-item;
+    accessible-label: item.code + ", " + item.name + ", " + item.meta;
+    min-height: lay.preferred-height;
+    lay := HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: start;
+            padding-top: 1px;
+            Text {
+                width: 60px;
+                text: item.code;
+                font-size: Theme.small;
+                font-weight: 600;
+                color: Theme.fg;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            alignment: start;
+            Text {
+                text: item.name;
+                font-size: Theme.body;
+                font-weight: 500;
+                color: Theme.fg;
+                wrap: word-wrap;
+            }
+            Text {
+                text: item.meta;
+                font-size: Theme.small;
+                color: Theme.muted;
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: Icons.target;
+                    label: item.need-said;
+                    size: 28px;
+                    clicked => { root.need(); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                if item.six: GradeBadge {
+                    grade: item.grade;
+                    said: item.grade-said;
+                }
+                if !item.six: GradeSelect {
+                    letters: root.letters;
+                    value: item.value;
+                    guess: item.guess;
+                    masked: root.masked;
+                    label: item.label;
+                    picked(i) => { root.picked(i); }
+                }
+            }
+        }
+    }
+}
+
+// The one IPK target (TargetControl): three quick picks, and any other value typed in.
+export component TargetControl inherits VerticalLayout {
+    in property <NilaiTarget> target;
+    callback pick(int);
+    callback typed(string);
+    callback done-typing();
+    spacing: 8px;
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: end;
+        Text {
+            text: target.label;
+            font-size: Theme.small;
+            font-weight: 500;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            seg := Segmented {
+                options: target.picks;
+                label: target.label;
+                value: target.picked;
+                changed(i) => { root.pick(i); }
+            }
+            Rectangle {
+                width: 76px;
+                height: 32px;
+                border-radius: Theme.r-control;
+                border-width: 1px;
+                border-color: target.invalid != "" ? Theme.danger-fg : Theme.edge;
+                background: Theme.surface;
+                Ring { on: input.has-focus; }
+                if input.text == "": Text {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    height: parent.height;
+                    text: target.placeholder;
+                    accessible-role: none;
+                    font-size: Theme.small;
+                    color: Theme.faint;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                }
+                input := TextInput {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    height: parent.height;
+                    text: target.other-text;
+                    font-size: Theme.small;
+                    font-weight: 600;
+                    color: Theme.fg;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                    single-line: true;
+                    input-type: decimal;
+                    accessible-label: target.other-said;
+                    edited => { root.typed(self.text); }
+                    accepted => { root.done-typing(); }
+                    changed has-focus => {
+                        if !self.has-focus { root.done-typing(); }
+                    }
+                }
+            }
+        }
+    }
+    if target.invalid != "": Text {
+        text: target.invalid;
+        font-size: Theme.small;
+        font-weight: 500;
+        color: Theme.danger-fg;
+        horizontal-alignment: right;
+    }
+}
+
+// A semester of the transcript: closed (its IP is the answer), its courses a click away.
+export component TranscriptTerm inherits VerticalLayout {
+    in property <NilaiTerm> term;
+    callback toggle();
+    head := Rectangle {
+        height: 45px;
+        background: touch.has-hover ? Theme.hover : transparent;
+        accessible-role: button;
+        accessible-label: term.name + ", " + term.ip;
+        accessible-expanded: term.open;
+        accessible-action-default => { root.toggle(); }
+        focus := FocusScope {
+            key-pressed(event) => {
+                if event.text == " " || event.text == "\n" { root.toggle(); return accept; }
+                reject
+            }
+        }
+        Ring { on: focus.has-focus; radius: 0px; }
+        HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                Image {
+                    source: Icons.chevron-right;
+                    colorize: Theme.faint;
+                    width: 16px;
+                    height: 16px;
+                    transform-rotation: term.open ? 90deg : 0deg;
+                    animate transform-rotation { duration: Theme.quick; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+                }
+            }
+            Text {
+                text: term.name;
+                font-size: Theme.body;
+                font-weight: 500;
+                color: Theme.fg;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            if term.disagree != "": HorizontalLayout {
+                spacing: 4px;
+                Glyph { source: Icons.alert-triangle-fill; size: 12px; tint: Theme.warning-fg; }
+                Text {
+                    text: term.disagree;
+                    font-size: Theme.caption;
+                    font-weight: 500;
+                    color: Theme.warning-fg;
+                    vertical-alignment: center;
+                }
+            }
+            Text {
+                min-width: 84px;
+                text: term.ip;
+                font-size: term.in-progress ? Theme.small : Theme.body;
+                font-weight: term.in-progress ? 400 : 600;
+                color: term.in-progress ? Theme.muted : Theme.fg;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+        }
+        touch := TouchArea {
+            clicked => {
+                focus.focus();
+                root.toggle();
+            }
+        }
+    }
+    if term.open: Rectangle {
+        background: Theme.sunken;
+        Hairline { y: 0px; }
+        VerticalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+            for c in term.courses: HorizontalLayout {
+                padding-top: 6px;
+                padding-bottom: 6px;
+                spacing: 12px;
+                accessible-role: list-item;
+                accessible-label: c.code + ", " + c.name + ", " + c.sks + ", " + c.grade;
+                Text {
+                    width: 84px;
+                    text: c.code;
+                    font-size: Theme.small;
+                    font-weight: 600;
+                    color: Theme.fg;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: c.name;
+                    font-size: Theme.body;
+                    color: Theme.fg;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: end;
+                    for tag in c.tags: VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            height: 20px;
+                            width: tt.preferred-width + 12px;
+                            border-radius: Theme.r-tag;
+                            background: tag.tone == 2 ? Theme.warning-bg : Theme.neutral-bg;
+                            tt := Text {
+                                text: tag.text;
+                                font-size: Theme.caption;
+                                font-weight: 600;
+                                color: tag.tone == 2 ? Theme.warning-fg : Theme.neutral-fg;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+                Text {
+                    width: 56px;
+                    text: c.sks;
+                    font-size: Theme.small;
+                    color: Theme.muted;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                }
+                Rectangle {
+                    width: 40px;
+                    if c.grade != "": GradeBadge {
+                        x: parent.width - self.width;
+                        grade: c.grade;
+                        failing: c.failing;
+                        struck: c.struck;
+                    }
+                    if c.grade == "": Text {
+                        x: parent.width - self.width;
+                        text: "-";
+                        color: Theme.faint;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Where a part made of grades was: one quiet line and the way to show them (GradesHiddenLine).
+export component HiddenLine inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> button;
+    in property <string> said;
+    callback show();
+    spacing: 16px;
+    HorizontalLayout {
+        spacing: 8px;
+        horizontal-stretch: 1;
+        Glyph { source: Icons.eye-off; size: 16px; tint: Theme.muted; }
+        Text {
+            text: root.text;
+            font-size: Theme.body;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+    }
+    KitButton {
+        text: root.button;
+        said: root.said;
+        variant: 2;
+        size: 1;
+        clicked => { root.show(); }
+    }
+}
+
+// A note about the term: an icon and words with SIX's rule a tooltip away (TermNotes).
+export component TermNoteLine inherits HorizontalLayout {
+    in property <NilaiNote> note;
+    spacing: 8px;
+    alignment: start;
+    VerticalLayout {
+        alignment: start;
+        padding-top: 2px;
+        Glyph {
+            source: note.icon == 0 ? Icons.clipboard-check : Icons.calendar;
+            size: 14px;
+            tint: Theme.muted;
+        }
+    }
+    Explained {
+        text: note.text;
+        why: note.why;
+        tint: Theme.muted;
+    }
+}
+
+// A course of this term from Edunex, without SIX (a kit Row with its CourseCode): the whole row opens it.
+export component EdunexCourse inherits Rectangle {
+    in property <NilaiEdunexRow> item;
+    callback clicked();
+    min-height: lay.preferred-height;
+    background: touch.has-hover ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: item.code + " " + item.name + (item.meta != "" ? ", " + item.meta : "");
+    accessible-action-default => { root.clicked(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" { root.clicked(); return accept; }
+            reject
+        }
+    }
+    Ring { on: focus.has-focus; radius: 0px; }
+    lay := HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 14px;
+        HorizontalLayout {
+            width: 76px;
+            spacing: 6px;
+            alignment: start;
+            VerticalLayout {
+                alignment: center;
+                CourseDot { light: item.light; dark: item.dark; known: item.known; }
+            }
+            Text {
+                text: item.code;
+                font-size: Theme.small;
+                font-weight: 600;
+                letter-spacing: 0.13px;
+                color: Theme.fg;
+                vertical-alignment: center;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            alignment: center;
+            Text {
+                text: item.name;
+                font-size: Theme.body;
+                font-weight: 500;
+                color: Theme.fg;
+                wrap: word-wrap;
+            }
+            if item.meta != "": Text {
+                text: item.meta;
+                font-size: Theme.small;
+                color: Theme.muted;
+            }
+        }
+        Text {
+            text: item.trailing;
+            font-size: Theme.small;
+            font-weight: 500;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+        Glyph {
+            source: Icons.chevron-right;
+            size: 16px;
+            tint: Theme.faint;
+            opacity: touch.has-hover || focus.has-focus ? 1 : 0;
+            animate opacity { duration: Theme.quick; }
+        }
+    }
+    touch := TouchArea {
+        clicked => {
+            focus.focus();
+            root.clicked();
+        }
+    }
+}
