@@ -48,8 +48,10 @@ impl Cyrb53 {
     /// `<UTF-16 length in base 36>-<cyrb53 in base 36>`.
     fn finish(self) -> String {
         let (mut h1, mut h2) = (self.h1, self.h2);
-        h1 = (h1 ^ (h1 >> 16)).wrapping_mul(2246822507) ^ (h2 ^ (h2 >> 13)).wrapping_mul(3266489909);
-        h2 = (h2 ^ (h2 >> 16)).wrapping_mul(2246822507) ^ (h1 ^ (h1 >> 13)).wrapping_mul(3266489909);
+        h1 =
+            (h1 ^ (h1 >> 16)).wrapping_mul(2246822507) ^ (h2 ^ (h2 >> 13)).wrapping_mul(3266489909);
+        h2 =
+            (h2 ^ (h2 >> 16)).wrapping_mul(2246822507) ^ (h1 ^ (h1 >> 13)).wrapping_mul(3266489909);
         format!(
             "{}-{}",
             base36(self.units),

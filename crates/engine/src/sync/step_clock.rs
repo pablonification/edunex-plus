@@ -460,7 +460,11 @@ fn anyone_runnable(ignore: &HashSet<u32>) -> bool {
         // The first few fields are enough, read into the stack ("/proc/self/task/<tid>/stat").
         let mut path = [0u8; 48];
         let mut at = 0;
-        for part in [b"/proc/self/task/".as_slice(), task.file_name().as_encoded_bytes(), b"/stat"] {
+        for part in [
+            b"/proc/self/task/".as_slice(),
+            task.file_name().as_encoded_bytes(),
+            b"/stat",
+        ] {
             path[at..at + part.len()].copy_from_slice(part);
             at += part.len();
         }

@@ -283,8 +283,7 @@ impl DatasetStore {
         }
         out.push_str(",\"hash\":");
         json::write_string(&mut out, &payload.hash);
-        out.push('}')
-        ;
+        out.push('}');
         out
     }
 
