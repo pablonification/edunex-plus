@@ -4,11 +4,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { courseMeetings, wibDay } from "../../../src/core/course-meetings";
 import { dueOn, mergeExams } from "../../../src/core/exams";
 import type { ClassSession, Course, PresenceSession, SixCourse, Task } from "../../../src/core/models";
-import { type HomeWorld, type NeedDraft, needsRange } from "../../../src/core/needs";
+import { type HomeWorld, type NeedDraft, needsRange, nowCard } from "../../../src/core/needs";
 import { studentRecord } from "../../../src/core/planner";
 import { snoozable, snoozeChoices } from "../../../src/core/snooze";
 import { termCourses } from "../../../src/core/term-courses";
 import { type Records, records } from "../../engine/grades-records";
+import { startHome } from "../../engine/needs-harness";
 import { gen, holds } from "./check";
 
 const MINUTE = 60_000;
@@ -247,5 +248,44 @@ describe("a D in a program that needs a C (bugs.toml issue 344)", () => {
       },
       40,
     );
+  });
+});
+
+describe("an online class only Edunex announced (bugs.toml 49b1fb65)", () => {
+  // The demo world: II4091's third meeting, Friday 9 Oct 15:00–17:00, is announced in Edunex text and not on SIX's timetable.
+  const at = (iso: string) => Date.parse(`${iso}+07:00`);
+  let world: HomeWorld;
+  beforeAll(async () => {
+    world = (await startHome({ now: "2026-10-09T15:10:00" })).home();
+  }, 120_000);
+
+  it("an online class on now shows on Beranda's card even when only Edunex announced it", () => {
+    // Any moment of that meeting, with SIX classes of other courses that day before or after it.
+    const run = gen.tuple(
+      gen.integer({ min: 0, max: 119 }),
+      gen.array(gen.tuple(gen.constantFrom(7, 9, 11, 13, 17, 19), gen.constantFrom("PL3002", "DK4073", "KU5014")), { maxLength: 3 }),
+    );
+    holds("edunex-only meeting", run, ([minute, classes]) => {
+      const now = at("2026-10-09T15:00:00") + minute * MINUTE;
+      const extra = [...new Map(classes.map(([hour, code]) => [hour, code])).entries()].map(
+        ([hour, code]) =>
+          ({
+            id: `x${hour}`,
+            courseCode: code,
+            courseName: code,
+            start: at(`2026-10-09T${String(hour).padStart(2, "0")}:00:00`),
+            end: at(`2026-10-09T${String(hour + 1).padStart(2, "0")}:50:00`),
+            activity: "Kuliah",
+            room: null,
+          }) as unknown as ClassSession,
+      );
+      const overlaps = extra.some((c) => c.start <= now && now < c.end);
+      const card = nowCard({ ...world, now, schedule: [...(world.schedule ?? []), ...extra] });
+      // Going on now, with no SIX class on at the same time: the card is that meeting.
+      if (!overlaps) {
+        expect(card).toMatchObject({ state: "live", class: null });
+        expect(card?.meeting).toMatchObject({ code: "II4091", meeting: { start: at("2026-10-09T15:00:00") } });
+      }
+    });
   });
 });
