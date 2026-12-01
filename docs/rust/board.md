@@ -2,15 +2,17 @@
 
 ## Where things stand
 
-**Tue 2026-12-01 08:20 WIB.** Phase 0 is done (baseline below; real sign-in works in WebKitGTK). The lead's
-account (Claude Dev 2) lost its sign-in at ~03:40 and the run stalled until 08:10; the lead now runs on the
-"Arqila" account, and children use the other three. Merged into `feat/rust`: the engine foundation, the
-differential harness + sync bench + bug ledger (`rust/harness`), SIX in Rust (`rust/six`: same datasets as TS
-in all 26 SIX scenarios, 6–8× faster than TS, not yet 100×), and the two bake-off slices (`rust/bakeoff`).
-Running: release builds of both slices for the bake-off measurement (`bench/ram/rust.mjs`), and three
-children: Edunex source (`rust/edunex`), ITB source + core helpers (`rust/itb`), the engine runtime + Rust
-differential runner + Rust sync bench (`rust/runtime`). Next: pick the toolkit, then desktop screens by
-sidebar group; alerts + report; the bug ledger's 195 `todo` rows.
+**Tue 2026-12-01 12:45 WIB.** Phase 0 and Phase 1 are done: **Slint** won the bake-off (98.6 to 81.1; table
+below and in ADR 0019). Draft PR #415 is open (unmerged). On `feat/rust`: the whole engine in Rust (SIX, Edunex,
+ITB, scheduler, store, statuses, sign-out, alerts, the problem report), each checked against the TS engine
+(recorded TS calls replayed with zero differences; the differential harness per scenario); the desktop app
+(`crates/desktop`, grown from the Slint slice) with one page global + module per route. Running: the bug ledger
+(`rust/ledger`), the Tugas & Ujian screens (`rust/screen-tasks`), and the wiring (`rust/wiring`: alerts + report
+into the engine, the desktop on the engine's saved data, `--demo`). Known gaps: speed is 3–8× TS, not 100×
+(HTML parsing, the HTTP client and hashing dominate); with all three sources the differential shows request-order
+differences in some Edunex scenarios (Rust doesn't yet wait on a feed it asks to run). Next: the other screens
+(Jadwal + Presensi + Nilai; Beranda + course + Rencana studi; Settings, search, alerts, sign-in flow), OS
+integration, the size round (Slint without its software renderer), packaging and the update path.
 
 ## Real sign-in (Phase 0, step 6)
 
