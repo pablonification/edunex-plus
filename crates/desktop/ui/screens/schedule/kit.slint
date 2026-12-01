@@ -90,11 +90,35 @@ export global Icons {
     out property <image> eye-off: @image-url("icons/eye-off-16.svg");
     out property <image> user: @image-url("icons/user-16.svg");
     out property <image> download: @image-url("icons/download-16.svg");
+    out property <image> phone: @image-url("icons/phone-16.svg");
     out property <image> map-pin: @image-url("icons/map-pin-16.svg");
     out property <image> video: @image-url("icons/video-16.svg");
     out property <image> video-fill: @image-url("icons/video-16-fill.svg");
     out property <image> arrow-right: @image-url("icons/arrow-right-16.svg");
     out property <image> arrow-up-right: @image-url("icons/arrow-up-right-16.svg");
+}
+
+// view::Glyph by number, as data.slint lists them; `bold` draws the filled form where there is one.
+export global Glyphs {
+    public pure function of(i: int, bold: bool) -> image {
+        if i == 0 { return bold ? Icons.clock-fill : Icons.clock; }
+        if i == 1 { return Icons.map-pin; }
+        if i == 2 { return Icons.user; }
+        if i == 3 { return bold ? Icons.info-fill : Icons.info; }
+        if i == 4 { return bold ? Icons.history-fill : Icons.history; }
+        if i == 5 { return bold ? Icons.plus-fill : Icons.plus; }
+        if i == 6 { return bold ? Icons.overlap-fill : Icons.overlap; }
+        if i == 7 { return Icons.hand; }
+        if i == 8 { return bold ? Icons.video-fill : Icons.video; }
+        if i == 9 { return bold ? Icons.upload-fill : Icons.upload; }
+        if i == 10 { return bold ? Icons.check-circle-fill : Icons.check-circle; }
+        if i == 11 { return Icons.calendar; }
+        if i == 12 { return Icons.book-open; }
+        if i == 13 { return Icons.flag-fill; }
+        if i == 14 { return Icons.arrow-right; }
+        if i == 15 { return Icons.arrow-up-right; }
+        return Icons.circle;
+    }
 }
 
 // An icon of a fixed size, centred across its row (layouts put fixed-size items at the top otherwise).
@@ -515,35 +539,41 @@ export component Skeleton inherits Rectangle {
     accessible-role: none;
 }
 
-// Words with a reason behind them (Explained): dotted underline; the reason is in its accessible name.
-export component Explained inherits VerticalLayout {
+// Words with a reason behind them (Explained): dotted underline; the reason is in its accessible name. Sized by
+// its words (the dots are drawn under them, out of any layout, so the width never depends on the dots).
+export component Explained inherits Rectangle {
     in property <string> text;
     in property <string> why;
-    in property <color> color: Theme.fg;
+    in property <color> tint: Theme.fg;
     in property <length> font-size: Theme.small;
     in property <int> font-weight: 400;
+    width: words.preferred-width;
+    height: words.preferred-height + 2px;
     accessible-role: AccessibleRole.text;
-    accessible-label: text + ". " + why;
-    alignment: center;
-    Text {
+    accessible-label: root.text + ". " + root.why;
+    words := Text {
+        x: 0px;
+        y: 0px;
         text: root.text;
-        color: root.color;
+        color: root.tint;
         font-size: root.font-size;
         font-weight: root.font-weight;
         accessible-role: none;
     }
-    // Dots, as text-decoration: dotted (1px on, 2px off).
+    // Dots, as text-decoration: dotted (1px on, 2px off), 1px under the words' line.
     Rectangle {
+        x: 0px;
+        y: words.preferred-height;
+        width: words.preferred-width;
         height: 1px;
         clip: true;
-        HorizontalLayout {
-            alignment: start;
-            spacing: 2px;
-            for i in Math.max(0, Math.floor(parent.width / 3px)): Rectangle {
-                width: 1px;
-                background: root.color;
-                opacity: 0.8;
-            }
+        for i in Math.max(0, Math.floor(words.preferred-width / 3px)): Rectangle {
+            x: i * 3px;
+            y: 0px;
+            width: 1px;
+            height: 1px;
+            background: root.tint;
+            opacity: 0.8;
         }
     }
 }
