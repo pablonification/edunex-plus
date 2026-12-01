@@ -1,0 +1,396 @@
+//! A test clock that moves only when told, like `test/differential/step-clock.ts`: [`StepClock::advance`]
+//! fires every timer and wakes every sleeper that comes due on the way, one at a time in the order they were
+//! asked for (by moment, then by who asked first), and before each lets the work already started go as far
+//! as it can ("settles"). That's what makes a run of the threaded Rust engine land on the same milliseconds,
+//! in the same order, as the TS engine's run of the same scenario.
+//!
+//! Settling: TS waits for its microtasks and for every request in flight. Threads have no microtask queue,
+//! so the step clock waits until no thread of this process is runnable (Linux: `/proc/self/task/*/stat`,
+//! state R or D) and nothing counted as in flight ([`StepClock::busy`]: a request on a socket, which sleeps
+//! in the kernel while the other end works). A thread waiting on a lock, a condition or this clock isn't
+//! runnable; a thread just woken is, at once. Elsewhere than Linux it falls back to a short real pause,
+//! which is good enough for tests that don't compare milliseconds.
+
+use super::timers::{TimerId, TimerRun, Timers};
+use crate::clock::{Clock, Millis};
+use std::collections::{BTreeMap, HashSet};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::Duration;
+
+#[derive(Clone)]
+pub struct StepClock {
+    inner: Arc<Inner>,
+}
+
+struct Inner {
+    state: Mutex<State>,
+    busy: AtomicUsize,
+    /// Threads waiting in [`Timers::settle`]: they wait on the others, so they don't hold each other up.
+    settling: Mutex<HashSet<u32>>,
+    /// Told when a settle ends: answers held for it go on ([`StepClock::hold_answer`]).
+    settled: Condvar,
+    /// CPU time (ns) the clock's own settling spent on threads other than the driver's, so a bench can
+    /// leave it out of the engine's.
+    settle_ns: AtomicU64,
+}
+
+/// (due, asked for at, order, seq): entries due at once go in the order they were asked for, as TS's timers
+/// do; asked for at the same moment, by `order` (the seq of when the run asking for it started, for a
+/// scheduler's next run: [`Timers::set_timeout_ordered`]), which is what TS's order is then.
+type Key = (Millis, Millis, u64, u64);
+
+#[derive(Default)]
+struct State {
+    now: Millis,
+    seq: u64,
+    /// By when it's due, when it was asked for, then by who asked first (`Key`).
+    queue: BTreeMap<Key, Entry>,
+    timers: BTreeMap<TimerId, Key>,
+}
+
+enum Entry {
+    Timer(TimerRun),
+    Sleeper(Arc<Gate>),
+}
+
+#[derive(Default)]
+struct Gate {
+    open: Mutex<bool>,
+    opened: Condvar,
+}
+
+/// Counts one piece of work in flight while it lives ([`StepClock::busy`]).
+pub struct Busy(Arc<Inner>);
+
+impl Drop for Busy {
+    fn drop(&mut self) {
+        self.0.busy.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+impl StepClock {
+    pub fn new(now: Millis) -> Self {
+        Self {
+            inner: Arc::new(Inner {
+                state: Mutex::new(State {
+                    now,
+                    ..State::default()
+                }),
+                busy: AtomicUsize::new(0),
+                settling: Mutex::default(),
+                settled: Condvar::new(),
+                settle_ns: AtomicU64::new(0),
+            }),
+        }
+    }
+
+    fn state(&self) -> std::sync::MutexGuard<'_, State> {
+        self.inner.state.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Work the clock can't see a thread doing (a request on a socket) while the guard lives.
+    pub fn busy(&self) -> Busy {
+        self.inner.busy.fetch_add(1, Ordering::SeqCst);
+        Busy(self.inner.clone())
+    }
+
+    /// CPU time (ns) spent settling on threads other than the one driving the clock.
+    pub fn settle_cpu_ns(&self) -> u64 {
+        self.inner.settle_ns.load(Ordering::Relaxed)
+    }
+
+    /// Moves time forward by `ms`, firing every timer and waking every sleeper that comes due on the way,
+    /// each after the work before it has settled. Only one thread drives the clock.
+    pub fn advance(&self, ms: Millis) {
+        let target = self.now() + ms;
+        self.wait_quiet(false);
+        loop {
+            let entry = {
+                let mut state = self.state();
+                let first = state.queue.keys().next().copied();
+                match first {
+                    Some(key @ (at, _, _, seq)) if at <= target => {
+                        let entry = state.queue.remove(&key).expect("listed");
+                        if let Entry::Timer(_) = entry {
+                            state.timers.remove(&seq);
+                        }
+                        state.now = state.now.max(at);
+                        entry
+                    }
+                    _ => break,
+                }
+            };
+            match entry {
+                Entry::Timer(run) => run(),
+                Entry::Sleeper(gate) => {
+                    *gate.open.lock().expect("gate") = true;
+                    gate.opened.notify_all();
+                }
+            }
+            self.wait_quiet(false);
+        }
+        self.state().now = target;
+        self.wait_quiet(false);
+    }
+
+    /// Moves the clock to `at` (never back), as [`StepClock::advance`] does.
+    pub fn advance_to(&self, at: Millis) {
+        let now = self.now();
+        if at > now {
+            self.advance(at - now);
+        }
+    }
+
+    /// When the next timer or sleeper is due, if any.
+    pub fn next_due(&self) -> Option<Millis> {
+        self.state().queue.keys().next().map(|key| key.0)
+    }
+
+    /// Holds an answer that came back while work is still being started in order ([`Timers::settle`]), as
+    /// TS handles an answer only once what runs at once has started: the wire calls it with each answer.
+    pub fn hold_answer(&self) {
+        let mut settling = self.inner.settling.lock().expect("settling");
+        while !settling.is_empty() {
+            settling = self.inner.settled.wait(settling).expect("settling");
+        }
+    }
+
+    /// Waits until nothing runs: no thread runnable but the caller, and for the driver nothing in flight and
+    /// nobody starting things in order either. A settler doesn't wait for answers: a run that has
+    /// sent its request has gone as far as it can at once (its answer is held until the settle ends).
+    fn wait_quiet(&self, as_settler: bool) {
+        let me = current_tid();
+        let mut quiet_in_a_row = 0;
+        let mut spins = 0u32;
+        loop {
+            let ignore: HashSet<u32> = me.into_iter().collect();
+            let quiet = (as_settler || self.inner.busy.load(Ordering::SeqCst) == 0)
+                && !anyone_runnable(&ignore)
+                && (as_settler || self.inner.settling.lock().expect("settling").is_empty());
+            if quiet {
+                quiet_in_a_row += 1;
+                // Twice in a row, a moment apart: a thread between two locks is caught the second time.
+                if quiet_in_a_row >= 2 {
+                    return;
+                }
+                std::thread::yield_now();
+                continue;
+            }
+            quiet_in_a_row = 0;
+            spins += 1;
+            if spins < 50 {
+                std::thread::yield_now();
+            } else {
+                std::thread::sleep(Duration::from_micros(50));
+            }
+        }
+    }
+}
+
+impl Clock for StepClock {
+    fn now(&self) -> Millis {
+        self.state().now
+    }
+
+    fn sleep_until(&self, at: Millis) {
+        let gate = {
+            let mut state = self.state();
+            if state.now >= at {
+                return;
+            }
+            state.seq += 1;
+            let seq = state.seq;
+            let gate = Arc::new(Gate::default());
+            let key = (at, state.now, seq, seq);
+            state.queue.insert(key, Entry::Sleeper(gate.clone()));
+            gate
+        };
+        let mut open = gate.open.lock().expect("gate");
+        while !*open {
+            open = gate.opened.wait(open).expect("gate");
+        }
+    }
+
+    /// Sleeps on the clock until `at`, then says to look again at once: a thread that waits on its own
+    /// condition until a moment is woken by the clock, never by polling. The caller holds its own lock
+    /// meanwhile, so a thread that wants that lock waits for the moment too: where order matters, sleep on
+    /// the clock with the lock released instead (as a site's line does during its gap).
+    fn real_wait(&self, at: Millis) -> Duration {
+        self.sleep_until(at);
+        Duration::ZERO
+    }
+}
+
+impl Timers for StepClock {
+    fn set_timeout(&self, ms: Millis, run: TimerRun) -> TimerId {
+        self.set_timeout_ordered(ms, u64::MAX, run)
+    }
+
+    fn set_timeout_ordered(&self, ms: Millis, order: u64, run: TimerRun) -> TimerId {
+        let mut state = self.state();
+        state.seq += 1;
+        let seq = state.seq;
+        let key = (state.now + ms.max(0), state.now, order.min(seq), seq);
+        state.queue.insert(key, Entry::Timer(run));
+        state.timers.insert(seq, key);
+        seq
+    }
+
+    fn mark(&self) -> u64 {
+        let mut state = self.state();
+        state.seq += 1;
+        state.seq
+    }
+
+    fn clear_timeout(&self, id: TimerId) {
+        let mut state = self.state();
+        if let Some(key) = state.timers.remove(&id) {
+            state.queue.remove(&key);
+        }
+    }
+
+    fn settle(&self) {
+        let before = thread_cpu_ns();
+        if let Some(me) = current_tid() {
+            self.inner.settling.lock().expect("settling").insert(me);
+        }
+        self.wait_quiet(true);
+        let spent = thread_cpu_ns().saturating_sub(before);
+        self.inner.settle_ns.fetch_add(spent, Ordering::Relaxed);
+    }
+
+    fn settled(&self) {
+        if let Some(me) = current_tid() {
+            self.inner.settling.lock().expect("settling").remove(&me);
+            self.inner.settled.notify_all();
+        }
+    }
+}
+
+thread_local! {
+    static TID: Option<u32> = read_tid();
+}
+
+fn read_tid() -> Option<u32> {
+    // "/proc/thread-self" links to "<pid>/task/<tid>".
+    let link = std::fs::read_link("/proc/thread-self").ok()?;
+    link.file_name()?.to_str()?.parse().ok()
+}
+
+/// This thread's id as the kernel knows it (Linux), for telling it apart in `/proc`.
+pub fn current_tid() -> Option<u32> {
+    TID.with(|tid| *tid)
+}
+
+/// CPU time this thread has used, in ns (Linux; 0 elsewhere).
+pub fn thread_cpu_ns() -> u64 {
+    std::fs::read_to_string("/proc/thread-self/schedstat")
+        .ok()
+        .and_then(|text| text.split_whitespace().next()?.parse().ok())
+        .unwrap_or(0)
+}
+
+/// Whether any thread of this process but `ignore` can run (or waits on the disk).
+#[cfg(target_os = "linux")]
+fn anyone_runnable(ignore: &HashSet<u32>) -> bool {
+    let Ok(tasks) = std::fs::read_dir("/proc/self/task") else {
+        return false;
+    };
+    for task in tasks.flatten() {
+        let Some(tid) = task
+            .file_name()
+            .to_str()
+            .and_then(|t| t.parse::<u32>().ok())
+        else {
+            continue;
+        };
+        if ignore.contains(&tid) {
+            continue;
+        }
+        let Ok(stat) = std::fs::read_to_string(task.path().join("stat")) else {
+            continue;
+        };
+        // "tid (name) S ...": the name may hold spaces and parentheses, so the state follows the last ')'.
+        let state = stat
+            .rfind(')')
+            .and_then(|at| stat[at + 1..].trim_start().chars().next());
+        if matches!(state, Some('R' | 'D')) {
+            return true;
+        }
+    }
+    false
+}
+
+#[cfg(not(target_os = "linux"))]
+fn anyone_runnable(_ignore: &HashSet<u32>) -> bool {
+    std::thread::sleep(Duration::from_millis(2));
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn timers_and_sleepers_take_their_turns_in_order() {
+        let clock = StepClock::new(0);
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let sleeper = {
+            let (clock, log) = (clock.clone(), log.clone());
+            std::thread::spawn(move || {
+                clock.sleep(1_000);
+                log.lock().unwrap().push(format!("slept {}", clock.now()));
+                clock.sleep(1_000);
+                log.lock().unwrap().push(format!("slept {}", clock.now()));
+            })
+        };
+        clock.advance(0);
+        for at in [500, 1_000, 2_500] {
+            let (log, c) = (log.clone(), clock.clone());
+            clock.set_timeout(
+                at,
+                Box::new(move || log.lock().unwrap().push(format!("timer {}", c.now()))),
+            );
+        }
+        let gone = clock.set_timeout(700, Box::new(|| panic!("cleared")));
+        clock.clear_timeout(gone);
+        clock.advance(3_000);
+        sleeper.join().unwrap();
+        assert_eq!(
+            *log.lock().unwrap(),
+            [
+                "timer 500",
+                "slept 1000",
+                "timer 1000",
+                "slept 2000",
+                "timer 2500"
+            ]
+        );
+        assert_eq!(clock.now(), 3_000);
+    }
+
+    #[test]
+    fn work_started_by_a_timer_finishes_before_the_next_one_fires() {
+        let clock = StepClock::new(0);
+        let log = Arc::new(Mutex::new(Vec::new()));
+        for at in [10, 20] {
+            let (log, c) = (log.clone(), clock.clone());
+            clock.set_timeout(
+                at,
+                Box::new(move || {
+                    std::thread::spawn(move || {
+                        // Work on a thread of its own (never a real sleep: a sleeping thread looks done).
+                        let mut x = 0u64;
+                        for i in 0..20_000_000u64 {
+                            x = std::hint::black_box(x.wrapping_add(i));
+                        }
+                        log.lock().unwrap().push((c.now(), x > 0));
+                    });
+                }),
+            );
+        }
+        clock.advance(30);
+        assert_eq!(*log.lock().unwrap(), [(10, true), (20, true)]);
+    }
+}

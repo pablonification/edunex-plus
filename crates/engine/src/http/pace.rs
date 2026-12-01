@@ -247,11 +247,14 @@ impl Line {
                     let decision = shared.state.hold_over(self.clock.now());
                     Self::apply(&mut shared, decision, wake);
                 }
+                // The gap holds the line: nothing runs (a line holds only below its limit, and only a
+                // one-at-a-time line has a gap), so nothing can be admitted before it ends. Sleep on the
+                // clock with the line open, so a request that joins meanwhile is in line when it ends, as
+                // in TS; on the step clock that's the same order every run.
                 Some(until) => {
-                    shared = wake
-                        .wait_timeout(shared, self.clock.real_wait(until))
-                        .expect("line")
-                        .0
+                    drop(shared);
+                    self.clock.sleep_until(until);
+                    shared = lock.lock().expect("line");
                 }
                 None => shared = wake.wait(shared).expect("line"),
             }

@@ -1,13 +1,22 @@
 //! The feeds' timetable (`src/engine/sync/scheduler.ts`): each feed runs on its own cadence with jitter,
 //! backs off on its own after failures (30 s, 1, 2, 4, 8, then every 15 min), and a failing or slow feed
-//! never delays another. Threads (ADR 0019): one thread keeps the timetable on the [`Clock`]; each run goes
-//! on a thread of its own, so a feed waiting on its site holds up nothing else.
+//! never delays another. When many run at once (a start, a refresh), each source reads in turns: what
+//! Beranda shows for today first, the rest once that's in ([`Priority`]).
+//!
+//! Threads (ADR 0019): every planned run is a timer on the engine's clock ([`Timers`]), as in TS; each run
+//! goes on a thread of its own, so a feed waiting on its site holds up nothing else. Runs started together
+//! start in TS's order, each given its moment to go as far as it can first ([`Timers::settle`]), so that on
+//! the step clock they reach a site's line in the same order as the TS engine's.
 
-use crate::clock::{Clock, Millis};
+use super::timers::{TimerId, Timers};
+use crate::clock::Millis;
 use crate::errors::EngineError;
-use std::collections::BTreeMap;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
-use std::thread::JoinHandle;
+
+/// When set (the sync bench), the CPU time of every feed run is added up in [`RUN_CPU_NS`].
+pub static MEASURE_RUNS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The CPU time feed runs took on their own threads (ns), while [`MEASURE_RUNS`] is set.
+pub static RUN_CPU_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 pub const FIRST_RETRY_MS: Millis = 30_000;
 pub const MAX_BACKOFF_MS: Millis = 15 * 60_000;
@@ -22,9 +31,12 @@ pub enum Priority {
     Later,
 }
 
+const TURNS: [Priority; 3] = [Priority::Now, Priority::Soon, Priority::Later];
+
 type Run = Arc<dyn Fn() -> Result<(), EngineError> + Send + Sync>;
 type OnError = Box<dyn Fn(&str, &EngineError) + Send + Sync>;
 type IsUnreachable = Box<dyn Fn(&EngineError) -> bool + Send + Sync>;
+type Random = Box<dyn Fn() -> f64 + Send + Sync>;
 
 #[derive(Clone)]
 pub struct FeedSpec {
@@ -77,131 +89,394 @@ pub fn delay_after(every: Millis, jitter: Millis, failures: u32, random: f64) ->
     backoff + (wobble.abs() / 4.0) as Millis
 }
 
+/// One run under way: whoever waits for it (a turn, a refresh) is told when it's over.
+#[derive(Default)]
+struct Running {
+    over: Mutex<bool>,
+    done: Condvar,
+}
+
+impl Running {
+    fn wait(&self) {
+        let mut over = self.over.lock().unwrap_or_else(|e| e.into_inner());
+        while !*over {
+            over = self.done.wait(over).unwrap_or_else(|e| e.into_inner());
+        }
+    }
+
+    fn finish(&self) {
+        *self.over.lock().unwrap_or_else(|e| e.into_inner()) = true;
+        self.done.notify_all();
+    }
+}
+
 struct Feed {
+    /// This feed as added: one added again under the same name is another (TS compares the objects).
+    id: u64,
     spec: FeedSpec,
-    /// When its next run is planned.
-    due: Option<Millis>,
+    timer: Option<TimerId>,
     failures: u32,
-    running: bool,
+    running: Option<Arc<Running>>,
     /// What its last run failed with.
     last_error: Option<EngineError>,
     /// Waiting for its turn in a start's or a refresh's turns.
     queued: bool,
-    /// Counts runs, so a turn knows when the run it waits on is over.
-    runs: u64,
 }
 
+#[derive(Default)]
 struct State {
-    feeds: BTreeMap<String, Feed>,
+    /// In the order they were added, as TS's Map keeps them (turns go in that order within a cadence).
+    feeds: Vec<Feed>,
+    next_id: u64,
     started: bool,
-    stopped_for_good: bool,
+}
+
+impl State {
+    fn by_id(&mut self, id: u64) -> Option<&mut Feed> {
+        self.feeds.iter_mut().find(|f| f.id == id)
+    }
+
+    fn by_name(&self, name: &str) -> Option<&Feed> {
+        self.feeds.iter().find(|f| f.spec.name == name)
+    }
 }
 
 struct Shared {
     state: Mutex<State>,
-    changed: Condvar,
-    clock: Arc<dyn Clock>,
-    random: Box<dyn Fn() -> f64 + Send + Sync>,
+    clock: Arc<dyn Timers>,
+    random: Random,
     on_error: OnError,
     /// Whether a failure says the site can't be reached at all: when every feed of a turn failed so, the rest wait.
     unreachable: IsUnreachable,
 }
 
+#[derive(Clone)]
 pub struct Scheduler {
     shared: Arc<Shared>,
-    timetable: Option<JoinHandle<()>>,
 }
 
 impl Scheduler {
     pub fn new(
-        clock: Arc<dyn Clock>,
+        clock: Arc<dyn Timers>,
         on_error: impl Fn(&str, &EngineError) + Send + Sync + 'static,
         random: impl Fn() -> f64 + Send + Sync + 'static,
         unreachable: impl Fn(&EngineError) -> bool + Send + Sync + 'static,
     ) -> Self {
-        let shared = Arc::new(Shared {
-            state: Mutex::new(State {
-                feeds: BTreeMap::new(),
-                started: false,
-                stopped_for_good: false,
-            }),
-            changed: Condvar::new(),
-            clock,
-            random: Box::new(random),
-            on_error: Box::new(on_error),
-            unreachable: Box::new(unreachable),
-        });
-        let timetable = {
-            let shared = shared.clone();
-            std::thread::Builder::new()
-                .name("scheduler".into())
-                .spawn(move || Self::keep_time(&shared))
-                .expect("a thread")
-        };
         Self {
-            shared,
-            timetable: Some(timetable),
+            shared: Arc::new(Shared {
+                state: Mutex::default(),
+                clock,
+                random: Box::new(random),
+                on_error: Box::new(on_error),
+                unreachable: Box::new(unreachable),
+            }),
         }
     }
 
-    fn state(shared: &Shared) -> MutexGuard<'_, State> {
-        shared.state.lock().unwrap_or_else(|e| e.into_inner())
+    fn state(&self) -> MutexGuard<'_, State> {
+        self.shared.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Runs each feed whose moment came, each on its own thread.
-    fn keep_time(shared: &Arc<Shared>) {
-        let mut state = Self::state(shared);
-        loop {
-            if state.stopped_for_good {
+    pub fn add(&self, spec: FeedSpec) {
+        let mut state = self.state();
+        self.remove_in(&mut state, &spec.name);
+        state.next_id += 1;
+        let id = state.next_id;
+        let every = spec.every;
+        state.feeds.push(Feed {
+            id,
+            spec,
+            timer: None,
+            failures: 0,
+            running: None,
+            last_error: None,
+            queued: false,
+        });
+        // Added while running: a sign-in, which runs its source's feeds in turns at once (run_now). Its next
+        // run otherwise.
+        if state.started {
+            self.plan(&mut state, id, every);
+        }
+    }
+
+    pub fn remove(&self, name: &str) {
+        let mut state = self.state();
+        self.remove_in(&mut state, name);
+    }
+
+    fn remove_in(&self, state: &mut State, name: &str) {
+        if let Some(at) = state.feeds.iter().position(|f| f.spec.name == name) {
+            let feed = state.feeds.remove(at);
+            if let Some(timer) = feed.timer {
+                self.shared.clock.clear_timeout(timer);
+            }
+        }
+    }
+
+    /// Starts every feed now, in turns, on the clock. `wait` says how long a feed may still wait (its data
+    /// is fresh): those run when they're due instead. Doesn't wait for the runs.
+    pub fn start(&self, wait: impl Fn(&FeedSpec) -> Millis) {
+        let due: Vec<u64> = {
+            let mut state = self.state();
+            state.started = true;
+            let mut due = Vec::new();
+            let plans: Vec<(u64, Millis)> =
+                state.feeds.iter().map(|f| (f.id, wait(&f.spec))).collect();
+            for (id, fresh) in plans {
+                if fresh > 0 {
+                    self.plan(&mut state, id, fresh);
+                } else {
+                    due.push(id);
+                }
+            }
+            for id in &due {
+                if let Some(feed) = state.by_id(*id) {
+                    feed.queued = true;
+                }
+            }
+            due
+        };
+        // On the clock, as every run is: started, nothing has gone out yet.
+        let me = self.clone();
+        self.shared.clock.set_timeout(
+            0,
+            Box::new(move || {
+                std::thread::spawn(move || me.in_turns(due, None));
+            }),
+        );
+    }
+
+    pub fn stop(&self) {
+        let mut state = self.state();
+        state.started = false;
+        let timers: Vec<TimerId> = state
+            .feeds
+            .iter_mut()
+            .filter_map(|f| {
+                f.queued = false;
+                f.timer.take()
+            })
+            .collect();
+        for timer in timers {
+            self.shared.clock.clear_timeout(timer);
+        }
+    }
+
+    /// Runs the matching feeds right away, in turns, and returns once they're done (a manual refresh, or a
+    /// new session).
+    pub fn run_now(&self, matches: impl Fn(&str) -> bool) {
+        let ids = self.queue(matches);
+        self.in_turns(ids, None);
+    }
+
+    /// Starts the matching feeds in turns, as [`Scheduler::run_now`] does, and returns once each source's
+    /// first turn has started, not waiting for the runs (what a source asks for in the middle of a run).
+    pub fn run_soon(&self, matches: impl Fn(&str) -> bool) {
+        let ids = self.queue(matches);
+        let (started, first) = std::sync::mpsc::channel();
+        let me = self.clone();
+        std::thread::spawn(move || me.in_turns(ids, Some(started)));
+        let _ = first.recv();
+    }
+
+    fn queue(&self, matches: impl Fn(&str) -> bool) -> Vec<u64> {
+        let mut state = self.state();
+        state
+            .feeds
+            .iter_mut()
+            .filter(|f| matches(&f.spec.name))
+            .map(|f| {
+                f.queued = true;
+                f.id
+            })
+            .collect()
+    }
+
+    /// Whether a feed has a run planned.
+    pub fn is_planned(&self, name: &str) -> bool {
+        self.state()
+            .by_name(name)
+            .is_some_and(|f| f.timer.is_some() || f.queued)
+    }
+
+    /// The feeds it holds, by name, in the order they were added.
+    pub fn names(&self) -> Vec<String> {
+        self.state()
+            .feeds
+            .iter()
+            .map(|f| f.spec.name.clone())
+            .collect()
+    }
+
+    /// Source by source, each in turns: its `Now` feeds together, then `Soon` once those are done, then
+    /// `Later`; within a turn the most frequent first. Sources don't wait for each other (they're different
+    /// sites). A feed that ran meanwhile isn't run again. When every feed of a turn got no answer at all,
+    /// the source's later turns are left to their own schedule. `started` is told once every source's first
+    /// turn has started.
+    fn in_turns(&self, ids: Vec<u64>, started: Option<std::sync::mpsc::Sender<()>>) {
+        let mut by_source: Vec<(String, Vec<u64>)> = Vec::new();
+        {
+            let mut state = self.state();
+            for id in ids {
+                let Some(feed) = state.by_id(id) else {
+                    continue;
+                };
+                let source = feed.spec.source().to_string();
+                match by_source.iter_mut().find(|(s, _)| *s == source) {
+                    Some((_, feeds)) => feeds.push(id),
+                    None => by_source.push((source, vec![id])),
+                }
+            }
+        }
+        std::thread::scope(|scope| {
+            for (_, feeds) in by_source {
+                // TS starts each source's first turn in order before any of them waits.
+                let (first, begun) = std::sync::mpsc::channel();
+                scope.spawn(move || self.source_in_turns(&feeds, first));
+                let _ = begun.recv();
+            }
+            if let Some(started) = started {
+                let _ = started.send(());
+            }
+        });
+    }
+
+    /// `first` is told once the first turn's runs have started.
+    fn source_in_turns(&self, feeds: &[u64], first: std::sync::mpsc::Sender<()>) {
+        let mut first = Some(first);
+        for turn in TURNS {
+            let mut waits: Vec<Arc<Running>> = Vec::new();
+            let this_turn: Vec<u64> = {
+                let mut state = self.state();
+                let mut this_turn: Vec<(Millis, u64)> = feeds
+                    .iter()
+                    .filter_map(|id| {
+                        state
+                            .by_id(*id)
+                            .filter(|f| f.spec.priority == turn)
+                            .map(|f| (f.spec.every, *id))
+                    })
+                    .collect();
+                // Stable: within a cadence, the order they were added.
+                this_turn.sort_by_key(|(every, _)| *every);
+                this_turn.into_iter().map(|(_, id)| id).collect()
+            };
+            for id in &this_turn {
+                let run = {
+                    let mut state = self.state();
+                    let Some(feed) = state.by_id(*id) else {
+                        continue;
+                    };
+                    if feed.queued {
+                        Some(self.run(&mut state, *id))
+                    } else {
+                        feed.running.clone()
+                    }
+                };
+                if let Some(run) = run {
+                    waits.push(run);
+                    // Each run goes as far as it can before the next starts, as TS's do.
+                    self.shared.clock.settle();
+                }
+            }
+            self.shared.clock.settled();
+            if let Some(first) = first.take() {
+                let _ = first.send(());
+            }
+            for run in waits {
+                run.wait();
+            }
+            let mut state = self.state();
+            let all_unreachable = !this_turn.is_empty()
+                && this_turn.iter().all(|id| {
+                    state.by_id(*id).is_some_and(|f| {
+                        f.failures > 0
+                            && f.last_error
+                                .as_ref()
+                                .is_some_and(|e| (self.shared.unreachable)(e))
+                    })
+                });
+            if all_unreachable {
+                // Every feed of the turn got no answer at all: the rest would wait for none too. They run on
+                // their own schedule; one started with nothing else planned tries again as a failed feed would.
+                let started = state.started;
+                for id in feeds {
+                    let plan = match state.by_id(*id) {
+                        Some(feed) if feed.queued => {
+                            feed.queued = false;
+                            started && feed.timer.is_none()
+                        }
+                        _ => false,
+                    };
+                    if plan {
+                        self.plan(&mut state, *id, FIRST_RETRY_MS);
+                    }
+                }
                 return;
             }
-            let now = shared.clock.now();
-            let due: Vec<String> = state
-                .feeds
-                .iter()
-                .filter(|(_, f)| f.due.is_some_and(|at| at <= now) && !f.running)
-                .map(|(n, _)| n.clone())
-                .collect();
-            for name in due {
-                Self::begin(shared, &mut state, &name);
-            }
-            let next = state.feeds.values().filter_map(|f| f.due).min();
-            state = match next {
-                Some(at) => {
-                    shared
-                        .changed
-                        .wait_timeout(state, shared.clock.real_wait(at))
-                        .unwrap_or_else(|e| e.into_inner())
-                        .0
-                }
-                None => shared
-                    .changed
-                    .wait(state)
-                    .unwrap_or_else(|e| e.into_inner()),
-            };
         }
     }
 
-    /// Starts `name`'s run on a thread of its own (unless it's running already).
-    fn begin(shared: &Arc<Shared>, state: &mut State, name: &str) {
-        let Some(feed) = state.feeds.get_mut(name) else {
-            return;
-        };
-        feed.queued = false;
-        if feed.running {
-            return;
+    fn plan(&self, state: &mut State, id: u64, delay: Millis) {
+        self.plan_ordered(state, id, delay, u64::MAX);
+    }
+
+    /// `order`: the clock's mark of when the run asking for it started.
+    fn plan_ordered(&self, state: &mut State, id: u64, delay: Millis, order: u64) {
+        let Some(feed) = state.by_id(id) else { return };
+        if let Some(timer) = feed.timer.take() {
+            self.shared.clock.clear_timeout(timer);
         }
-        feed.running = true;
-        feed.due = None;
+        let me = self.clone();
+        let timer = self.shared.clock.set_timeout_ordered(
+            delay,
+            order,
+            Box::new(move || {
+                let mut state = me.state();
+                if let Some(feed) = state.by_id(id) {
+                    feed.timer = None;
+                    me.run(&mut state, id);
+                }
+            }),
+        );
+        if let Some(feed) = state.by_id(id) {
+            feed.timer = Some(timer);
+        }
+    }
+
+    /// Starts a run on a thread of its own, or hands back the one going.
+    fn run(&self, state: &mut State, id: u64) -> Arc<Running> {
+        let feed = state.by_id(id).expect("a feed");
+        feed.queued = false;
+        if let Some(running) = &feed.running {
+            return running.clone();
+        }
+        if let Some(timer) = feed.timer.take() {
+            self.shared.clock.clear_timeout(timer);
+        }
+        let running = Arc::new(Running::default());
+        feed.running = Some(running.clone());
         let run = feed.spec.run.clone();
-        let (shared, name) = (shared.clone(), name.to_string());
+        let begun = self.shared.clock.mark();
+        let (me, done) = (self.clone(), running.clone());
         std::thread::spawn(move || {
+            use std::sync::atomic::Ordering;
+            let measure = MEASURE_RUNS.load(Ordering::Relaxed);
+            let before = if measure {
+                super::step_clock::thread_cpu_ns()
+            } else {
+                0
+            };
             let result = run();
-            let mut state = Self::state(&shared);
+            if measure {
+                let spent = super::step_clock::thread_cpu_ns().saturating_sub(before);
+                RUN_CPU_NS.fetch_add(spent, Ordering::Relaxed);
+            }
+            let mut state = me.state();
             let started = state.started;
-            if let Some(feed) = state.feeds.get_mut(&name) {
-                feed.running = false;
-                feed.runs += 1;
+            let mut failed = None;
+            let next = state.by_id(id).map(|feed| {
+                feed.running = None;
                 match result {
                     Ok(()) => {
                         feed.failures = 0;
@@ -209,199 +484,24 @@ impl Scheduler {
                     }
                     Err(error) => {
                         feed.failures += 1;
-                        (shared.on_error)(&name, &error);
+                        failed = Some((feed.spec.name.clone(), error.clone()));
                         feed.last_error = Some(error);
                     }
                 }
-                if started {
-                    let delay = delay_after(
-                        feed.spec.every,
-                        feed.spec.jitter,
-                        feed.failures,
-                        (shared.random)(),
-                    );
-                    feed.due = Some(shared.clock.now() + delay);
-                }
+                (feed.spec.every, feed.spec.jitter, feed.failures)
+            });
+            if let Some((name, error)) = &failed {
+                (me.shared.on_error)(name, error);
             }
-            shared.changed.notify_all();
-        });
-    }
-
-    pub fn add(&self, spec: FeedSpec) {
-        let mut state = Self::state(&self.shared);
-        let due = state.started.then(|| self.shared.clock.now() + spec.every);
-        let feed = Feed {
-            spec,
-            due,
-            failures: 0,
-            running: false,
-            last_error: None,
-            queued: false,
-            runs: 0,
-        };
-        state.feeds.insert(feed.spec.name.clone(), feed);
-        self.shared.changed.notify_all();
-    }
-
-    pub fn remove(&self, name: &str) {
-        Self::state(&self.shared).feeds.remove(name);
-        self.shared.changed.notify_all();
-    }
-
-    /// Starts every feed now, in turns. `wait` says how long a feed may still wait (its data is fresh):
-    /// those run when they're due instead. Doesn't wait for the runs.
-    pub fn start(&self, wait: impl Fn(&FeedSpec) -> Millis) {
-        let due: Vec<String> = {
-            let mut state = Self::state(&self.shared);
-            state.started = true;
-            let now = self.shared.clock.now();
-            let mut due = Vec::new();
-            for (name, feed) in state.feeds.iter_mut() {
-                let fresh = wait(&feed.spec);
-                if fresh > 0 {
-                    feed.due = Some(now + fresh);
-                } else {
-                    feed.queued = true;
-                    due.push(name.clone());
-                }
-            }
-            due
-        };
-        self.shared.changed.notify_all();
-        let shared = self.shared.clone();
-        std::thread::spawn(move || Self::in_turns(&shared, due));
-    }
-
-    pub fn stop(&self) {
-        let mut state = Self::state(&self.shared);
-        state.started = false;
-        for feed in state.feeds.values_mut() {
-            feed.due = None;
-            feed.queued = false;
-        }
-    }
-
-    /// Runs the matching feeds right away, in turns, and returns once they're done (a manual refresh).
-    pub fn run_now(&self, matches: impl Fn(&str) -> bool) {
-        let names: Vec<String> = {
-            let mut state = Self::state(&self.shared);
-            let names: Vec<String> = state.feeds.keys().filter(|n| matches(n)).cloned().collect();
-            for name in &names {
-                state.feeds.get_mut(name).expect("listed").queued = true;
-            }
-            names
-        };
-        Self::in_turns(&self.shared, names);
-    }
-
-    /// Whether a feed has a run planned.
-    pub fn is_planned(&self, name: &str) -> bool {
-        Self::state(&self.shared)
-            .feeds
-            .get(name)
-            .is_some_and(|f| f.due.is_some() || f.queued)
-    }
-
-    /// Source by source, each in turns: its `Now` feeds together, then `Soon` once those are done, then
-    /// `Later`; within a turn the most frequent first. Sources don't wait for each other. When every feed of a
-    /// turn got no answer at all, the source's later turns are left to their own schedule (30 s from now).
-    fn in_turns(shared: &Arc<Shared>, names: Vec<String>) {
-        let mut by_source: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        {
-            let state = Self::state(shared);
-            for name in names {
-                if let Some(feed) = state.feeds.get(&name) {
-                    by_source
-                        .entry(feed.spec.source().to_string())
-                        .or_default()
-                        .push(name);
-                }
-            }
-        }
-        let sources: Vec<JoinHandle<()>> = by_source
-            .into_values()
-            .map(|feeds| {
-                let shared = shared.clone();
-                std::thread::spawn(move || Self::source_in_turns(&shared, &feeds))
-            })
-            .collect();
-        for source in sources {
-            let _ = source.join();
-        }
-    }
-
-    fn source_in_turns(shared: &Arc<Shared>, feeds: &[String]) {
-        for turn in [Priority::Now, Priority::Soon, Priority::Later] {
-            let mut state = Self::state(shared);
-            let mut this_turn: Vec<(Millis, String)> = feeds
-                .iter()
-                .filter_map(|n| {
-                    state
-                        .feeds
-                        .get(n)
-                        .filter(|f| f.spec.priority == turn)
-                        .map(|f| (f.spec.every, n.clone()))
-                })
-                .collect();
-            this_turn.sort();
-            // Each feed's run count before the turn, so the turn waits for the run it started (or the one going).
-            let mut waiting: Vec<(String, u64)> = Vec::new();
-            for (_, name) in &this_turn {
-                let Some(feed) = state.feeds.get(name) else {
-                    continue;
-                };
-                let before = feed.runs;
-                if feed.queued || feed.running {
-                    if feed.queued {
-                        Self::begin(shared, &mut state, name);
-                    }
-                    waiting.push((name.clone(), before));
-                }
-            }
-            while waiting
-                .iter()
-                .any(|(n, before)| state.feeds.get(n).is_some_and(|f| f.runs == *before))
+            if let Some((every, jitter, failures)) = next
+                && started
             {
-                state = shared
-                    .changed
-                    .wait(state)
-                    .unwrap_or_else(|e| e.into_inner());
+                let delay = delay_after(every, jitter, failures, (me.shared.random)());
+                me.plan_ordered(&mut state, id, delay, begun);
             }
-            let all_unreachable = !this_turn.is_empty()
-                && this_turn.iter().all(|(_, n)| {
-                    state.feeds.get(n).is_some_and(|f| {
-                        f.failures > 0
-                            && f.last_error
-                                .as_ref()
-                                .is_some_and(|e| (shared.unreachable)(e))
-                    })
-                });
-            if all_unreachable {
-                let now = shared.clock.now();
-                let started = state.started;
-                for name in feeds {
-                    if let Some(feed) = state.feeds.get_mut(name)
-                        && feed.queued
-                    {
-                        feed.queued = false;
-                        if started && feed.due.is_none() && !feed.running {
-                            feed.due = Some(now + FIRST_RETRY_MS);
-                        }
-                    }
-                }
-                shared.changed.notify_all();
-                break;
-            }
-        }
-    }
-}
-
-impl Drop for Scheduler {
-    fn drop(&mut self) {
-        Self::state(&self.shared).stopped_for_good = true;
-        self.shared.changed.notify_all();
-        if let Some(timetable) = self.timetable.take() {
-            let _ = timetable.join();
-        }
+            drop(state);
+            done.finish();
+        });
+        running
     }
 }

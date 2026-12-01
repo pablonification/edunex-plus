@@ -249,6 +249,22 @@ impl Storage for MemoryStorage {
     }
 }
 
+/// One storage shared by the engine's parts (the datasets, the state, the update check).
+impl<S: Storage + ?Sized> Storage for std::sync::Arc<S> {
+    fn read(&self, key: &str) -> io::Result<Option<String>> {
+        (**self).read(key)
+    }
+    fn write(&self, key: &str, text: &str) -> io::Result<()> {
+        (**self).write(key, text)
+    }
+    fn remove(&self, key: &str) -> io::Result<()> {
+        (**self).remove(key)
+    }
+    fn list(&self, prefix: &str) -> io::Result<Vec<String>> {
+        (**self).list(prefix)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
