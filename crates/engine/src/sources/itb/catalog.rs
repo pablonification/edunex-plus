@@ -257,7 +257,11 @@ fn tidy(catalog: CourseCatalog) -> CourseCatalog {
         if prefix.is_empty() {
             continue;
         }
-        let count = p.catalog.iter().filter(|code| code.starts_with(prefix.as_str())).count();
+        let count = p
+            .catalog
+            .iter()
+            .filter(|code| code.starts_with(prefix.as_str()))
+            .count();
         let best = owner_of.get(prefix);
         // Two programs with the same prefix (a campus copy): the one offering more of those courses owns them.
         let better = match best {
@@ -357,7 +361,9 @@ fn own_program(context: &dyn SourceContext, catalog: &CourseCatalog) -> Option<S
         .map(|p| p.id.clone())
 }
 
-static DEGREE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Z][0-9][\t\n\x0B\x0C\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*-[\t\n\x0B\x0C\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*").unwrap());
+static DEGREE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[A-Z][0-9][\t\n\x0B\x0C\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*-[\t\n\x0B\x0C\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*").unwrap()
+});
 /// `/\(kampus [^)]*\)/i`, with the ASCII-only folding JavaScript's /i has.
 static CAMPUS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\((?i-u:kampus) [^)]*\)").unwrap());
 
@@ -410,9 +416,12 @@ pub fn register_catalog_feed(context: &Arc<dyn SourceContext>) {
     // read them now.
     let retry_changed = Arc::new(AtomicBool::new(true));
     let ctx = context.clone();
-    let mut feed = Feed::new("itb.catalog", 6 * HOUR, 30 * MINUTE, move |current, _read| {
-        run_catalog(&*ctx, &client, &retry_changed, current)
-    });
+    let mut feed = Feed::new(
+        "itb.catalog",
+        6 * HOUR,
+        30 * MINUTE,
+        move |current, _read| run_catalog(&*ctx, &client, &retry_changed, current),
+    );
     feed.background = true;
     context.feed(feed);
 }
@@ -425,7 +434,9 @@ fn run_catalog(
 ) -> Result<(), EngineError> {
     let now = || ctx.clock().now() as f64;
     let mut catalog = ctx.get::<ItbCatalog>();
-    let stale = catalog.as_ref().is_none_or(|c| now() - c.checked_at >= FRESH);
+    let stale = catalog
+        .as_ref()
+        .is_none_or(|c| now() - c.checked_at >= FRESH);
     if stale {
         let page = client.text(CATALOG_URL, "text/html", Some(catalog.is_some()))?;
         let listed = read_program_list(&page)?;
@@ -486,7 +497,10 @@ fn run_catalog(
             }) if status != 429 => {
                 with_program_failure(&catalog, &next, CatalogProgramState::Missing, now())
             }
-            Err(ClientError { status: None, error }) if error.is(ErrorKind::VendorChanged) => {
+            Err(ClientError {
+                status: None,
+                error,
+            }) if error.is(ErrorKind::VendorChanged) => {
                 with_program_failure(&catalog, &next, CatalogProgramState::Changed, now())
             }
             Err(failure) => {

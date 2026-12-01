@@ -85,7 +85,10 @@ fn every_recorded_catalog_page_reads_into_cheerios_tree() {
         let page = std::fs::read_to_string(root().join("test/fixtures/pub").join(file)).unwrap();
         let mut ours = String::new();
         serialize(&html::parse(&page), 0, &mut ours);
-        assert!(ours == expected.as_str().unwrap(), "{file}: the trees differ");
+        assert!(
+            ours == expected.as_str().unwrap(),
+            "{file}: the trees differ"
+        );
     }
 }
 
@@ -115,14 +118,21 @@ fn calls() -> Option<&'static Vec<Value>> {
                 std::env::var("ITB_PARITY_CALLS").is_err() && (noted.is_none() || newest > noted);
             if stale {
                 if !root.join("node_modules/vitest").exists() {
-                    eprintln!("itb_parity: no node_modules; the readers aren't compared with TypeScript");
+                    eprintln!(
+                        "itb_parity: no node_modules; the readers aren't compared with TypeScript"
+                    );
                     return None;
                 }
                 let _ = std::fs::remove_file(&out);
                 eprintln!("itb_parity: noting the TypeScript readers' calls (a minute or two)…");
                 let npx = std::env::var("NPX").unwrap_or_else(|_| "npx".into());
                 let ran = Command::new(npx)
-                    .args(["vitest", "run", "--config", "crates/engine/tests/itb_parity.vitest.mts"])
+                    .args([
+                        "vitest",
+                        "run",
+                        "--config",
+                        "crates/engine/tests/itb_parity.vitest.mts",
+                    ])
                     .env("ITB_PARITY_OUT", &out)
                     .current_dir(&root)
                     .stdout(std::process::Stdio::null())
@@ -133,7 +143,11 @@ fn calls() -> Option<&'static Vec<Value>> {
                 }
             }
             let text = std::fs::read_to_string(&out).ok()?;
-            Some(text.lines().filter_map(|line| serde_json::from_str(line).ok()).collect())
+            Some(
+                text.lines()
+                    .filter_map(|line| serde_json::from_str(line).ok())
+                    .collect(),
+            )
         })
         .as_ref()
 }
@@ -184,7 +198,9 @@ fn normalise(value: &Value) -> Value {
     match value {
         Value::Number(n) => json!(n.as_f64()),
         Value::Array(items) => Value::Array(items.iter().map(normalise).collect()),
-        Value::Object(map) => Value::Object(map.iter().map(|(k, v)| (k.clone(), normalise(v))).collect()),
+        Value::Object(map) => {
+            Value::Object(map.iter().map(|(k, v)| (k.clone(), normalise(v))).collect())
+        }
         other => other.clone(),
     }
 }
@@ -204,7 +220,9 @@ fn every_itb_reader_reads_what_the_typescript_tests_gave_it_the_same_way() {
         let reader = call["reader"].as_str().unwrap();
         let page = call["page"].as_str().unwrap();
         let args = call["args"].as_array().cloned().unwrap_or_default();
-        let text = texts.get(page).expect("each text noted with its first call");
+        let text = texts
+            .get(page)
+            .expect("each text noted with its first call");
         *by_reader.entry(reader.to_string()).or_default() += 1;
         let expected = match (call.get("ok"), call.get("error")) {
             (Some(ok), _) => json!({ "ok": ok }),
@@ -214,17 +232,36 @@ fn every_itb_reader_reads_what_the_typescript_tests_gave_it_the_same_way() {
         let ours = read_again(reader, text, &args);
         if normalise(&ours) != normalise(&expected) {
             let cut = |v: &Value| v.to_string().chars().take(1500).collect::<String>();
-            differ.push(format!("{reader} {page}\n   rust: {}\n     ts: {}", cut(&ours), cut(&expected)));
+            differ.push(format!(
+                "{reader} {page}\n   rust: {}\n     ts: {}",
+                cut(&ours),
+                cut(&expected)
+            ));
         }
     }
     eprintln!("itb_parity: compared {by_reader:?}");
-    for reader in ["programList", "programPage", "ics", "calendar", "kind", "term"] {
-        assert!(by_reader.contains_key(reader), "{reader} was compared: {by_reader:?}");
+    for reader in [
+        "programList",
+        "programPage",
+        "ics",
+        "calendar",
+        "kind",
+        "term",
+    ] {
+        assert!(
+            by_reader.contains_key(reader),
+            "{reader} was compared: {by_reader:?}"
+        );
     }
     assert!(
         differ.is_empty(),
         "{} of the TypeScript readers' calls read otherwise:\n{}",
         differ.len(),
-        differ.iter().take(6).cloned().collect::<Vec<_>>().join("\n")
+        differ
+            .iter()
+            .take(6)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
     );
 }

@@ -2,7 +2,6 @@
 //! /login ends it. Pages are read at human pace, one at a time, through one client that every SIX reader
 //! shares, "Tandai Hadir" during class too.
 
-pub mod attendance;
 pub mod check_in;
 pub mod client;
 pub mod dates;

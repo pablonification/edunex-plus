@@ -59,7 +59,9 @@ fn sks_of(text: &str, place: &str) -> Result<f64, EngineError> {
     let text = clean(text);
     let sks = js::number(&text);
     if !sks.is_finite() || text.is_empty() {
-        return Err(changed(format!("{place}: \"{text}\" isn't a number of SKS")));
+        return Err(changed(format!(
+            "{place}: \"{text}\" isn't a number of SKS"
+        )));
     }
     Ok(sks)
 }
@@ -103,7 +105,11 @@ pub fn read_program_list(page: &str) -> Result<Vec<ListedProgram>, EngineError> 
         return Err(changed("program list has no Sarjana table"));
     };
     let table = doc.node(table);
-    expect_header(table, &["Fakultas", "No Prodi", "Program Studi"], "program list")?;
+    expect_header(
+        table,
+        &["Fakultas", "No Prodi", "Program Studi"],
+        "program list",
+    )?;
     let mut programs = Vec::new();
     for tr in table.find("tr").iter() {
         let cells: Vec<String> = tr.children_matching("td").into_iter().map(text).collect();
@@ -131,7 +137,11 @@ fn cells_of(tr: Node<'_>) -> Vec<String> {
     for cell in tr.children_matching("td, th") {
         // `Math.max(1, Number(colspan ?? 1))`: a NaN span gives no cells at all, a fraction rounds up.
         let span: f64 = cell.attr("colspan").map_or(1.0, js::number);
-        let span = if span.is_nan() { f64::NAN } else { span.max(1.0) };
+        let span = if span.is_nan() {
+            f64::NAN
+        } else {
+            span.max(1.0)
+        };
         let mut i = 0.0;
         while i < span {
             out.push(if i == 0.0 { text(cell) } else { String::new() });
@@ -158,7 +168,10 @@ fn read_required(
             .map(|c| SEMESTER.captures(c).map(|m| m[1].to_string()))
             .collect();
         if !heads.is_empty() && heads.iter().all(Option::is_some) {
-            semesters = heads.iter().map(|h| js::number(h.as_deref().unwrap())).collect();
+            semesters = heads
+                .iter()
+                .map(|h| js::number(h.as_deref().unwrap()))
+                .collect();
             continue;
         }
         if cells.first().map(String::as_str) == Some("Kode") {
@@ -296,16 +309,17 @@ pub fn read_program_page(page: &str) -> Result<ProgramPage, EngineError> {
     }
     let mut courses = Vec::new();
     let required = read_required(&doc, &mut courses)?;
-    let tracks = |pane: &str, courses: &mut Vec<PageCourse>| -> Result<Vec<CatalogTrack>, EngineError> {
-        Ok(read_panels(&doc, pane, courses)?
-            .into_iter()
-            .map(|p| CatalogTrack {
-                name: p.title,
-                sks: p.sks,
-                courses: p.courses,
-            })
-            .collect())
-    };
+    let tracks =
+        |pane: &str, courses: &mut Vec<PageCourse>| -> Result<Vec<CatalogTrack>, EngineError> {
+            Ok(read_panels(&doc, pane, courses)?
+                .into_iter()
+                .map(|p| CatalogTrack {
+                    name: p.title,
+                    sks: p.sks,
+                    courses: p.courses,
+                })
+                .collect())
+        };
     let specializations = tracks("spesialisasi", &mut courses)?;
     let multidisciplinary = tracks("multidisiplin", &mut courses)?;
     let mut minors = Vec::new();
@@ -330,7 +344,11 @@ pub fn read_program_page(page: &str) -> Result<ProgramPage, EngineError> {
         return Err(changed("program page has no catalog table"));
     };
     let table = doc.node(table);
-    expect_header(table, &["Kode", "Mata Kuliah", "Kategori", "SKS"], "catalog")?;
+    expect_header(
+        table,
+        &["Kode", "Mata Kuliah", "Kategori", "SKS"],
+        "catalog",
+    )?;
     let mut catalog = Vec::new();
     for tr in table.find("tr").iter() {
         let cells: Vec<String> = tr.children_matching("td").into_iter().map(text).collect();

@@ -125,7 +125,11 @@ fn unescape_text(value: &str) -> String {
             && matches!(next, '\\' | ';' | ',' | 'n' | 'N')
         {
             chars.next();
-            out.push(if next == 'n' || next == 'N' { '\n' } else { next });
+            out.push(if next == 'n' || next == 'N' {
+                '\n'
+            } else {
+                next
+            });
             continue;
         }
         out.push(c);
@@ -148,17 +152,25 @@ fn zone_offset(instant: f64, name: &str) -> f64 {
 
 /// A wall-clock time in a zone, as an instant; a zone nobody knows is WIB.
 fn from_zone(wall: f64, name: &str) -> f64 {
-    let tz = if zone(name).is_some() { name } else { DEFAULT_ZONE };
+    let tz = if zone(name).is_some() {
+        name
+    } else {
+        DEFAULT_ZONE
+    };
     let guess = wall - zone_offset(wall, tz);
     wall - zone_offset(guess, tz)
 }
 
-static DATE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([0-9]{4})([0-9]{2})([0-9]{2})$").unwrap());
+static DATE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^([0-9]{4})([0-9]{2})([0-9]{2})$").unwrap());
 static TIME: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^([0-9]{4})([0-9]{2})([0-9]{2})T([0-9]{2})([0-9]{2})([0-9]{2})(Z?)$").unwrap()
 });
 static DURATION: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^([+-])?P(?:([0-9]+)W)?(?:([0-9]+)D)?(?:T(?:([0-9]+)H)?(?:([0-9]+)M)?(?:([0-9]+)S)?)?$").unwrap()
+    Regex::new(
+        r"^([+-])?P(?:([0-9]+)W)?(?:([0-9]+)D)?(?:T(?:([0-9]+)H)?(?:([0-9]+)M)?(?:([0-9]+)S)?)?$",
+    )
+    .unwrap()
 });
 
 fn num(captures: &regex::Captures<'_>, i: usize) -> f64 {
@@ -172,7 +184,14 @@ fn parse_time(value: &str, params: &Property) -> Result<(f64, bool), IcsError> {
         let Some(date) = date else {
             return Err(IcsError(format!("Not a date: {value}")));
         };
-        let wall = js::date_utc(num(&date, 1), num(&date, 2) - 1.0, num(&date, 3), 0.0, 0.0, 0.0);
+        let wall = js::date_utc(
+            num(&date, 1),
+            num(&date, 2) - 1.0,
+            num(&date, 3),
+            0.0,
+            0.0,
+            0.0,
+        );
         return Ok((from_zone(wall, DEFAULT_ZONE), true));
     }
     let Some(time) = TIME.captures(value) else {
@@ -205,7 +224,11 @@ fn parse_duration(value: &str) -> Result<f64, IcsError> {
         + num(&m, 5) * 60.0
         + num(&m, 6))
         * 1000.0;
-    Ok(if m.get(1).is_some_and(|s| s.as_str() == "-") { -ms } else { ms })
+    Ok(if m.get(1).is_some_and(|s| s.as_str() == "-") {
+        -ms
+    } else {
+        ms
+    })
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -244,8 +267,20 @@ fn repeats(rule: &str, first: f64, all_day: bool) -> Result<Vec<f64>, IcsError> 
     if parts.iter().any(|(k, _)| k.starts_with("BY")) {
         return Ok(vec![first]);
     }
-    let max = |a: f64, b: f64| if a.is_nan() || b.is_nan() { f64::NAN } else { a.max(b) };
-    let min = |a: f64, b: f64| if a.is_nan() || b.is_nan() { f64::NAN } else { a.min(b) };
+    let max = |a: f64, b: f64| {
+        if a.is_nan() || b.is_nan() {
+            f64::NAN
+        } else {
+            a.max(b)
+        }
+    };
+    let min = |a: f64, b: f64| {
+        if a.is_nan() || b.is_nan() {
+            f64::NAN
+        } else {
+            a.min(b)
+        }
+    };
     let interval = max(1.0, get("INTERVAL").map_or(1.0, js::number));
     let count = match get("COUNT") {
         Some(count) if !count.is_empty() => min(js::number(count), MAX_REPEATS),
@@ -263,7 +298,11 @@ fn repeats(rule: &str, first: f64, all_day: bool) -> Result<Vec<f64>, IcsError> 
         _ => f64::INFINITY,
     };
     // Step in WIB wall-clock time so all-day events stay on midnight.
-    let offset = if all_day { zone_offset(first, DEFAULT_ZONE) } else { 0.0 };
+    let offset = if all_day {
+        zone_offset(first, DEFAULT_ZONE)
+    } else {
+        0.0
+    };
     let base = first + offset;
     let Some((year, month, day, ..)) = js::utc_fields(base) else {
         return Ok(Vec::new());
@@ -379,7 +418,11 @@ fn to_events(properties: &[Property]) -> Result<Vec<IcsEvent>, IcsError> {
         }
     }
     // A Set of numbers: NaN is NaN, and 0 is -0.
-    let is_excluded = |at: f64| excluded.iter().any(|&e| e == at || (e.is_nan() && at.is_nan()));
+    let is_excluded = |at: f64| {
+        excluded
+            .iter()
+            .any(|&e| e == at || (e.is_nan() && at.is_nan()))
+    };
     Ok(repeats(&rule.value, start, all_day)?
         .into_iter()
         .filter(|&at| !is_excluded(at))

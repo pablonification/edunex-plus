@@ -48,7 +48,12 @@ impl Clock for JumpClock {
 }
 
 fn fixture(path: &str) -> String {
-    std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/fixtures").join(path)).unwrap()
+    std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test/fixtures")
+            .join(path),
+    )
+    .unwrap()
 }
 
 // ------------------------------------------------------------------------------------- the catalog's pace
@@ -74,19 +79,37 @@ impl Transport for SlowCatalog {
             started.len()
         };
         self.clock.sleep(self.latencies[n % self.latencies.len()]);
-        let status = if path == "/pub/kur2024" { 200 } else { self.statuses[n % self.statuses.len()] };
+        let status = if path == "/pub/kur2024" {
+            200
+        } else {
+            self.statuses[n % self.statuses.len()]
+        };
         let body = match (status, path.as_str()) {
             (200, "/pub/kur2024") => self.list.clone(),
             (200, _) => self.pages.get(&path).cloned().unwrap_or_default(),
             _ => String::new(),
         };
-        let status = if status == 200 && body.is_empty() { 404 } else { status };
-        Ok(Response { status, headers: BTreeMap::new(), body, url: request.url.clone() })
+        let status = if status == 200 && body.is_empty() {
+            404
+        } else {
+            status
+        };
+        Ok(Response {
+            status,
+            headers: BTreeMap::new(),
+            body,
+            url: request.url.clone(),
+        })
     }
 }
 
 fn place(n: u8) -> Place {
-    [Place::First, Place::Normal, Place::Behind, Place::Background][usize::from(n % 4)]
+    [
+        Place::First,
+        Place::Normal,
+        Place::Behind,
+        Place::Background,
+    ][usize::from(n % 4)]
 }
 
 proptest! {
@@ -158,7 +181,12 @@ proptest! {
 
 /// A program page as SIX writes one: the required courses `semesters` at a time, two to a row of headings,
 /// each course row either filled or (a program SIX hasn't filled in) empty cells; then the catalog tab.
-fn program_page(semesters: usize, rows: &[Vec<Option<(String, u8)>>], catalog: &[(String, u8)], headings: bool) -> String {
+fn program_page(
+    semesters: usize,
+    rows: &[Vec<Option<(String, u8)>>],
+    catalog: &[(String, u8)],
+    headings: bool,
+) -> String {
     let mut wajib = String::from(r#"<table class="table table-striped table-bordered">"#);
     for pair in 0..semesters.div_ceil(2) {
         let sides = (semesters - pair * 2).min(2);
@@ -187,9 +215,13 @@ fn program_page(semesters: usize, rows: &[Vec<Option<(String, u8)>>], catalog: &
         }
     }
     wajib.push_str("</table>");
-    let mut katalog = String::from(r#"<div class="panel panel-default"><table class="table"><tr><th class="text-center">Kode</th><th>Mata Kuliah</th><th>Kategori</th><th class="text-center">SKS</th></tr>"#);
+    let mut katalog = String::from(
+        r#"<div class="panel panel-default"><table class="table"><tr><th class="text-center">Kode</th><th>Mata Kuliah</th><th>Kategori</th><th class="text-center">SKS</th></tr>"#,
+    );
     for (code, sks) in catalog {
-        katalog.push_str(&format!("<tr><td>{code}</td><td>Mata Kuliah {code}</td><td>Kuliah</td><td>{sks}</td></tr>"));
+        katalog.push_str(&format!(
+            "<tr><td>{code}</td><td>Mata Kuliah {code}</td><td>Kuliah</td><td>{sks}</td></tr>"
+        ));
     }
     katalog.push_str("</table></div>");
     format!(
@@ -252,7 +284,12 @@ fn the_catalog_feed_reads_a_new_program_as_ready_not_changed() {
                 "/pub/kur2024/174" => (200, self.1.clone()),
                 _ => (404, String::new()),
             };
-            Ok(Response { status, headers: BTreeMap::new(), body, url: request.url.clone() })
+            Ok(Response {
+                status,
+                headers: BTreeMap::new(),
+                body,
+                url: request.url.clone(),
+            })
         }
     }
     let page = program_page(8, &vec![vec![None, None]; 3], &[], true);
@@ -260,8 +297,16 @@ fn the_catalog_feed_reads_a_new_program_as_ready_not_changed() {
     Itb.start(context.clone(), &Value::Null, false).unwrap();
     context.run("itb.catalog").unwrap();
     let catalog = &context.datasets()["itb.catalog"];
-    let dkv = catalog["programs"].as_array().unwrap().iter().find(|p| p["id"] == "174").unwrap();
-    assert_eq!(dkv["state"], serde_json::to_value(CatalogProgramState::Ready).unwrap());
+    let dkv = catalog["programs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["id"] == "174")
+        .unwrap();
+    assert_eq!(
+        dkv["state"],
+        serde_json::to_value(CatalogProgramState::Ready).unwrap()
+    );
     assert_eq!(dkv["required"], serde_json::json!([]));
 }
 
@@ -277,7 +322,10 @@ fn blocks() -> impl Strategy<Value = Vec<Block>> {
             .into_iter()
             .map(|(from, minutes)| {
                 let start = MIDNIGHT + (from * 60_000) as f64;
-                Block { start, end: start + (minutes * 60_000) as f64 }
+                Block {
+                    start,
+                    end: start + (minutes * 60_000) as f64,
+                }
             })
             .collect()
     })

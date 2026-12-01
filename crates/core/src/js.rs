@@ -39,9 +39,9 @@ pub fn number(text: &str) -> f64 {
         if digits.is_empty() || !digits.chars().all(|c| c.is_digit(radix)) {
             return f64::NAN;
         }
-        digits
-            .chars()
-            .fold(0.0, |n, c| n * f64::from(radix) + f64::from(c.to_digit(radix).unwrap()))
+        digits.chars().fold(0.0, |n, c| {
+            n * f64::from(radix) + f64::from(c.to_digit(radix).unwrap())
+        })
     };
     let lower = text.to_ascii_lowercase();
     if let Some(hex) = lower.strip_prefix("0x") {
@@ -135,7 +135,10 @@ pub fn make_time(hour: f64, minute: f64, second: f64, ms: f64) -> f64 {
     if !hour.is_finite() || !minute.is_finite() || !second.is_finite() || !ms.is_finite() {
         return f64::NAN;
     }
-    integer(hour) * 3_600_000.0 + integer(minute) * 60_000.0 + integer(second) * 1000.0 + integer(ms)
+    integer(hour) * 3_600_000.0
+        + integer(minute) * 60_000.0
+        + integer(second) * 1000.0
+        + integer(ms)
 }
 
 /// The spec's TimeClip: NaN outside ±8.64e15 ms.
@@ -207,7 +210,8 @@ pub fn sort_by<T: Clone>(items: &mut [T], compare: &impl Fn(&T, &T) -> Ordering)
     let (mut i, mut j) = (0, 0);
     for slot in items.iter_mut() {
         // The right one goes first only when it's strictly smaller: equal ones keep their order.
-        let take_right = i == left.len() || (j < right.len() && compare(&right[j], &left[i]) == Ordering::Less);
+        let take_right =
+            i == left.len() || (j < right.len() && compare(&right[j], &left[i]) == Ordering::Less);
         if take_right {
             *slot = right[j].clone();
             j += 1;
@@ -365,11 +369,15 @@ mod tests {
 
     #[test]
     fn locale_compare_orders_as_icu_does() {
-        let mut words = vec!["b", "B", "a", "A", "10", "9", "_x", "-x", " x", "é", "e", "f"];
+        let mut words = vec![
+            "b", "B", "a", "A", "10", "9", "_x", "-x", " x", "é", "e", "f",
+        ];
         words.sort_by(|a, b| locale_compare(a, b));
         assert_eq!(
             words,
-            [" x", "_x", "-x", "10", "9", "a", "A", "b", "B", "e", "é", "f"]
+            [
+                " x", "_x", "-x", "10", "9", "a", "A", "b", "B", "e", "é", "f"
+            ]
         );
         assert_eq!(locale_compare("II2210", "IF1210"), Ordering::Greater);
         assert_eq!(locale_compare("Libur", "Libur Kuliah"), Ordering::Less);

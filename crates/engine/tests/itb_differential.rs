@@ -14,7 +14,9 @@
 
 use edunex_core::hash_of;
 use edunex_engine::clock::{Clock, Millis};
-use edunex_engine::http::transport::{FailReason, HttpTransport, NetworkError, Request, Response, Transport};
+use edunex_engine::http::transport::{
+    FailReason, HttpTransport, NetworkError, Request, Response, Transport,
+};
 use edunex_engine::sources::itb::differential::run_itb_feeds;
 use edunex_engine::sources::six::differential::PretendWire;
 use serde_json::{Value, json};
@@ -71,7 +73,9 @@ impl Transport for Replay {
         };
         let at = {
             let mut log = self.log.lock().unwrap();
-            let found = log.iter_mut().find(|(h, p, _, taken)| !taken && *h == host && *p == path);
+            let found = log
+                .iter_mut()
+                .find(|(h, p, _, taken)| !taken && *h == host && *p == path);
             match found {
                 Some(entry) => {
                     entry.3 = true;
@@ -82,7 +86,10 @@ impl Transport for Replay {
         };
         let Some(at) = at else {
             *self.over.lock().unwrap() = true;
-            return Err(NetworkError::new(FailReason::Offline, "past the golden's run"));
+            return Err(NetworkError::new(
+                FailReason::Offline,
+                "past the golden's run",
+            ));
         };
         self.clock.sleep_until(self.t0 + at);
         self.inner.request(request)
@@ -92,7 +99,10 @@ impl Transport for Replay {
 fn control(base: &str, path: &str, body: Option<Value>) -> Value {
     let url = format!("{base}/__control/{path}");
     let mut response = match body {
-        Some(body) => ureq::post(&url).header("content-type", "application/json").send(body.to_string()).unwrap(),
+        Some(body) => ureq::post(&url)
+            .header("content-type", "application/json")
+            .send(body.to_string())
+            .unwrap(),
         None => ureq::get(&url).call().unwrap(),
     };
     serde_json::from_str(&response.body_mut().read_to_string().unwrap()).unwrap()
@@ -105,7 +115,9 @@ fn read(path: &str) -> Option<Value> {
 #[test]
 #[ignore = "needs the harness's loopback world running"]
 fn itb_scenarios_publish_the_goldens_calendar_and_catalog() {
-    let var = |name: &str| std::env::var(format!("ITB_{name}")).or_else(|_| std::env::var(format!("SIX_{name}")));
+    let var = |name: &str| {
+        std::env::var(format!("ITB_{name}")).or_else(|_| std::env::var(format!("SIX_{name}")))
+    };
     let (Ok(base), Ok(golden_dir)) = (var("DIFFERENTIAL_BASE"), var("DIFFERENTIAL_GOLDEN")) else {
         eprintln!("itb_differential: ITB_DIFFERENTIAL_BASE and ITB_DIFFERENTIAL_GOLDEN aren't set");
         return;
@@ -128,7 +140,9 @@ fn itb_scenarios_publish_the_goldens_calendar_and_catalog() {
         // What the catalog orders its pages by, as the TS run had it: a dataset without a value is first-sync's.
         let mut saved = BTreeMap::new();
         for name in ["six.student", "edunex.outline"] {
-            let Some(entry) = golden["datasets"].get(name) else { continue };
+            let Some(entry) = golden["datasets"].get(name) else {
+                continue;
+            };
             let value = entry
                 .get("value")
                 .or_else(|| first_sync["datasets"][name].get("value"))
@@ -140,13 +154,31 @@ fn itb_scenarios_publish_the_goldens_calendar_and_catalog() {
             .as_array()
             .unwrap()
             .iter()
-            .map(|r| (r["host"].as_str().unwrap().to_string(), r["path"].as_str().unwrap().to_string(), r["at"].as_i64().unwrap(), false))
+            .map(|r| {
+                (
+                    r["host"].as_str().unwrap().to_string(),
+                    r["path"].as_str().unwrap().to_string(),
+                    r["at"].as_i64().unwrap(),
+                    false,
+                )
+            })
             .filter(|(host, path, ..)| is_itb(host, path))
             .collect();
-        let t0 = control(&base, "reset", Some(json!({ "scenario": id })))["t0"].as_i64().unwrap();
+        let t0 = control(&base, "reset", Some(json!({ "scenario": id })))["t0"]
+            .as_i64()
+            .unwrap();
         let clock = Arc::new(JumpClock(Mutex::new(t0)));
-        let wire: Arc<dyn Transport> = Arc::new(PretendWire::new(Arc::new(HttpTransport::pretend(&base)), clock.clone()));
-        let replay = Arc::new(Replay { inner: wire, clock: clock.clone(), t0, log: Mutex::new(log), over: Mutex::new(false) });
+        let wire: Arc<dyn Transport> = Arc::new(PretendWire::new(
+            Arc::new(HttpTransport::pretend(&base)),
+            clock.clone(),
+        ));
+        let replay = Arc::new(Replay {
+            inner: wire,
+            clock: clock.clone(),
+            t0,
+            log: Mutex::new(log),
+            over: Mutex::new(false),
+        });
         let current = || !replay.over();
         let tail = scenario["tailMs"].as_i64().unwrap_or(0);
         let changes = scenario["change"] == json!(true);
@@ -168,16 +200,32 @@ fn itb_scenarios_publish_the_goldens_calendar_and_catalog() {
         let last = runs.last().unwrap();
         compared.push(id.to_string());
         for name in ["itb.calendar", "itb.catalog"] {
-            let expected = golden["datasets"].get(name).map(|d| d["hash"].as_str().unwrap().to_string());
-            let ours = last.datasets.get(name).map(|json| hash_of(&serde_json::from_str(json).unwrap()));
+            let expected = golden["datasets"]
+                .get(name)
+                .map(|d| d["hash"].as_str().unwrap().to_string());
+            let ours = last
+                .datasets
+                .get(name)
+                .map(|json| hash_of(&serde_json::from_str(json).unwrap()));
             if expected != ours {
                 let outcomes: Vec<&str> = runs.iter().map(|r| r.outcome.as_str()).collect();
-                differ.push(format!("{id} {name}: golden {expected:?}, rust {ours:?} ({outcomes:?})"));
+                differ.push(format!(
+                    "{id} {name}: golden {expected:?}, rust {ours:?} ({outcomes:?})"
+                ));
             }
         }
     }
-    eprintln!("itb_differential: {} scenarios compared: {compared:?}", compared.len());
-    for id in ["first-sync", "itb-program-500", "itb-catalog-layout", "itb-calendar-moved", "itb-not-a-calendar"] {
+    eprintln!(
+        "itb_differential: {} scenarios compared: {compared:?}",
+        compared.len()
+    );
+    for id in [
+        "first-sync",
+        "itb-program-500",
+        "itb-catalog-layout",
+        "itb-calendar-moved",
+        "itb-not-a-calendar",
+    ] {
         assert!(compared.iter().any(|c| c == id), "{id} was compared");
     }
     assert!(differ.is_empty(), "{}", differ.join("\n"));

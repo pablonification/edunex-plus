@@ -39,7 +39,20 @@ fn days(year: i64, month: i64, day: i64) -> i64 {
 
 fn month_len(year: i64, month: i64) -> i64 {
     let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-    [31, if leap { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month as usize - 1]
+    [
+        31,
+        if leap { 29 } else { 28 },
+        31,
+        30,
+        31,
+        30,
+        31,
+        31,
+        30,
+        31,
+        30,
+        31,
+    ][month as usize - 1]
 }
 
 /// A wall-clock time at `offset` hours east of UTC, as ms.
@@ -75,8 +88,16 @@ fn reads_all_day_events_as_wib_days_with_the_end_exclusive() {
 #[test]
 fn reads_utc_zoned_and_floating_times_exactly() {
     let text = lines(vec![
-        event(&["UID:utc", "DTSTART:20261012T020000Z", "DTEND:20261012T040000Z"]),
-        event(&["UID:zoned", "DTSTART;TZID=Asia/Makassar:20261012T090000", "DURATION:PT1H30M"]),
+        event(&[
+            "UID:utc",
+            "DTSTART:20261012T020000Z",
+            "DTEND:20261012T040000Z",
+        ]),
+        event(&[
+            "UID:zoned",
+            "DTSTART;TZID=Asia/Makassar:20261012T090000",
+            "DURATION:PT1H30M",
+        ]),
         event(&["UID:floating", "DTSTART:20261012T090000"]),
     ]);
     let got: Vec<(String, f64, f64, bool)> = parse_ics(&text)
@@ -87,9 +108,24 @@ fn reads_utc_zoned_and_floating_times_exactly() {
     assert_eq!(
         got,
         vec![
-            ("utc".into(), at(2026, 10, 12, 2, 0, 0, 0), at(2026, 10, 12, 4, 0, 0, 0), false),
-            ("zoned".into(), at(2026, 10, 12, 1, 0, 0, 0), at(2026, 10, 12, 2, 30, 0, 0), false),
-            ("floating".into(), at(2026, 10, 12, 2, 0, 0, 0), at(2026, 10, 12, 2, 0, 0, 0), false),
+            (
+                "utc".into(),
+                at(2026, 10, 12, 2, 0, 0, 0),
+                at(2026, 10, 12, 4, 0, 0, 0),
+                false
+            ),
+            (
+                "zoned".into(),
+                at(2026, 10, 12, 1, 0, 0, 0),
+                at(2026, 10, 12, 2, 30, 0, 0),
+                false
+            ),
+            (
+                "floating".into(),
+                at(2026, 10, 12, 2, 0, 0, 0),
+                at(2026, 10, 12, 2, 0, 0, 0),
+                false
+            ),
         ]
     );
 }
@@ -124,7 +160,11 @@ fn expands_simple_repeats_and_leaves_out_excluded_dates() {
             "RRULE:FREQ=WEEKLY;COUNT=4",
             "EXDATE;TZID=Asia/Jakarta:20261012T070000",
         ]),
-        event(&["UID:daily", "DTSTART;VALUE=DATE:20261224", "RRULE:FREQ=DAILY;UNTIL=20261226"]),
+        event(&[
+            "UID:daily",
+            "DTSTART;VALUE=DATE:20261224",
+            "RRULE:FREQ=DAILY;UNTIL=20261226",
+        ]),
     ]);
     let events = parse_ics(&text).unwrap();
     let starts = |uid: &str| -> Vec<f64> {
@@ -217,7 +257,12 @@ fn when() -> impl Strategy<Value = When> {
 }
 
 fn repeat() -> impl Strategy<Value = Repeat> {
-    let freq = prop_oneof![Just("DAILY"), Just("WEEKLY"), Just("MONTHLY"), Just("YEARLY")];
+    let freq = prop_oneof![
+        Just("DAILY"),
+        Just("WEEKLY"),
+        Just("MONTHLY"),
+        Just("YEARLY")
+    ];
     prop_oneof![
         3 => Just(Repeat::None),
         1 => (freq.clone(), 1u32..4, 1i64..6).prop_map(|(f, i, n)| Repeat::Count(f, i, n)),
@@ -228,7 +273,14 @@ fn repeat() -> impl Strategy<Value = Repeat> {
 fn spec() -> impl Strategy<Value = Spec> {
     (
         when(),
-        (1971i64..2090, 1i64..13, 1i64..32, 0i64..24, 0i64..60, 0i64..60),
+        (
+            1971i64..2090,
+            1i64..13,
+            1i64..32,
+            0i64..24,
+            0i64..60,
+            0i64..60,
+        ),
         (0i64..4, 0i64..600),
         prop_oneof![Just(End::None), Just(End::Same), Just(End::Duration)],
         repeat(),
@@ -237,10 +289,22 @@ fn spec() -> impl Strategy<Value = Spec> {
         proptest::option::of("[a-z0-9-]{1,20}"),
         any::<bool>(),
     )
-        .prop_map(|(when, (y, mo, d, h, mi, s), length, end, repeat, exclude, summary, uid, alarm)| {
-            let d = d.min(month_len(y, mo));
-            Spec { when, date: (y, mo, d, h, mi, s), length, end, repeat, exclude, summary, uid, alarm }
-        })
+        .prop_map(
+            |(when, (y, mo, d, h, mi, s), length, end, repeat, exclude, summary, uid, alarm)| {
+                let d = d.min(month_len(y, mo));
+                Spec {
+                    when,
+                    date: (y, mo, d, h, mi, s),
+                    length,
+                    end,
+                    repeat,
+                    exclude,
+                    summary,
+                    uid,
+                    alarm,
+                }
+            },
+        )
 }
 
 fn escape(text: &str) -> String {
@@ -253,9 +317,18 @@ fn escape(text: &str) -> String {
 fn stamp(spec: &Spec, (y, mo, d, h, mi, s): (i64, i64, i64, i64, i64, i64)) -> (String, String) {
     match spec.when {
         When::AllDay => (";VALUE=DATE".into(), format!("{y:04}{mo:02}{d:02}")),
-        When::Utc => (String::new(), format!("{y:04}{mo:02}{d:02}T{h:02}{mi:02}{s:02}Z")),
-        When::Floating => (String::new(), format!("{y:04}{mo:02}{d:02}T{h:02}{mi:02}{s:02}")),
-        When::Zoned(zone, _) => (format!(";TZID={zone}"), format!("{y:04}{mo:02}{d:02}T{h:02}{mi:02}{s:02}")),
+        When::Utc => (
+            String::new(),
+            format!("{y:04}{mo:02}{d:02}T{h:02}{mi:02}{s:02}Z"),
+        ),
+        When::Floating => (
+            String::new(),
+            format!("{y:04}{mo:02}{d:02}T{h:02}{mi:02}{s:02}"),
+        ),
+        When::Zoned(zone, _) => (
+            format!(";TZID={zone}"),
+            format!("{y:04}{mo:02}{d:02}T{h:02}{mi:02}{s:02}"),
+        ),
     }
 }
 
@@ -269,7 +342,11 @@ fn offset(spec: &Spec) -> i64 {
 
 /// The wall-clock fields `n` steps of `freq` after `date`; None where that day doesn't exist (the 31st of
 /// a shorter month, the 29th of February in another year).
-fn step(date: (i64, i64, i64, i64, i64, i64), freq: &str, n: i64) -> Option<(i64, i64, i64, i64, i64, i64)> {
+fn step(
+    date: (i64, i64, i64, i64, i64, i64),
+    freq: &str,
+    n: i64,
+) -> Option<(i64, i64, i64, i64, i64, i64)> {
     let (y, mo, d, h, mi, s) = date;
     match freq {
         "DAILY" | "WEEKLY" => {
@@ -304,7 +381,11 @@ fn fields_of(ms: f64) -> (i64, i64, i64, i64, i64, i64) {
     let (mut y, mut mo) = (1970, 1);
     let mut left = secs.div_euclid(86_400);
     loop {
-        let len = if y % 4 == 0 && (y % 100 != 0 || y % 400 == 0) { 366 } else { 365 };
+        let len = if y % 4 == 0 && (y % 100 != 0 || y % 400 == 0) {
+            366
+        } else {
+            365
+        };
         if left < len {
             break;
         }
@@ -329,7 +410,11 @@ fn write(specs: &[Spec]) -> (Vec<String>, Vec<IcsEvent>) {
         let all_day = matches!(spec.when, When::AllDay);
         let shift = if all_day { 7 } else { offset(spec) };
         let (y, mo, d, h, mi, s) = spec.date;
-        let start = if all_day { at(y, mo, d, 0, 0, 0, 7) } else { at(y, mo, d, h, mi, s, shift) };
+        let start = if all_day {
+            at(y, mo, d, 0, 0, 0, 7)
+        } else {
+            at(y, mo, d, h, mi, s, shift)
+        };
         let (days_long, minutes_long) = spec.length;
         let length = if all_day {
             days_long.max(1) as f64 * DAY
@@ -345,7 +430,11 @@ fn write(specs: &[Spec]) -> (Vec<String>, Vec<IcsEvent>) {
         lines.push(format!("DTSTART{params}:{value}"));
         let end = match spec.end {
             End::None => {
-                if all_day { start + DAY } else { start }
+                if all_day {
+                    start + DAY
+                } else {
+                    start
+                }
             }
             End::Same => {
                 let (p, v) = stamp(spec, local(start + length));
@@ -362,18 +451,34 @@ fn write(specs: &[Spec]) -> (Vec<String>, Vec<IcsEvent>) {
                 start + length
             }
         };
-        let uid = spec.uid.clone().unwrap_or_else(|| format!("{}", start as i64));
-        let summary = spec.summary.trim_matches(|c: char| c.is_whitespace()).to_string();
+        let uid = spec
+            .uid
+            .clone()
+            .unwrap_or_else(|| format!("{}", start as i64));
+        let summary = spec
+            .summary
+            .trim_matches(|c: char| c.is_whitespace())
+            .to_string();
         // Repeats step these fields: the WIB date of an all-day event, the UTC fields of a timed one.
-        let base = if all_day { (y, mo, d, 0, 0, 0) } else { fields_of(start) };
+        let base = if all_day {
+            (y, mo, d, 0, 0, 0)
+        } else {
+            fields_of(start)
+        };
         let instant = |(y, mo, d, h, mi, s): (i64, i64, i64, i64, i64, i64)| {
-            if all_day { at(y, mo, d, 0, 0, 0, 7) } else { at(y, mo, d, h, mi, s, 0) }
+            if all_day {
+                at(y, mo, d, 0, 0, 0, 7)
+            } else {
+                at(y, mo, d, h, mi, s, 0)
+            }
         };
         let mut instants: Vec<f64> = Vec::new();
         match spec.repeat {
             Repeat::None => instants.push(start),
             Repeat::Count(freq, interval, count) => {
-                lines.push(format!("RRULE:FREQ={freq};INTERVAL={interval};COUNT={count}"));
+                lines.push(format!(
+                    "RRULE:FREQ={freq};INTERVAL={interval};COUNT={count}"
+                ));
                 let mut n = 0;
                 while (instants.len() as i64) < count {
                     if let Some(date) = step(base, freq, n * i64::from(interval)) {
@@ -392,13 +497,17 @@ fn write(specs: &[Spec]) -> (Vec<String>, Vec<IcsEvent>) {
                     }
                 }
                 let (ly, lm, ld, ..) = fields_of(last + 7.0 * HOUR);
-                lines.push(format!("RRULE:FREQ={freq};INTERVAL={interval};UNTIL={ly:04}{lm:02}{ld:02}"));
+                lines.push(format!(
+                    "RRULE:FREQ={freq};INTERVAL={interval};UNTIL={ly:04}{lm:02}{ld:02}"
+                ));
                 let until = at(ly, lm, ld, 0, 0, 0, 7) + DAY - 1.0;
                 let mut n = 0;
                 loop {
                     let k = n * i64::from(interval);
                     n += 1;
-                    let Some(date) = step(base, freq, k) else { continue };
+                    let Some(date) = step(base, freq, k) else {
+                        continue;
+                    };
                     let at = instant(date);
                     if at > until {
                         break;
@@ -416,13 +525,27 @@ fn write(specs: &[Spec]) -> (Vec<String>, Vec<IcsEvent>) {
             excluded = Some(at);
         }
         if spec.alarm {
-            lines.extend(["BEGIN:VALARM".into(), "TRIGGER:-PT15M".into(), "SUMMARY:Pengingat".into(), "END:VALARM".into()]);
+            lines.extend([
+                "BEGIN:VALARM".into(),
+                "TRIGGER:-PT15M".into(),
+                "SUMMARY:Pengingat".into(),
+                "END:VALARM".into(),
+            ]);
         }
         lines.push("END:VEVENT".into());
         out.extend(lines);
-        for (i, at) in instants.iter().copied().filter(|&at| Some(at) != excluded).enumerate() {
+        for (i, at) in instants
+            .iter()
+            .copied()
+            .filter(|&at| Some(at) != excluded)
+            .enumerate()
+        {
             expected.push(IcsEvent {
-                uid: if i == 0 { uid.clone() } else { format!("{uid}@{}", at as i64) },
+                uid: if i == 0 {
+                    uid.clone()
+                } else {
+                    format!("{uid}@{}", at as i64)
+                },
                 summary: summary.clone(),
                 start: at,
                 end: at + (end - start),

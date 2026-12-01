@@ -25,7 +25,8 @@ pub const DAY: Millis = 24 * HOUR;
 /// 2026-10-08 08:12 WIB, the scenarios' "now".
 pub const NOW: Millis = 1_791_421_920_000;
 /// Where the short link on SIX's home page leads (recorded 2026-10-11).
-pub const CALENDAR_FILE_URL: &str = "https://publik.akademik.itb.ac.id/Kalender-Pendidikan-20260710.ics";
+pub const CALENDAR_FILE_URL: &str =
+    "https://publik.akademik.itb.ac.id/Kalender-Pendidikan-20260710.ics";
 const ERROR_HTML: &str = "<!DOCTYPE html><html><body><h1>Internal Server Error</h1></body></html>";
 pub const NETWORK_SIGN_IN: &str = "https://gate-dev2.itb.ac.id/captive-portal";
 
@@ -54,7 +55,12 @@ impl Clock for JumpClock {
 }
 
 pub fn fixture(path: &str) -> String {
-    std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/fixtures").join(path)).unwrap()
+    std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test/fixtures")
+            .join(path),
+    )
+    .unwrap()
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -87,7 +93,10 @@ impl PretendItb {
         let mut pages = HashMap::new();
         pages.insert("/pub/kur2024".to_string(), fixture("pub/kur2024.html"));
         for id in ["154", "174", "182"] {
-            pages.insert(format!("/pub/kur2024/{id}"), fixture(&format!("pub/kur2024-{id}.html")));
+            pages.insert(
+                format!("/pub/kur2024/{id}"),
+                fixture(&format!("pub/kur2024-{id}.html")),
+            );
         }
         Arc::new(Self {
             clock,
@@ -103,13 +112,18 @@ impl PretendItb {
 
     /// A page that answers this status `times` times.
     pub fn fail(&self, path: &str, status: u16, times: u32) {
-        self.faults.lock().unwrap().push((Regex::new(path).unwrap(), status, times));
+        self.faults
+            .lock()
+            .unwrap()
+            .push((Regex::new(path).unwrap(), status, times));
     }
 
     /// A layout change: SIX renames something the readers rely on.
     pub fn change_layout(&self, path: &str, from: &str, to: &str) {
         let mut pages = self.pages.lock().unwrap();
-        let page = pages.get_mut(path).unwrap_or_else(|| panic!("No pretend catalog page {path}"));
+        let page = pages
+            .get_mut(path)
+            .unwrap_or_else(|| panic!("No pretend catalog page {path}"));
         *page = page.replace(from, to);
     }
 
@@ -122,11 +136,20 @@ impl PretendItb {
     }
 
     pub fn catalog_paths(&self) -> Vec<String> {
-        self.seen("six.itb.ac.id").into_iter().map(|s| s.path).collect()
+        self.seen("six.itb.ac.id")
+            .into_iter()
+            .map(|s| s.path)
+            .collect()
     }
 
     pub fn seen(&self, host: &str) -> Vec<Seen> {
-        self.requests.lock().unwrap().iter().filter(|s| s.host == host).cloned().collect()
+        self.requests
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|s| s.host == host)
+            .cloned()
+            .collect()
     }
 
     fn answer(status: u16, body: &str, url: &str) -> Response {
@@ -152,19 +175,34 @@ impl Transport for PretendItb {
             return Ok(match kind {
                 SignIn::Page => Self::answer(
                     200,
-                    &format!("<html><head><meta http-equiv=\"refresh\" content=\"0; url={to}\"></head></html>"),
+                    &format!(
+                        "<html><head><meta http-equiv=\"refresh\" content=\"0; url={to}\"></head></html>"
+                    ),
                     &request.url,
                 ),
-                SignIn::Redirect if request.redirect == Redirect::Manual => Self::answer(302, "", &request.url),
-                SignIn::Redirect => Self::answer(200, "<!DOCTYPE html><html><body><form></form></body></html>", &to),
+                SignIn::Redirect if request.redirect == Redirect::Manual => {
+                    Self::answer(302, "", &request.url)
+                }
+                SignIn::Redirect => Self::answer(
+                    200,
+                    "<!DOCTYPE html><html><body><form></form></body></html>",
+                    &to,
+                ),
             });
         }
-        self.requests.lock().unwrap().push(Seen { at: self.clock.now(), host: host.clone(), path: path.clone() });
+        self.requests.lock().unwrap().push(Seen {
+            at: self.clock.now(),
+            host: host.clone(),
+            path: path.clone(),
+        });
         if self.offline_after.lock().unwrap().as_deref() == Some(&path) {
             *self.offline.lock().unwrap() = true;
         }
         let mut faults = self.faults.lock().unwrap();
-        if let Some(fault) = faults.iter_mut().find(|(re, _, times)| re.is_match(&path) && *times > 0) {
+        if let Some(fault) = faults
+            .iter_mut()
+            .find(|(re, _, times)| re.is_match(&path) && *times > 0)
+        {
             fault.2 -= 1;
             return Ok(Self::answer(fault.1, ERROR_HTML, &request.url));
         }
@@ -174,7 +212,11 @@ impl Transport for PretendItb {
             if request.url != CALENDAR_FILE_URL && path != "/KalenderPendidikan-ics" {
                 return Ok(Self::answer(404, "Not Found", &request.url));
             }
-            return Ok(Self::answer(200, &self.calendar.lock().unwrap(), CALENDAR_FILE_URL));
+            return Ok(Self::answer(
+                200,
+                &self.calendar.lock().unwrap(),
+                CALENDAR_FILE_URL,
+            ));
         }
         match self.pages.lock().unwrap().get(&path) {
             Some(page) => Ok(Self::answer(200, page, &request.url)),
@@ -195,22 +237,41 @@ impl Launch {
     pub fn new(saved: &[(&str, Value)]) -> Self {
         let clock = Arc::new(JumpClock(Mutex::new(NOW)));
         let itb = PretendItb::new(clock.clone());
-        Self::with(itb, clock, saved.iter().map(|(n, v)| (n.to_string(), v.clone())).collect())
+        Self::with(
+            itb,
+            clock,
+            saved
+                .iter()
+                .map(|(n, v)| (n.to_string(), v.clone()))
+                .collect(),
+        )
     }
 
-    pub fn with(itb: Arc<PretendItb>, clock: Arc<JumpClock>, saved: BTreeMap<String, Value>) -> Self {
+    pub fn with(
+        itb: Arc<PretendItb>,
+        clock: Arc<JumpClock>,
+        saved: BTreeMap<String, Value>,
+    ) -> Self {
         let context = MemoryContext::new(itb.clone(), clock.clone());
         for (name, value) in saved {
             context.put(&name, value);
         }
         let shared: Arc<dyn SourceContext> = context.clone();
         Itb.start(shared, &Value::Null, false).unwrap();
-        Self { itb, clock, context }
+        Self {
+            itb,
+            clock,
+            context,
+        }
     }
 
     /// The app opened again on what this launch saved.
     pub fn again(&self) -> Self {
-        Self::with(self.itb.clone(), self.clock.clone(), self.context.datasets())
+        Self::with(
+            self.itb.clone(),
+            self.clock.clone(),
+            self.context.datasets(),
+        )
     }
 
     pub fn run(&self, feed: &str) -> Result<(), EngineError> {

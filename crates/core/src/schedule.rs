@@ -39,14 +39,20 @@ fn spans(blocks: &[Block]) -> Vec<(f64, f64)> {
 /// its first half hour so it shows whole under the strip.
 pub fn hours_of(blocks: &[Block]) -> (f64, f64) {
     let spans = spans(blocks);
-    let first = spans.iter().map(|(start, _)| (start / 60.0).floor()).fold(8.0, f64::min);
+    let first = spans
+        .iter()
+        .map(|(start, _)| (start / 60.0).floor())
+        .fold(8.0, f64::min);
     let from = if spans.iter().any(|(start, _)| *start < first * 60.0 + 30.0) {
         first - 1.0
     } else {
         first
     }
     .max(0.0);
-    let to = spans.iter().map(|(_, end)| (end / 60.0).ceil()).fold(17.0, f64::max);
+    let to = spans
+        .iter()
+        .map(|(_, end)| (end / 60.0).ceil())
+        .fold(17.0, f64::max);
     (from, to.min(24.0))
 }
 
@@ -56,7 +62,10 @@ pub fn hours_of(blocks: &[Block]) -> (f64, f64) {
 /// app's clock, the one the now-line reads (the demo's isn't the phone's).
 pub fn open_at(blocks: &[Block], day: &str, today: &str, now: f64) -> f64 {
     let spans = spans(blocks);
-    let first = spans.iter().map(|(start, _)| *start).fold(f64::INFINITY, f64::min);
+    let first = spans
+        .iter()
+        .map(|(start, _)| *start)
+        .fold(f64::INFINITY, f64::min);
     let minute = minute_of_day(now);
     let ahead = spans
         .iter()
@@ -92,7 +101,10 @@ mod tests {
 
     fn block(from: f64, minutes: f64) -> Block {
         let start = MIDNIGHT + from * 60_000.0;
-        Block { start, end: start + minutes * 60_000.0 }
+        Block {
+            start,
+            end: start + minutes * 60_000.0,
+        }
     }
 
     #[test]

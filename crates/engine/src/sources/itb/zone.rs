@@ -48,7 +48,17 @@ fn fixed(name: &str) -> Option<Zone> {
     let upper = name.to_ascii_uppercase();
     if matches!(
         upper.as_str(),
-        "UTC" | "ETC/UTC" | "GMT" | "ETC/GMT" | "ETC/UCT" | "UCT" | "ETC/ZULU" | "ZULU" | "ETC/GMT0" | "GMT0" | "ETC/GREENWICH"
+        "UTC"
+            | "ETC/UTC"
+            | "GMT"
+            | "ETC/GMT"
+            | "ETC/UCT"
+            | "UCT"
+            | "ETC/ZULU"
+            | "ZULU"
+            | "ETC/GMT0"
+            | "GMT0"
+            | "ETC/GREENWICH"
     ) {
         return Some(Zone::Fixed(0));
     }
@@ -58,7 +68,10 @@ fn fixed(name: &str) -> Option<Zone> {
         b'-' => (1, &rest[1..]),
         _ => return None,
     };
-    let hours: i64 = hours.parse().ok().filter(|_| !hours.is_empty() && hours.len() <= 2)?;
+    let hours: i64 = hours
+        .parse()
+        .ok()
+        .filter(|_| !hours.is_empty() && hours.len() <= 2)?;
     let limit = if sign < 0 { 12 } else { 14 };
     (hours <= limit).then_some(Zone::Fixed(sign * hours * 3600))
 }
@@ -76,7 +89,9 @@ fn by_heart(name: &str) -> Option<Zone> {
 fn from_files(name: &str) -> Option<Zone> {
     let safe = !name.is_empty()
         && !name.starts_with('/')
-        && name.split('/').all(|part| !part.is_empty() && part != "." && part != "..")
+        && name
+            .split('/')
+            .all(|part| !part.is_empty() && part != "." && part != "..")
         && name
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '_' | '-' | '+'));
@@ -137,7 +152,9 @@ impl Tzif {
         let types_at = idx_at + timecnt;
         let offset_of = |t: usize| -> Option<i64> {
             let at = types_at + t * 6;
-            Some(i64::from(i32::from_be_bytes(bytes.get(at..at + 4)?.try_into().ok()?)))
+            Some(i64::from(i32::from_be_bytes(
+                bytes.get(at..at + 4)?.try_into().ok()?,
+            )))
         };
         if typecnt == 0 {
             return None;

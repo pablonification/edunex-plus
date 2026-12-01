@@ -27,9 +27,10 @@ const WIB: f64 = 7.0 * 3_600_000.0;
 const RECHECKED: Millis = 3 * 24 * HOUR;
 
 /// Title patterns, checked in order; the first match wins.
-static KINDS: LazyLock<Vec<(Regex, CalendarKind)>> = LazyLock::new(|| {
-    use CalendarKind::*;
-    [
+static KINDS: LazyLock<Vec<(Regex, CalendarKind)>> =
+    LazyLock::new(|| {
+        use CalendarKind::*;
+        [
         (r"hari pertama masa (perkuliahan|kuliah)", LectureStart),
         (r"hari terakhir masa (perkuliahan|kuliah)", LectureEnd),
         (r"ujian tengah semester", Uts),
@@ -56,7 +57,7 @@ static KINDS: LazyLock<Vec<(Regex, CalendarKind)>> = LazyLock::new(|| {
     .into_iter()
     .map(|(pattern, kind)| (Regex::new(pattern).unwrap(), kind))
     .collect()
-});
+    });
 
 pub fn kind_of(title: &str) -> CalendarKind {
     let lower = title.to_lowercase();
@@ -77,14 +78,19 @@ static REGULAR: LazyLock<Regex> = LazyLock::new(|| {
     .unwrap()
 });
 static SHORT: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i-u:semester) (?:(?i-u:antara)|(?i-u:pendek))(?-u:\b)[^0-9]*([0-9]{4})/[0-9]{4}").unwrap()
+    Regex::new(r"(?i-u:semester) (?:(?i-u:antara)|(?i-u:pendek))(?-u:\b)[^0-9]*([0-9]{4})/[0-9]{4}")
+        .unwrap()
 });
 
 /// "Semester I-2026/2027" → "2026-1", "Semester II-…" → "2026-2", "Semester Antara (Pendek) 2026/2027" →
 /// "2026-3".
 pub fn term_of(title: &str) -> Option<String> {
     if let Some(regular) = REGULAR.captures(title) {
-        let half = if regular[1].to_ascii_uppercase() == "II" { 2 } else { 1 };
+        let half = if regular[1].eq_ignore_ascii_case("II") {
+            2
+        } else {
+            1
+        };
         return Some(format!("{}-{half}", &regular[2]));
     }
     SHORT
@@ -121,7 +127,11 @@ fn calendar_of(raw: Vec<IcsEvent>, checked_at: f64) -> Result<AcademicCalendar, 
                 kind: kind_of(&e.summary),
                 term: term_of(&e.summary),
                 first_day: day_of(e.start)?,
-                last_day: day_of(if e.end > e.start { e.end - 1.0 } else { e.start })?,
+                last_day: day_of(if e.end > e.start {
+                    e.end - 1.0
+                } else {
+                    e.start
+                })?,
                 id: e.uid,
                 title: e.summary,
                 start: e.start,
@@ -181,7 +191,14 @@ pub fn register_calendar_feed(context: &Arc<dyn SourceContext>) {
             read.checked_at - cached.checked_at < RECHECKED as f64
                 && hash_of_serialize(&read.events).ok() == hash_of_serialize(&cached.events).ok()
         });
-        ctx.set::<ItbCalendar>(if same { cached.as_ref().unwrap() } else { &read }, &[])?;
+        ctx.set::<ItbCalendar>(
+            if same {
+                cached.as_ref().unwrap()
+            } else {
+                &read
+            },
+            &[],
+        )?;
         Ok(())
     });
     // A pull to refresh leaves a calendar read within the day alone (the phone), as the read itself does.

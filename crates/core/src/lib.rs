@@ -1,10 +1,16 @@
 //! What both the desktop and the phone share, ported from `src/core` (ADR 0019): the datasets' shapes,
 //! their content hash, JSON written as JavaScript writes it, and the words on screen.
 
+pub mod attendance;
+pub mod check_in;
 pub mod fingerprint;
+pub mod format;
+pub mod grades;
 pub mod hash;
+pub mod intl;
 pub mod js;
 pub mod json;
+pub mod links;
 pub mod model_support;
 pub mod models;
 pub mod schedule;

@@ -37,61 +37,47 @@ pub fn pages_for(pages: &Arc<dyn SixPages>, read: Arc<dyn FeedRead>) -> Arc<dyn 
     pages.for_read(read).unwrap_or_else(|| pages.clone())
 }
 
-/// Where each record is, for the signed-in Student (`sixRecordPaths` in `src/core/links.ts`).
+/// Where each record is, for the signed-in Student (`sixRecordPaths` in `src/core/links.ts`, now core's
+/// [`edunex_core::links`]).
 pub mod paths {
     use super::SixIdentity;
+    use edunex_core::links::{self, SixAddress, six_record_paths as at};
+
+    fn address(who: &SixIdentity) -> SixAddress<'_> {
+        SixAddress {
+            nim: &who.nim,
+            student_id: &who.student_id,
+            term: &who.term,
+        }
+    }
 
     pub fn transcript(who: &SixIdentity) -> String {
-        format!(
-            "/app/mahasiswa:{}/statusmhs/transkrip/historis/{}",
-            who.nim, who.student_id
-        )
+        at::transcript(&address(who))
     }
     pub fn progress(who: &SixIdentity) -> String {
-        format!(
-            "/app/mahasiswa:{}/statusmhs/transkrip/kurikulum/{}",
-            who.nim, who.student_id
-        )
+        at::progress(&address(who))
     }
     pub fn curricula(who: &SixIdentity) -> String {
-        format!("/app/mahasiswa:{}/kurikulum/kurikulum/list", who.nim)
+        at::curricula(&who.nim)
     }
     pub fn schemes(who: &SixIdentity) -> String {
-        format!(
-            "/app/mahasiswa:{}/statusmhs/program-integrasi/riwayat/{}",
-            who.nim, who.student_id
-        )
+        at::schemes(&address(who))
     }
     pub fn krs(who: &SixIdentity) -> String {
-        format!(
-            "/app/mahasiswa:{}+{}/registrasi/rencanastudi/{}",
-            who.nim, who.term, who.student_id
-        )
+        at::krs(&address(who))
     }
     pub fn bills(who: &SixIdentity) -> String {
-        format!("/app/mahasiswa:{}/keuangan", who.nim)
+        at::bills(&who.nim)
     }
     pub fn syllabus(who: &SixIdentity, course_id: &str) -> String {
-        format!(
-            "/app/mahasiswa:{}/kurikulum/silabus/{course_id}/view",
-            who.nim
-        )
+        at::syllabus(&who.nim, course_id)
     }
     /// SIX's timetable, as a path.
     pub fn timetable(who: &SixIdentity) -> String {
-        format!(
-            "/app/mahasiswa:{}+{}/kelas/jadwal/mahasiswa/{}",
-            who.nim, who.term, who.student_id
-        )
+        links::six_timetable_path(&address(who))
     }
     /// The popup of one class meeting, as SIX's timetable loads it (`sixMeetingPath`).
     pub fn meeting(who: &SixIdentity, meeting_id: &str) -> String {
-        format!(
-            "/app/mahasiswa:{}+{}/kelas/pertemuan/{meeting_id}/mhs/{}?returnTo={}",
-            who.nim,
-            who.term,
-            who.student_id,
-            timetable(who).replacen('+', "%2B", 1)
-        )
+        links::six_meeting_path(&address(who), meeting_id)
     }
 }

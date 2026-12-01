@@ -5,10 +5,10 @@
 //! can't read is left blank and the row noted.
 
 use super::common::*;
-use super::grades::{check_index, is_letter_grade, term_index};
 use super::transcript::SixIpk;
 use crate::html::{Node, clean, parse};
 use crate::sources::skipped::Skipped;
+use edunex_core::grades::{check_index, is_letter_grade, term_index};
 use edunex_core::models::{
     CourseKind, Progress, ProgressCourse, ProgressCourseStatus, ProgressSksByKindItem,
     ProgressStage, ProgressStageSemestersItem,

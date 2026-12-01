@@ -15,16 +15,29 @@ fn catalog(h: &Launch) -> CourseCatalog {
 }
 
 fn program(h: &Launch, id: &str) -> CatalogProgram {
-    catalog(h).programs.into_iter().find(|p| p.id == id).unwrap()
+    catalog(h)
+        .programs
+        .into_iter()
+        .find(|p| p.id == id)
+        .unwrap()
 }
 
 fn course(h: &Launch, code: &str) -> Option<Value> {
     let catalog = h.dataset("itb.catalog")?;
-    catalog["courses"].as_array()?.iter().find(|c| c["code"] == code).cloned()
+    catalog["courses"]
+        .as_array()?
+        .iter()
+        .find(|c| c["code"] == code)
+        .cloned()
 }
 
 fn ids(h: &Launch, state: CatalogProgramState) -> Vec<String> {
-    let mut ids: Vec<String> = catalog(h).programs.into_iter().filter(|p| p.state == state).map(|p| p.id).collect();
+    let mut ids: Vec<String> = catalog(h)
+        .programs
+        .into_iter()
+        .filter(|p| p.state == state)
+        .map(|p| p.id)
+        .collect();
     ids.sort();
     ids
 }
@@ -40,18 +53,47 @@ fn reads_every_sarjana_program_and_the_recorded_program_pages() {
     assert_eq!(ids(&h, CatalogProgramState::Missing).len(), 50);
 
     let sti = program(&h, "182");
-    assert_eq!((sti.name.as_str(), sti.faculty.as_str(), sti.prefix.as_deref()), ("Sistem dan Teknologi Informasi", "STEI", Some("II")));
-    let required: Vec<(String, f64)> = sti.required.iter().map(|r| (r.code.clone(), r.semester)).collect();
+    assert_eq!(
+        (
+            sti.name.as_str(),
+            sti.faculty.as_str(),
+            sti.prefix.as_deref()
+        ),
+        ("Sistem dan Teknologi Informasi", "STEI", Some("II"))
+    );
+    let required: Vec<(String, f64)> = sti
+        .required
+        .iter()
+        .map(|r| (r.code.clone(), r.semester))
+        .collect();
     assert_eq!(
         required[..4],
-        [("MA1101".into(), 1.0), ("II1200".into(), 2.0), ("FI1101".into(), 1.0), ("IF1210".into(), 2.0)]
+        [
+            ("MA1101".into(), 1.0),
+            ("II1200".into(), 2.0),
+            ("FI1101".into(), 1.0),
+            ("IF1210".into(), 2.0)
+        ]
     );
-    assert!(sti.required.iter().any(|r| r.semester == 7.0 && r.code == "II4090"));
+    assert!(
+        sti.required
+            .iter()
+            .any(|r| r.semester == 7.0 && r.code == "II4090")
+    );
     assert_eq!(sti.specializations.len(), 2);
     assert_eq!(sti.specializations[0].name, "Keamanan dan Privasi Siber");
     assert_eq!(sti.specializations[0].sks, 12.0);
-    assert_eq!(sti.specializations[0].courses, ["II4021", "II4022", "II4023", "II4024"]);
-    assert_eq!((sti.specializations[1].name.as_str(), sti.specializations[1].sks), ("Sistem Informasi Cerdas", 12.0));
+    assert_eq!(
+        sti.specializations[0].courses,
+        ["II4021", "II4022", "II4023", "II4024"]
+    );
+    assert_eq!(
+        (
+            sti.specializations[1].name.as_str(),
+            sti.specializations[1].sks
+        ),
+        ("Sistem Informasi Cerdas", 12.0)
+    );
     // Electives: its own courses that aren't required.
     assert!(sti.electives.contains(&"II4021".into()) && sti.electives.contains(&"II4010".into()));
     assert!(!sti.electives.contains(&"II1200".into()));
@@ -64,7 +106,13 @@ fn reads_every_sarjana_program_and_the_recorded_program_pages() {
     // Desain Komunikasi Visual has a multidisciplinary package.
     let dkv = program(&h, "174");
     assert_eq!(dkv.multidisciplinary.len(), 1);
-    assert_eq!((dkv.multidisciplinary[0].name.as_str(), dkv.multidisciplinary[0].sks), ("Bisnis DKV Digital", 30.0));
+    assert_eq!(
+        (
+            dkv.multidisciplinary[0].name.as_str(),
+            dkv.multidisciplinary[0].sks
+        ),
+        ("Bisnis DKV Digital", 30.0)
+    );
 
     assert_eq!(
         course(&h, "II2210").unwrap(),
@@ -75,7 +123,15 @@ fn reads_every_sarjana_program_and_the_recorded_program_pages() {
     assert_eq!(course(&h, "PL4111").unwrap()["owner"], "154");
     // Listed in this program's semester 1, but not its course: its own program (Matematika, Fisika) isn't read.
     let ma = course(&h, "MA1101").unwrap();
-    assert_eq!((ma["name"].as_str(), ma["sks"].as_f64(), &ma["category"], &ma["owner"]), (Some("Matematika I"), Some(4.0), &Value::Null, &Value::Null));
+    assert_eq!(
+        (
+            ma["name"].as_str(),
+            ma["sks"].as_f64(),
+            &ma["category"],
+            &ma["owner"]
+        ),
+        (Some("Matematika I"), Some(4.0), &Value::Null, &Value::Null)
+    );
     assert_eq!(course(&h, "FI1101").unwrap()["owner"], Value::Null);
 }
 
@@ -83,12 +139,20 @@ fn reads_every_sarjana_program_and_the_recorded_program_pages() {
 fn a_course_belongs_to_the_program_whose_code_prefix_it_carries() {
     let h = Launch::new(&[]);
     // Fisika's page, made from a recorded one with its own courses renamed to Fisika's prefix.
-    let renamed = Regex::new(r"(>\s*)II(\d{3}[0-9X]\s*<)").unwrap().replace_all(&h.itb.page("/pub/kur2024/182"), "${1}FI${2}").into_owned();
+    let renamed = Regex::new(r"(>\s*)II(\d{3}[0-9X]\s*<)")
+        .unwrap()
+        .replace_all(&h.itb.page("/pub/kur2024/182"), "${1}FI${2}")
+        .into_owned();
     h.itb.set_page("/pub/kur2024/102", renamed);
     h.run("itb.catalog").unwrap();
     assert_eq!(program(&h, "102").prefix.as_deref(), Some("FI"));
     // FI1101 is required in semester 1 by Sistem dan Teknologi Informasi, and owned by Fisika.
-    assert!(program(&h, "182").required.iter().any(|r| r.code == "FI1101" && r.semester == 1.0));
+    assert!(
+        program(&h, "182")
+            .required
+            .iter()
+            .any(|r| r.code == "FI1101" && r.semester == 1.0)
+    );
     assert_eq!(course(&h, "FI1101").unwrap()["owner"], "102");
     assert_eq!(course(&h, "II2210").unwrap()["owner"], "182");
 }
@@ -139,34 +203,51 @@ fn a_program_page_answering_500_is_skipped_the_rest_is_read_and_its_tried_again_
 #[test]
 fn a_changed_layout_says_six_changed_for_that_program_and_the_others_stay_usable() {
     let h = Launch::new(&[]);
-    h.itb.change_layout("/pub/kur2024/182", "<th>Kategori</th>", "<th>Jenis</th>");
+    h.itb
+        .change_layout("/pub/kur2024/182", "<th>Kategori</th>", "<th>Jenis</th>");
     let error = h.run("itb.catalog").unwrap_err();
     assert_eq!(program(&h, "182").state, CatalogProgramState::Changed);
     assert_eq!(program(&h, "154").state, CatalogProgramState::Ready);
     assert_eq!(course(&h, "PL4111").unwrap()["owner"], "154");
     assert_eq!(course(&h, "PL4111").unwrap()["category"], "Kuliah");
     assert_eq!(error.kind, ErrorKind::VendorChanged);
-    assert_eq!(error.message, "SIX's catalog page for Sistem dan Teknologi Informasi (182) changed");
+    assert_eq!(
+        error.message,
+        "SIX's catalog page for Sistem dan Teknologi Informasi (182) changed"
+    );
 }
 
 /// The required courses' and own courses' tables of a recorded page, emptied as SIX shows a new program.
 fn emptied_new_program(h: &Launch) {
     let page = h.itb.page("/pub/kur2024/174");
     let table_in = |pane: &str| {
-        let start = page[page.find(&format!("id=\"{pane}\"")).unwrap()..].find("<table").unwrap() + page.find(&format!("id=\"{pane}\"")).unwrap();
+        let start = page[page.find(&format!("id=\"{pane}\"")).unwrap()..]
+            .find("<table")
+            .unwrap()
+            + page.find(&format!("id=\"{pane}\"")).unwrap();
         let end = start + page[start..].find("</table>").unwrap();
         page[start..end].to_string()
     };
     let required = table_in("wajib");
     let own = table_in("katalog");
-    let no_required = Regex::new(r"<tr><td[\s\S]*?</tr>").unwrap().replace_all(&required, r#"<tr><td colspan="3"></td><td colspan="3"></td></tr>"#).into_owned();
-    let no_own = Regex::new(r"<tr><td[\s\S]*$").unwrap().replace(&own, "").into_owned();
+    let no_required = Regex::new(r"<tr><td[\s\S]*?</tr>")
+        .unwrap()
+        .replace_all(
+            &required,
+            r#"<tr><td colspan="3"></td><td colspan="3"></td></tr>"#,
+        )
+        .into_owned();
+    let no_own = Regex::new(r"<tr><td[\s\S]*$")
+        .unwrap()
+        .replace(&own, "")
+        .into_owned();
     for (table, emptied) in [(&required, &no_required), (&own, &no_own)] {
         assert!(table.contains("<a href"));
         assert!(emptied.contains("<th"));
         assert!(!emptied.contains("<a href"));
     }
-    h.itb.change_layout("/pub/kur2024/174", &required, &no_required);
+    h.itb
+        .change_layout("/pub/kur2024/174", &required, &no_required);
     h.itb.change_layout("/pub/kur2024/174", &own, &no_own);
 }
 
@@ -178,23 +259,36 @@ fn a_new_program_six_hasnt_filled_in_reads_as_no_required_courses_not_a_changed_
     let dkv = program(&h, "174");
     assert_eq!(dkv.state, CatalogProgramState::Ready);
     assert!(dkv.required.is_empty());
-    assert!(catalog(&h).courses.iter().all(|c| c.owner.as_deref() != Some("174")));
+    assert!(
+        catalog(&h)
+            .courses
+            .iter()
+            .all(|c| c.owner.as_deref() != Some("174"))
+    );
     assert!(ran.is_ok(), "{ran:?}");
 }
 
 #[test]
 fn a_changed_page_is_read_again_at_the_next_launch_not_before_a_day_within_one() {
     let h = Launch::new(&[]);
-    h.itb.change_layout("/pub/kur2024/182", "<th>Kategori</th>", "<th>Jenis</th>");
+    h.itb
+        .change_layout("/pub/kur2024/182", "<th>Kategori</th>", "<th>Jenis</th>");
     let _ = h.run("itb.catalog");
     assert_eq!(program(&h, "182").state, CatalogProgramState::Changed);
     h.wait(7 * HOUR);
     let _ = h.run("itb.catalog");
-    let reads_of_182 = |h: &Launch| h.itb.catalog_paths().iter().filter(|p| *p == "/pub/kur2024/182").count();
+    let reads_of_182 = |h: &Launch| {
+        h.itb
+            .catalog_paths()
+            .iter()
+            .filter(|p| *p == "/pub/kur2024/182")
+            .count()
+    };
     assert_eq!(reads_of_182(&h), 1);
     let before = h.itb.catalog_paths().len();
     // The next launch: say, an update that reads the new layout.
-    h.itb.change_layout("/pub/kur2024/182", "<th>Jenis</th>", "<th>Kategori</th>");
+    h.itb
+        .change_layout("/pub/kur2024/182", "<th>Jenis</th>", "<th>Kategori</th>");
     let again = h.again();
     again.run("itb.catalog").unwrap();
     assert_eq!(program(&again, "182").state, CatalogProgramState::Ready);
@@ -209,7 +303,12 @@ fn reads_elective_slot_codes_with_x_y_or_z_inside() {
     h.itb.change_layout("/pub/kur2024/154", "PL4111", "PL4XYZ");
     h.run("itb.catalog").unwrap();
     assert_eq!(program(&h, "182").state, CatalogProgramState::Ready);
-    assert!(program(&h, "182").required.iter().any(|r| r.code == "II40X0" && r.semester == 7.0));
+    assert!(
+        program(&h, "182")
+            .required
+            .iter()
+            .any(|r| r.code == "II40X0" && r.semester == 7.0)
+    );
     assert_eq!(program(&h, "154").state, CatalogProgramState::Ready);
     assert_eq!(course(&h, "PL4XYZ").unwrap()["owner"], "154");
 }
@@ -217,11 +316,15 @@ fn reads_elective_slot_codes_with_x_y_or_z_inside() {
 #[test]
 fn a_changed_program_list_is_a_vendor_change_and_stores_nothing() {
     let h = Launch::new(&[]);
-    h.itb.change_layout("/pub/kur2024", "No Prodi", "Kode Prodi");
+    h.itb
+        .change_layout("/pub/kur2024", "No Prodi", "Kode Prodi");
     let error = h.run("itb.catalog").unwrap_err();
     assert!(h.dataset("itb.catalog").is_none());
     assert_eq!(error.kind, ErrorKind::VendorChanged);
-    assert_eq!(error.message, "SIX's catalog program list: columns are \"Fakultas, Kode Prodi, Program Studi\"");
+    assert_eq!(
+        error.message,
+        "SIX's catalog program list: columns are \"Fakultas, Kode Prodi, Program Studi\""
+    );
     assert!(h.itb.catalog_paths().iter().all(|p| p == "/pub/kur2024"));
 }
 
@@ -264,7 +367,10 @@ fn reads_the_students_own_program_first() {
     });
     let h = Launch::new(&[("six.student", student)]);
     h.run("itb.catalog").unwrap();
-    assert_eq!(h.itb.catalog_paths()[..2], ["/pub/kur2024", "/pub/kur2024/154"]);
+    assert_eq!(
+        h.itb.catalog_paths()[..2],
+        ["/pub/kur2024", "/pub/kur2024/154"]
+    );
     assert_eq!(program(&h, "154").state, CatalogProgramState::Ready);
 }
 
@@ -281,10 +387,21 @@ fn without_six_reads_first_the_programs_offering_the_students_edunex_courses() {
     // In SIX's list order: Perencanaan Wilayah dan Kota (and its Cirebon copy), then Desain Komunikasi Visual.
     assert_eq!(
         h.itb.catalog_paths()[..4],
-        ["/pub/kur2024", "/pub/kur2024/154", "/pub/kur2024/156", "/pub/kur2024/174"]
+        [
+            "/pub/kur2024",
+            "/pub/kur2024/154",
+            "/pub/kur2024/156",
+            "/pub/kur2024/174"
+        ]
     );
-    assert_eq!(course(&h, "DK4073").unwrap()["name"], "Komunikasi Pemasaran");
-    assert_eq!(course(&h, "PL3002").unwrap()["name"], "Ekonomi dan Inovasi dalam Perencanaan");
+    assert_eq!(
+        course(&h, "DK4073").unwrap()["name"],
+        "Komunikasi Pemasaran"
+    );
+    assert_eq!(
+        course(&h, "PL3002").unwrap()["name"],
+        "Ekonomi dan Inovasi dalam Perencanaan"
+    );
 }
 
 #[test]
@@ -294,5 +411,10 @@ fn a_run_whose_session_ended_stores_nothing_more() {
     let current = || h.itb.catalog_paths().len() < 3;
     h.run_while("itb.catalog", &current).unwrap();
     let saved = catalog(&h);
-    assert!(saved.programs.iter().all(|p| p.state == CatalogProgramState::Pending));
+    assert!(
+        saved
+            .programs
+            .iter()
+            .all(|p| p.state == CatalogProgramState::Pending)
+    );
 }

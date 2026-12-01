@@ -91,7 +91,12 @@ impl PublicClient {
 
     /// The text of a page; requests wait their turn and keep the gap. `background`: this one's (the
     /// catalog's pages that don't name the Student's courses), else the client's.
-    pub fn text(&self, url: &str, accept: &str, background: Option<bool>) -> Result<String, ClientError> {
+    pub fn text(
+        &self,
+        url: &str,
+        accept: &str,
+        background: Option<bool>,
+    ) -> Result<String, ClientError> {
         let background = background.unwrap_or(self.background);
         // The catalog's pages that name the Student's courses go behind the Student's own SIX pages, the rest
         // behind those.
@@ -142,7 +147,12 @@ impl PublicClient {
         if response.status >= 400 {
             return Err(ClientError::page(
                 response.status,
-                format!("{} answered {} for {}", self.site, response.status, pathname(url)),
+                format!(
+                    "{} answered {} for {}",
+                    self.site,
+                    response.status,
+                    pathname(url)
+                ),
             ));
         }
         // The network's own sign-in answering for the site (#387), with a page that sends the browser there or a
