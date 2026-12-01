@@ -39,14 +39,22 @@ pub fn of_place(place: usize) -> Option<&'static str> {
 
 type Place = (String, String, String);
 
+thread_local! {
+    /// Where each move came from, for Back and for the top bar's back link.
+    static HISTORY: RefCell<Vec<Place>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The place Back goes to, if any (the top bar's back link names it).
+pub fn previous() -> Option<Place> {
+    HISTORY.with(|h| h.borrow().last().cloned())
+}
+
 /// Wires `Route.go` and `Route.back`; `changed` runs after every move (to refresh what the new screen shows).
 pub fn wire(window: &AppWindow, changed: impl Fn(&AppWindow) + 'static) {
-    let history: Rc<RefCell<Vec<Place>>> = Rc::default();
     let changed = Rc::new(changed);
     let route = window.global::<Route>();
     {
         let weak = window.as_weak();
-        let history = history.clone();
         let changed = changed.clone();
         route.on_go(move |screen, key, tab| {
             let Some(w) = weak.upgrade() else { return };
@@ -63,7 +71,7 @@ pub fn wire(window: &AppWindow, changed: impl Fn(&AppWindow) + 'static) {
             if here == there {
                 return;
             }
-            history.borrow_mut().push(here);
+            HISTORY.with(|h| h.borrow_mut().push(here));
             set(&w, &there);
             changed(&w);
         });
@@ -72,7 +80,7 @@ pub fn wire(window: &AppWindow, changed: impl Fn(&AppWindow) + 'static) {
         let weak = window.as_weak();
         route.on_back(move || {
             let Some(w) = weak.upgrade() else { return };
-            let Some(there) = history.borrow_mut().pop() else {
+            let Some(there) = HISTORY.with(|h| h.borrow_mut().pop()) else {
                 return;
             };
             set(&w, &there);

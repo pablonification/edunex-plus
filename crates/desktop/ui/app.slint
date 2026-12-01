@@ -12,8 +12,19 @@ import { PresenceScreen, PresencePage } from "screens/presence.slint";
 import { GradesScreen, GradesPage } from "screens/grades.slint";
 import { PlanScreen, PlanPage } from "screens/plan.slint";
 import { Route } from "route.slint";
+import { ShellPage } from "shell/page.slint";
+import { Banner } from "shell/banner.slint";
+import { AlertsPanel } from "shell/alerts.slint";
+import { SearchPalette } from "shell/search.slint";
+import { SettingsDialog } from "shell/settings.slint";
+import { ReportDialog } from "shell/report.slint";
+import { Welcome } from "shell/welcome.slint";
+import { ConfirmBox, Toast } from "shell/overlays.slint";
+import { Scrim } from "shell/parts.slint";
 
 export { Theme } from "theme.slint";
+export { ShellPage } from "shell/page.slint";
+export { SourceRowData, AlertRowData, AlertGroupData, SearchRowData, SearchGroupData, ChipData, SettingRowData, SettingGroupData, PreviewCourseData, ProblemData, WayData, LicenceData } from "shell/data.slint";
 export { NavData, CourseData, StatusData, DayData, StepData, NowData, NeedData, ChangeData, CourseRowData, SourceData } from "data.slint";
 import { StatusPanel } from "status-panel.slint";
 export { Route } from "route.slint";
@@ -40,21 +51,17 @@ export component AppWindow inherits Window {
     in property <[CourseData]> courses;
     in property <string> account-name;
     in property <string> account-initials;
+    in property <string> account-line;
     in property <string> settings-label;
-    in property <string> search-label;
-    in property <string> alerts-label;
-    in property <string> status-title;
-    in property <string> status-text;
-    in property <bool> status-live;
-    in property <[SourceData]> sources;
-    in property <string> pdf-label;
-    // Beranda.
+    // The course whose page is open (its row highlighted).
+    in property <string> active-course;
 
     callback navigate(int);
     callback toggle-theme;
     callback toggle-language;
     callback sign-in(int);
     callback open-pdf;
+    callback open-course(string);
 
     title: "Edunex Plus (Slint)";
     preferred-width: 1280px;
@@ -67,7 +74,14 @@ export component AppWindow inherits Window {
     /// Scrolls Beranda to a share of its height (the scripted run).
     keys := FocusScope {
         key-pressed(event) => {
+            if event.text == Key.Escape {
+                ShellPage.close-overlays();
+                return accept;
+            }
             if event.modifiers.control && !event.modifiers.shift {
+                if event.text == "k" || event.text == "K" { ShellPage.open-search(); return accept; }
+                if event.text == "," { ShellPage.open-settings(false); return accept; }
+                if event.text == "[" { ShellPage.close-overlays(); Route.back(); return accept; }
                 if event.text == "1" { navigate(0); return accept; }
                 if event.text == "2" { navigate(1); return accept; }
                 if event.text == "3" { navigate(2); return accept; }
@@ -92,25 +106,22 @@ export component AppWindow inherits Window {
                 courses-label: courses-label;
                 course-colors-label: course-colors-label;
                 courses: courses;
+                active-course: active-course;
                 account-name: account-name;
                 account-initials: account-initials;
+                account-line: account-line;
                 settings-label: settings-label;
                 navigate(i) => {
                     navigate(i);
                 }
+                open-course(code) => {
+                    open-course(code);
+                }
             }
             VerticalLayout {
                 horizontal-stretch: 1;
-                TopBar {
-                    search-label: search-label;
-                    alerts-label: alerts-label;
-                    status-title: status-title;
-                    status-text: status-text;
-                    status-live: status-live;
-                    status-clicked(x, y) => {
-                        panel.show();
-                    }
-                }
+                top := TopBar { }
+                if ShellPage.banner-shown: Banner { }
                 if Route.screen == "home": HomeScreen { vertical-stretch: 1; }
                 if Route.screen == "tasks": TasksScreen { vertical-stretch: 1; }
                 if Route.screen == "task": TaskScreen { vertical-stretch: 1; }
@@ -124,21 +135,68 @@ export component AppWindow inherits Window {
         }
     }
 
-    panel := PopupWindow {
-        x: root.width - 340px - 20px;
-        y: 58px;
-        width: 340px;
-        StatusPanel {
-            title: status-title;
-            sources: sources;
-            pdf-label: pdf-label;
-            sign-in(i) => {
-                sign-in(i);
-            }
-            open-pdf => {
-                open-pdf();
-            }
-        }
+    // What opens over the screen. A click outside a panel closes it.
+    if ShellPage.status-open || ShellPage.alerts-open: TouchArea {
+        clicked => { ShellPage.close-overlays(); }
+    }
+    if ShellPage.status-open: StatusPanel {
+        x: top.status-right - self.width;
+        y: 48px;
+    }
+    if ShellPage.alerts-open: AlertsPanel {
+        x: max(8px, top.bell-right - self.width);
+        y: 48px;
+    }
+    if ShellPage.search-open: Scrim {
+        still: true;
+        dismiss => { ShellPage.close-overlays(); }
+    }
+    if ShellPage.search-open: search := SearchPalette {
+        width: min(620px, root.width - 48px);
+        x: (root.width - self.width) / 2;
+        y: root.height * 0.12;
+        /// The keyboard back on the window once an overlay has gone.
+    public function refocus() {
+        keys.focus();
+    }
+
+    init => { self.focus-field(); }
+    }
+    if ShellPage.settings-open: Scrim {
+        dismiss => { ShellPage.close-overlays(); }
+    }
+    if ShellPage.settings-open: SettingsDialog {
+        width: min(600px, root.width - 48px);
+        height: min(720px, root.height * 0.86);
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+    }
+    if ShellPage.report-open: Scrim {
+        dismiss => { ShellPage.report-close(); }
+    }
+    if ShellPage.report-open: ReportDialog {
+        width: min(600px, root.width - 48px);
+        height: min(720px, root.height * 0.86);
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+    }
+    if ShellPage.confirm-open: Scrim {
+        dismiss => { ShellPage.close-overlays(); }
+    }
+    if ShellPage.confirm-open: ConfirmBox {
+        width: min(420px, root.width - 48px);
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+    }
+    if ShellPage.welcome: Welcome { }
+    if ShellPage.toast-shown: Toast {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - 20px;
+    }
+
+    /// The keyboard back on the window once an overlay has gone.
+    public function refocus() {
+        keys.focus();
     }
 
     init => {

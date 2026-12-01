@@ -1,0 +1,425 @@
+// The shell's small parts, as src/app/ui/controls.tsx, display.tsx and overlays.tsx draw them: the tokens
+// theme.slint doesn't have yet, buttons in their variants (with a busy spinner), the icon button, the switch, the
+// segmented control, key caps, a source's logo, and a dialog's frame over the scrim.
+import { Theme } from "../theme.slint";
+import { Icon, Mid, FocusRing } from "../widgets.slint";
+
+// Tokens of src/app/styles.css the shell needs beyond theme.slint's (the lead can move them there).
+export global Tones {
+    out property <color> danger-bg: Theme.dark ? #3a1c19 : #fde7e4;
+    out property <color> success-bg: Theme.dark ? #12301f : #dcf4e5;
+    out property <color> fill: Theme.dark ? #232327 : #f4f4f6;
+    out property <color> stage: #04050a;
+    out property <color> scrim: Theme.dark ? #00000073 : #00000040;
+    out property <color> itb-bg: Theme.dark ? #271d3a : #f3ecfd;
+    out property <color> itb-fg: Theme.dark ? #c4b0f5 : #6338b8;
+    out property <length> r-item: 6px;
+    out property <length> r-dialog: 16px;
+    out property <duration> base: 200ms;
+}
+
+// The spinner (Icons.Loader, animate-spin).
+export component Spinner inherits Rectangle {
+    in property <length> size: 14px;
+    in property <color> tint: Theme.faint;
+    width: size;
+    min-height: size;
+    accessible-role: none;
+    Image {
+        source: @image-url("../../icons/shell/loader.svg");
+        width: size;
+        height: size;
+        colorize: tint;
+        transform-rotation: (animation-tick() / 1ms) * 0.36deg;
+    }
+}
+
+// A button (Button in controls.tsx): sm is 28 px tall. variant 0 secondary, 1 primary, 2 danger, 3 ghost.
+export component SmallButton {
+    in property <string> text;
+    in property <string> said;
+    in property <int> variant;
+    in property <bool> busy;
+    in property <bool> enabled: true;
+    in property <bool> has-icon;
+    in property <image> icon;
+    in property <length> tall: 28px;
+    callback clicked;
+    min-width: content.preferred-width;
+    height: tall;
+    accessible-role: button;
+    accessible-label: said != "" ? said : text;
+    accessible-enabled: enabled && !busy;
+    accessible-action-default => { if enabled && !busy { clicked(); } }
+    forward-focus: focus;
+    opacity: enabled ? 1 : 0.5;
+
+    focus := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                if !busy { clicked(); }
+                return accept;
+            }
+            reject
+        }
+    }
+    Rectangle {
+        border-radius: Theme.r-control;
+        background: variant == 1 ? (touch.has-hover ? Theme.accent-hover : Theme.accent)
+            : variant == 2 ? (touch.has-hover ? Tones.danger-bg : Theme.surface)
+            : variant == 3 ? (touch.has-hover ? Theme.hover : transparent)
+            : (touch.has-hover ? Theme.hover : Theme.surface);
+        border-width: variant == 1 || variant == 3 ? 0px : 1px;
+        border-color: Theme.edge;
+        animate background { duration: Theme.quick; }
+    }
+    FocusRing { on: focus.has-focus; }
+    content := HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 6px;
+        alignment: center;
+        if busy: Spinner {
+            tint: variant == 1 ? Theme.on-accent : Theme.muted;
+        }
+        if has-icon && !busy: Icon {
+            source: icon;
+            size: 14px;
+            tint: variant == 1 ? Theme.on-accent : variant == 2 ? Theme.danger-fg : Theme.fg;
+        }
+        Text {
+            text: root.text;
+            font-size: Theme.small;
+            font-weight: 600;
+            vertical-alignment: center;
+            color: variant == 1 ? Theme.on-accent : variant == 2 ? Theme.danger-fg : Theme.fg;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            focus.focus();
+            if !busy { root.clicked(); }
+        }
+    }
+}
+
+// An icon-only button (IconButton): 32 px, or 24 / 28 for sm.
+export component IconButton {
+    in property <image> icon;
+    in property <string> label;
+    in property <length> box: 32px;
+    in property <length> glyph: 16px;
+    in property <color> tint: Theme.muted;
+    callback clicked;
+    width: box;
+    height: box;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { clicked(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    Rectangle {
+        border-radius: Theme.r-control;
+        background: touch.has-hover ? Theme.hover : transparent;
+    }
+    FocusRing { on: focus.has-focus; }
+    Icon {
+        source: icon;
+        size: glyph;
+        tint: touch.has-hover ? Theme.fg : root.tint;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    @children
+}
+
+// A switch (Switch in controls.tsx): 32 × 18, the accent when on.
+export component Switch {
+    in property <bool> on;
+    in property <string> label;
+    callback toggled;
+    width: 32px;
+    height: 18px;
+    accessible-role: switch;
+    accessible-label: label;
+    accessible-checkable: true;
+    accessible-checked: on;
+    accessible-action-default => { toggled(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                toggled();
+                return accept;
+            }
+            reject
+        }
+    }
+    track := Rectangle {
+        border-radius: 9px;
+        background: on ? Theme.accent : Theme.meter-track;
+        animate background { duration: Theme.quick; }
+        Rectangle {
+            x: on ? parent.width - 16px : 2px;
+            y: 2px;
+            width: 14px;
+            height: 14px;
+            border-radius: 7px;
+            background: #ffffff;
+            drop-shadow-blur: 2px;
+            drop-shadow-color: #00000033;
+            animate x { duration: Theme.quick; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+        }
+    }
+    Rectangle {
+        x: -3px;
+        y: -3px;
+        width: parent.width + 6px;
+        height: parent.height + 6px;
+        border-radius: 12px;
+        border-width: focus.has-focus ? 2px : 0px;
+        border-color: Theme.focus;
+    }
+    TouchArea {
+        clicked => {
+            focus.focus();
+            toggled();
+        }
+    }
+}
+
+// A segmented control (Segmented): the picked one raised on a sunken track.
+export component Segmented {
+    in property <[string]> options;
+    in property <int> picked;
+    in property <string> label;
+    callback pick(int);
+    height: 30px;
+    accessible-role: tab-list;
+    accessible-label: label;
+    Rectangle {
+        border-radius: Theme.r-control;
+        background: Tones.fill;
+    }
+    HorizontalLayout {
+        padding: 2px;
+        spacing: 2px;
+        for option[i] in options: Rectangle {
+            min-width: word.preferred-width + 20px;
+            border-radius: Tones.r-item;
+            background: i == picked ? Theme.raised : (seg-touch.has-hover ? Theme.hover : transparent);
+            drop-shadow-blur: i == picked ? 2px : 0px;
+            drop-shadow-color: #0000001f;
+            accessible-role: tab;
+            accessible-label: option;
+            accessible-item-selected: i == picked;
+            accessible-action-default => { pick(i); }
+            seg-focus := FocusScope {
+                key-pressed(event) => {
+                    if event.text == " " || event.text == "\n" {
+                        pick(i);
+                        return accept;
+                    }
+                    reject
+                }
+            }
+            FocusRing {
+                on: seg-focus.has-focus;
+                radius: Tones.r-item;
+            }
+            word := Text {
+                text: option;
+                font-size: Theme.small;
+                font-weight: i == picked ? 600 : 500;
+                color: i == picked ? Theme.fg : Theme.muted;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            seg-touch := TouchArea {
+                clicked => {
+                    seg-focus.focus();
+                    pick(i);
+                }
+            }
+        }
+    }
+}
+
+// A key cap (Kbd).
+export component Kbd inherits Rectangle {
+    in property <string> key;
+    width: cap.preferred-width + 8px;
+    height: 18px;
+    border-radius: Theme.r-tag;
+    border-width: 1px;
+    border-color: Theme.edge;
+    background: Theme.sunken;
+    accessible-role: none;
+    cap := Text {
+        text: key;
+        font-size: Theme.micro;
+        color: Theme.muted;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+// A source's logo as a rounded tile (SourceLogo): 0 Edunex (on white), 1 SIX, 2 ITB (its calendar).
+export component SourceLogo inherits Rectangle {
+    in property <int> source;
+    in property <length> size: 32px;
+    width: size;
+    height: size;
+    border-radius: size * 0.23;
+    clip: true;
+    background: source == 0 ? #ffffff : source == 2 ? Tones.itb-bg : transparent;
+    accessible-role: none;
+    if source == 0: Image {
+        source: @image-url("../../images/edunex.png");
+        width: size * 0.84;
+        height: size * 0.84;
+        image-fit: contain;
+    }
+    if source == 1: Image {
+        source: @image-url("../../images/six.png");
+        width: size;
+        height: size;
+    }
+    if source == 2: Image {
+        source: @image-url("../../icons/calendar.svg");
+        width: size * 0.55;
+        height: size * 0.55;
+        colorize: Tones.itb-fg;
+    }
+    if source == 0: Rectangle {
+        border-radius: size * 0.23;
+        border-width: 1px;
+        border-color: #0000001a;
+    }
+}
+
+// How a source is doing, beside its name (StateMark): see SourceRowData.mark.
+export component StateMark inherits Rectangle {
+    in property <int> mark;
+    width: 14px;
+    height: 14px;
+    accessible-role: none;
+    if mark == 0 || mark == 3: Rectangle {
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: mark == 0 ? Theme.live : Theme.meter-warning;
+    }
+    if mark == 6: Rectangle {
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: Theme.faint;
+    }
+    if mark == 1: Spinner { }
+    if mark == 2: Icon {
+        source: @image-url("../../icons/shell/wifi-off.svg");
+        size: 14px;
+        tint: Theme.faint;
+    }
+    if mark == 4: Icon {
+        source: @image-url("../../icons/shell/alert-triangle.svg");
+        size: 14px;
+        tint: Theme.danger-fg;
+    }
+    if mark == 5: Icon {
+        source: @image-url("../../icons/shell/clipboard-check.svg");
+        size: 14px;
+        tint: Theme.warning-fg;
+    }
+}
+
+// The scrim behind a dialog: a click on it closes the dialog.
+export component Scrim inherits Rectangle {
+    in property <bool> still;
+    callback dismiss;
+    background: Tones.scrim;
+    opacity: 0;
+    init => { root.opacity = 1; }
+    animate opacity { duration: still ? 0ms : Theme.quick; easing: cubic-bezier(0.2, 0, 0, 1); }
+    TouchArea {
+        clicked => { dismiss(); }
+    }
+}
+
+// A dialog's box (Dialog in overlays.tsx): 600 wide at most, 720 tall at most, title bar, a body that scrolls.
+export component DialogFrame inherits Rectangle {
+    in property <string> title;
+    in property <bool> has-back;
+    in property <string> back-label;
+    in property <string> close-label;
+    callback close;
+    callback go-back;
+    border-radius: Tones.r-dialog;
+    background: Theme.raised;
+    border-width: 1px;
+    border-color: Theme.dark ? #ffffff1a : #0000001a;
+    drop-shadow-blur: 80px;
+    drop-shadow-offset-y: 24px;
+    drop-shadow-color: #00000059;
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: title;
+    opacity: 0;
+    init => { root.opacity = 1; }
+    animate opacity { duration: Tones.base; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+    VerticalLayout {
+        HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 12px;
+            padding-top: 12px;
+            padding-bottom: 12px;
+            spacing: 6px;
+            if has-back: IconButton {
+                icon: @image-url("../../icons/shell/chevron-left.svg");
+                label: back-label;
+                box: 28px;
+                clicked => { go-back(); }
+            }
+            Text {
+                text: title;
+                font-size: Theme.title;
+                font-weight: 600;
+                color: Theme.fg;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                accessible-role: none;
+            }
+            IconButton {
+                icon: @image-url("../../icons/shell/x.svg");
+                label: close-label;
+                box: 28px;
+                clicked => { close(); }
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.line;
+        }
+        @children
+    }
+}
+
+// A card: raised, rounded, its rows split by hairlines (Card with divide-y).
+export component Card inherits Rectangle {
+    border-radius: Theme.r-card;
+    border-width: 1px;
+    border-color: Theme.edge;
+    background: Theme.surface;
+    clip: true;
+}

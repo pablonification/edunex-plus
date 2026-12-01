@@ -1,19 +1,79 @@
-// The shell: sidebar and top bar.
+// The shell (src/app/shell/shell.tsx): the sidebar and the top bar.
 import { Theme } from "theme.slint";
 import { NavData, CourseData } from "data.slint";
-import { Icon, Mid, FocusRing, NavButton, CourseButton } from "widgets.slint";
+import { Icon, Mid, FocusRing, NavButton, Dot } from "widgets.slint";
+import { ShellPage } from "shell/page.slint";
+import { SmallButton, IconButton, Kbd, StateMark, Tones } from "shell/parts.slint";
+
+// A course in the sidebar: its dot, code and name; it opens the course (highlighted while open).
+component CourseRow {
+    in property <CourseData> course;
+    in property <bool> active;
+    callback clicked;
+    height: 34px;
+    accessible-role: button;
+    accessible-label: course.code + ", " + course.name;
+    accessible-action-default => { clicked(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    Rectangle {
+        border-radius: Theme.r-control;
+        background: active ? Theme.selected : touch.has-hover ? Theme.hover : transparent;
+    }
+    FocusRing { on: focus.has-focus; }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+        Dot {
+            light: course.light;
+            dark: course.dark;
+        }
+        Text {
+            text: course.code;
+            font-size: Theme.body;
+            font-weight: active ? 600 : 500;
+            color: Theme.fg;
+            vertical-alignment: center;
+        }
+        Text {
+            text: course.name;
+            font-size: Theme.small;
+            color: Theme.muted;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+    }
+    touch := TouchArea {
+        clicked => {
+            focus.focus();
+            root.clicked();
+        }
+    }
+}
 
 export component Sidebar inherits Rectangle {
     in property <[NavData]> nav;
     in property <int> selected;
+    in property <string> active-course;
     in property <string> menu-label;
     in property <string> courses-label;
     in property <string> course-colors-label;
     in property <[CourseData]> courses;
     in property <string> account-name;
     in property <string> account-initials;
+    in property <string> account-line;
     in property <string> settings-label;
     callback navigate(int);
+    callback open-course(string);
     width: 248px;
     background: Theme.sidebar;
 
@@ -49,27 +109,14 @@ export component Sidebar inherits Rectangle {
             }
         }
 
-        // The places, with the selection's highlight gliding to the pick (the bake-off's transition:
-        // --duration-quick, --ease-out, as SlidingHighlight).
-        Rectangle {
-            height: nav.length * 36px - 2px;
+        // The places: the one the route sits under is highlighted at once (Electron's sidebar doesn't glide).
+        VerticalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            spacing: 2px;
             accessible-role: list;
             accessible-label: menu-label;
-
-            highlight := Rectangle {
-                x: 12px;
-                width: parent.width - 24px;
-                height: 34px;
-                y: selected * 36px;
-                border-radius: Theme.r-control;
-                background: Theme.selected;
-                animate y { duration: Theme.quick; easing: cubic-bezier(0.16, 1, 0.3, 1); }
-            }
-
             for item[i] in nav: NavButton {
-                x: 12px;
-                y: i * 36px;
-                width: parent.width - 24px;
                 item: item;
                 active: i == selected;
                 shortcut: "Ctrl+\{i + 1}";
@@ -86,7 +133,7 @@ export component Sidebar inherits Rectangle {
             padding-top: 24px;
             spacing: 2px;
             vertical-stretch: 1;
-            HorizontalLayout {
+            if courses.length > 0: HorizontalLayout {
                 padding-left: 10px;
                 padding-right: 4px;
                 padding-bottom: 4px;
@@ -98,25 +145,19 @@ export component Sidebar inherits Rectangle {
                     vertical-alignment: center;
                     horizontal-stretch: 1;
                 }
-                Rectangle {
-                    width: 24px;
-                    height: 24px;
-                    accessible-role: button;
-                    accessible-label: course-colors-label;
-                    palette-focus := FocusScope { }
-                    FocusRing {
-                        on: palette-focus.has-focus;
-                        radius: Theme.r-tag;
-                    }
-                    Icon {
-                        source: @image-url("../icons/palette.svg");
-                        size: 14px;
-                        tint: Theme.faint;
-                    }
+                IconButton {
+                    icon: @image-url("../icons/palette.svg");
+                    label: course-colors-label;
+                    box: 24px;
+                    glyph: 14px;
+                    tint: Theme.faint;
+                    clicked => { ShellPage.open-settings(true); }
                 }
             }
-            for course in courses: CourseButton {
+            for course in courses: CourseRow {
                 course: course;
+                active: course.code == active-course;
+                clicked => { open-course(course.code); }
             }
             Rectangle {
                 vertical-stretch: 1;
@@ -132,10 +173,30 @@ export component Sidebar inherits Rectangle {
             height: 56px;
             accessible-role: button;
             accessible-label: account-name + ", " + settings-label;
-            account-focus := FocusScope { }
+            accessible-description: ShellPage.nav-settings-tip;
+            accessible-action-default => { ShellPage.open-settings(false); }
+            account-focus := FocusScope {
+                key-pressed(event) => {
+                    if event.text == " " || event.text == "\n" {
+                        ShellPage.open-settings(false);
+                        return accept;
+                    }
+                    reject
+                }
+            }
+            Rectangle {
+                x: 8px;
+                y: 8px;
+                width: parent.width - 16px;
+                height: parent.height - 16px;
+                border-radius: Theme.r-control;
+                background: account-touch.has-hover ? Theme.hover : transparent;
+            }
             FocusRing {
-                x: 6px;
-                width: parent.width - 12px;
+                x: 8px;
+                y: 8px;
+                width: parent.width - 16px;
+                height: parent.height - 16px;
                 on: account-focus.has-focus;
             }
             HorizontalLayout {
@@ -149,11 +210,16 @@ export component Sidebar inherits Rectangle {
                         border-radius: 14px;
                         background: Theme.info-bg;
                     }
-                    Text {
+                    if account-initials != "": Text {
                         text: account-initials;
                         font-size: Theme.micro;
                         font-weight: 700;
                         color: Theme.info-fg;
+                    }
+                    if account-initials == "": Icon {
+                        source: @image-url("../icons/shell/user.svg");
+                        size: 14px;
+                        tint: Theme.info-fg;
                     }
                 }
                 VerticalLayout {
@@ -167,14 +233,38 @@ export component Sidebar inherits Rectangle {
                         overflow: elide;
                     }
                     Text {
-                        text: settings-label;
+                        text: account-line;
                         font-size: Theme.caption;
                         color: Theme.faint;
+                        overflow: elide;
                     }
                 }
-                Icon {
-                    source: @image-url("../icons/settings.svg");
-                    tint: Theme.faint;
+                Mid {
+                    w: 16px;
+                    h: 16px;
+                    Icon {
+                        source: @image-url("../icons/settings.svg");
+                        tint: Theme.faint;
+                    }
+                    // A newer version is out.
+                    if ShellPage.update-dot: Rectangle {
+                        x: 11px;
+                        y: -3px;
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 4px;
+                        border-width: 2px;
+                        border-color: Theme.sidebar;
+                        background: Theme.accent;
+                        accessible-role: text;
+                        accessible-label: ShellPage.update-said;
+                    }
+                }
+            }
+            account-touch := TouchArea {
+                clicked => {
+                    account-focus.focus();
+                    ShellPage.open-settings(false);
                 }
             }
         }
@@ -184,12 +274,9 @@ export component Sidebar inherits Rectangle {
 // ---------------------------------------------------------------- top bar
 
 export component TopBar inherits Rectangle {
-    in property <string> search-label;
-    in property <string> alerts-label;
-    in property <string> status-title;
-    in property <string> status-text;
-    in property <bool> status-live;
-    callback status-clicked(length, length);
+    // Where the bell's and the status's right edges are: their panels hang from them (align end).
+    out property <length> bell-right: bell.absolute-position.x + bell.width;
+    out property <length> status-right: status.absolute-position.x + status.width;
     height: 52px;
 
     Rectangle {
@@ -200,126 +287,159 @@ export component TopBar inherits Rectangle {
 
     HorizontalLayout {
         padding-right: 20px;
-        padding-left: 20px;
-        padding-top: 10px;
-        padding-bottom: 10px;
-        spacing: 4px;
-        alignment: end;
+        // The back button sits 6 px into the padding, its words level with the screen's title (-ml-1.5).
+        padding-left: ShellPage.back-shown ? 14px : 20px;
+        spacing: 12px;
 
-        // Quick search's way in (the palette itself isn't in the slice).
-        search := Rectangle {
-            width: 208px;
-            height: 32px;
-            border-radius: Theme.r-control;
-            border-width: 1px;
-            border-color: Theme.edge;
-            background: search-touch.has-hover ? Theme.hover : Theme.surface;
-            accessible-role: button;
-            accessible-label: search-label;
-            search-focus := FocusScope { }
-            FocusRing {
-                on: search-focus.has-focus;
-            }
-            search-touch := TouchArea { }
-            HorizontalLayout {
-                padding-left: 10px;
-                padding-right: 8px;
-                spacing: 8px;
-                Icon {
-                    source: @image-url("../icons/search.svg");
-                    size: 14px;
-                    tint: Theme.muted;
-                }
-                Text {
-                    text: search-label;
-                    font-size: Theme.small;
-                    color: Theme.muted;
-                    vertical-alignment: center;
-                    horizontal-stretch: 1;
-                }
-                for key in ["Ctrl", "K"]: Mid {
-                  w: key-text.preferred-width + 8px;
-                  h: 18px;
-                  Rectangle {
-                    border-radius: Theme.r-tag;
-                    border-width: 1px;
-                    border-color: Theme.edge;
-                    background: Theme.sunken;
-                    key-text := Text {
-                        text: key;
-                        font-size: Theme.micro;
-                        color: Theme.muted;
-                    }
-                  }
-                }
+        // Back to where the Student came from, on a Task, an exam or a course page (TopBar's back button).
+        if ShellPage.back-shown: VerticalLayout {
+            alignment: center;
+            back := SmallButton {
+                text: ShellPage.back-label;
+                said: ShellPage.back-said;
+                variant: 3;
+                has-icon: true;
+                icon: @image-url("../icons/shell/chevron-left.svg");
+                max-width: 280px;
+                accessible-description: ShellPage.back-tip;
+                clicked => { ShellPage.back(); }
             }
         }
-
         Rectangle {
-            width: 32px;
-            height: 32px;
-            border-radius: Theme.r-control;
-            background: bell-touch.has-hover ? Theme.hover : transparent;
-            accessible-role: button;
-            accessible-label: alerts-label;
-            bell-focus := FocusScope { }
-            FocusRing {
-                on: bell-focus.has-focus;
-            }
-            bell-touch := TouchArea { }
-            Icon {
-                source: @image-url("../icons/bell.svg");
-                tint: Theme.muted;
-            }
+            horizontal-stretch: 1;
         }
 
-        // The data status: quiet while every source is fresh; it opens each source in words.
-        status := Rectangle {
-            height: 32px;
-            width: status-row.preferred-width + 20px;
-            border-radius: Theme.r-control;
-            background: status-touch.has-hover ? Theme.hover : transparent;
-            accessible-role: button;
-            accessible-label: status-title + ": " + status-text;
-            accessible-action-default => { status-clicked(status.absolute-position.x, status.absolute-position.y + status.height); }
-            status-focus := FocusScope {
-                key-pressed(event) => {
-                    if event.text == " " || event.text == "\n" {
-                        status-clicked(status.absolute-position.x, status.absolute-position.y + status.height);
-                        return accept;
-                    }
-                    reject
-                }
-            }
-            FocusRing {
-                on: status-focus.has-focus;
-            }
-            status-touch := TouchArea {
-                clicked => {
-                    status-clicked(status.absolute-position.x, status.absolute-position.y + status.height);
-                }
-            }
-            status-row := HorizontalLayout {
-                padding-left: 10px;
-                spacing: 8px;
-                Mid {
-                    w: 8px;
-                    h: 8px;
-                    Rectangle {
-                        border-radius: 4px;
-                        background: status-live ? Theme.live : Theme.faint;
+        HorizontalLayout {
+            padding-top: 10px;
+            padding-bottom: 10px;
+            spacing: 4px;
+
+            // Quick search's way in, with its shortcut.
+            search := Rectangle {
+                width: 208px;
+                height: 32px;
+                border-radius: Theme.r-control;
+                border-width: 1px;
+                border-color: Theme.edge;
+                background: search-touch.has-hover ? Theme.hover : Theme.surface;
+                accessible-role: button;
+                accessible-label: ShellPage.search-label;
+                accessible-description: ShellPage.search-key;
+                accessible-action-default => { ShellPage.open-search(); }
+                search-focus := FocusScope {
+                    key-pressed(event) => {
+                        if event.text == " " || event.text == "\n" {
+                            ShellPage.open-search();
+                            return accept;
+                        }
+                        reject
                     }
                 }
-                Text {
-                    text: status-text;
-                    font-size: Theme.small;
-                    font-weight: 500;
-                    color: status-touch.has-hover ? Theme.fg : Theme.muted;
-                    vertical-alignment: center;
+                FocusRing {
+                    on: search-focus.has-focus;
+                }
+                search-touch := TouchArea {
+                    clicked => { ShellPage.open-search(); }
+                }
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 8px;
+                    spacing: 8px;
+                    Icon {
+                        source: @image-url("../icons/search.svg");
+                        size: 14px;
+                        tint: search-touch.has-hover ? Theme.fg : Theme.muted;
+                    }
+                    Text {
+                        text: ShellPage.search-label;
+                        font-size: Theme.small;
+                        color: search-touch.has-hover ? Theme.fg : Theme.muted;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    HorizontalLayout {
+                        spacing: 2px;
+                        alignment: center;
+                        for key in ["Ctrl", "K"]: VerticalLayout {
+                            alignment: center;
+                            Kbd { key: key; }
+                        }
+                    }
+                }
+            }
+
+            // The bell, with what's unread on it.
+            bell := IconButton {
+                icon: @image-url("../icons/bell.svg");
+                label: ShellPage.bell-label;
+                clicked => { ShellPage.toggle-alerts(); }
+                if ShellPage.bell-badge != "": Rectangle {
+                    x: parent.width - self.width - 2px;
+                    y: 2px;
+                    height: 15px;
+                    width: max(15px, badge.preferred-width + 8px);
+                    border-radius: 7.5px;
+                    background: Theme.accent;
+                    accessible-role: none;
+                    badge := Text {
+                        text: ShellPage.bell-badge;
+                        font-size: Theme.micro;
+                        font-weight: 600;
+                        color: Theme.on-accent;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // The data status: quiet while every source is fresh, named when one needs the Student.
+            status := Rectangle {
+                height: 32px;
+                width: status-row.preferred-width;
+                border-radius: Theme.r-control;
+                background: ShellPage.status-tint == 2 ? Tones.danger-bg
+                    : ShellPage.status-tint == 1 ? Theme.warning-bg
+                    : status-touch.has-hover ? Theme.hover : transparent;
+                animate background { duration: Theme.quick; }
+                accessible-role: button;
+                accessible-label: ShellPage.status-said;
+                accessible-action-default => { ShellPage.toggle-status(); }
+                status-focus := FocusScope {
+                    key-pressed(event) => {
+                        if event.text == " " || event.text == "\n" {
+                            ShellPage.toggle-status();
+                            return accept;
+                        }
+                        reject
+                    }
+                }
+                FocusRing {
+                    on: status-focus.has-focus;
+                }
+                status-touch := TouchArea {
+                    clicked => { ShellPage.toggle-status(); }
+                }
+                status-row := HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        StateMark { mark: ShellPage.status-mark; }
+                    }
+                    Text {
+                        text: ShellPage.status-text;
+                        font-size: Theme.small;
+                        font-weight: 500;
+                        max-width: 220px;
+                        overflow: elide;
+                        color: ShellPage.status-tint == 2 ? Theme.danger-fg
+                            : ShellPage.status-tint == 1 ? Theme.warning-fg
+                            : status-touch.has-hover ? Theme.fg : Theme.muted;
+                        vertical-alignment: center;
+                    }
                 }
             }
         }
     }
 }
-
-// ---------------------------------------------------------------- Beranda

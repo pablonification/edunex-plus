@@ -1,0 +1,495 @@
+// The first run (src/app/shell/welcome.tsx): a dark stage, three steps (the promise, connecting Edunex and SIX,
+// reading the semester), one big pill that changes what it says, and the dots that say where the Student is.
+// Each step rises in as it comes (arrive-scene, 700 ms ease-out). Not drawn: the ASCII light, the sound, the
+// Student's own Beranda in the reading window (a frame stands for it).
+import { Theme } from "../theme.slint";
+import { Icon, FocusRing } from "../widgets.slint";
+import { ShellPage } from "page.slint";
+import { SourceLogo, Spinner, Segmented } from "parts.slint";
+
+global Stage {
+    out property <color> fg: #ececef;
+    out property <color> muted: #a8a8b0;
+    out property <color> faint: #97979d;
+    out property <color> warning: #f2c862;
+    out property <easing> scene: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+// The welcome's own button (.welcome-pill): 48 px, the accent's gradient, or glass beside it (quiet).
+component Pill {
+    in property <string> text;
+    in property <string> said;
+    in property <bool> busy;
+    in property <bool> quiet;
+    in property <string> key;
+    callback clicked;
+    height: 48px;
+    min-width: max(150px, face.preferred-width);
+    accessible-role: button;
+    accessible-label: said != "" ? said : text;
+    accessible-action-default => { clicked(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    body := Rectangle {
+        border-radius: 24px;
+        background: quiet ? #ffffff12 : @linear-gradient(180deg, #5891ff 0%, #2f6feb 50%, #2862de 100%);
+        border-width: 1px;
+        border-color: quiet ? #ffffff1a : #ffffff14;
+        drop-shadow-blur: quiet ? 0px : 28px;
+        drop-shadow-offset-y: 10px;
+        drop-shadow-color: #2f6feb80;
+        opacity: busy ? 0.85 : touch.has-hover ? 1 : 0.96;
+    }
+    FocusRing {
+        on: focus.has-focus;
+        radius: 24px;
+    }
+    face := HorizontalLayout {
+        padding-left: 24px;
+        padding-right: 24px;
+        spacing: 10px;
+        alignment: center;
+        if busy: VerticalLayout {
+            alignment: center;
+            Spinner { tint: #ffffff; size: 16px; }
+        }
+        Text {
+            text: root.text;
+            font-size: 15.5px;
+            font-weight: 600;
+            color: quiet ? #ebf0ffd9 : #ffffff;
+            vertical-alignment: center;
+            animate color { duration: 220ms; }
+        }
+        if key != "": VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 22px;
+                height: 22px;
+                border-radius: 6px;
+                background: #ffffff26;
+                Text {
+                    text: key;
+                    font-size: Theme.small;
+                    color: #ffffff;
+                }
+            }
+        }
+    }
+    touch := TouchArea {
+        clicked => {
+            focus.focus();
+            root.clicked();
+        }
+    }
+}
+
+// Rises in once, `delay` after the step came (arriveAt).
+component Arrive {
+    in property <duration> delay;
+    in property <length> rise: 12px;
+    property <bool> here;
+    opacity: here ? 1 : 0;
+    animate opacity { duration: 700ms; delay: delay; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+    init => { root.here = true; }
+    @children
+}
+
+// A hairline from a system to the app: dashed while apart, drawn solid as it connects.
+component Link inherits Rectangle {
+    in property <bool> on;
+    in property <bool> from-left;
+    width: 104px;
+    height: 2px;
+    for i in 13: Rectangle {
+        x: i * 8px;
+        width: 4px;
+        height: 2px;
+        background: #ffffff26;
+    }
+    Rectangle {
+        x: from-left ? 0px : parent.width - self.width;
+        width: on ? parent.width : 0px;
+        height: 2px;
+        border-radius: 1px;
+        background: #6f9bff;
+        animate width { duration: 700ms; easing: Stage.scene; }
+    }
+}
+
+// One system: its logo (a check once connected), its name, and who is signed in.
+component Tile {
+    in property <int> source;
+    in property <string> name;
+    in property <string> line;
+    in property <int> tone;
+    in property <string> hint;
+    in property <bool> connected;
+    in property <bool> connects;
+    in property <string> said;
+    callback connect;
+    width: 220px;
+    VerticalLayout {
+        spacing: 2px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 64px;
+                height: 64px;
+                border-radius: 15px;
+                background: #1b1b1e;
+                drop-shadow-blur: 24px;
+                drop-shadow-offset-y: 10px;
+                drop-shadow-color: #000000b3;
+                accessible-role: button;
+                accessible-enabled: connects;
+                accessible-label: said;
+                accessible-action-default => { if connects { connect(); } }
+                SourceLogo { source: root.source; size: 64px; }
+                if connected: Rectangle {
+                    x: 48px;
+                    y: 48px;
+                    width: 22px;
+                    height: 22px;
+                    border-radius: 11px;
+                    background: #22a35a;
+                    Icon {
+                        source: @image-url("../../icons/shell/check.svg");
+                        size: 12px;
+                        tint: #ffffff;
+                    }
+                }
+                if connects: TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { connect(); }
+                }
+            }
+        }
+        Rectangle { height: 14px; }
+        Text {
+            text: name;
+            font-size: Theme.lead;
+            font-weight: 600;
+            color: Stage.fg;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: line;
+            font-size: Theme.small;
+            color: tone == 2 ? Stage.warning : tone == 1 ? Stage.muted : Stage.faint;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if hint != "": Text {
+            text: hint;
+            font-size: Theme.caption;
+            color: Stage.faint;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+}
+
+component Mark inherits Image {
+    source: @image-url("../../images/edunex-plus.png");
+    accessible-role: none;
+}
+
+export component Welcome inherits Rectangle {
+    background: #04050a;
+    // Clicks stay on the stage.
+    TouchArea { }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == "\n" && ShellPage.welcome-step == 0 {
+                ShellPage.welcome-next();
+                return accept;
+            }
+            reject
+        }
+
+        // The language, top right.
+        HorizontalLayout {
+            x: parent.width - self.width - 16px;
+            y: 12px;
+            width: self.preferred-width;
+            height: 30px;
+            Segmented {
+                options: ["Indonesia", "English"];
+                picked: ShellPage.language-picked;
+                label: ShellPage.language-label;
+                pick(i) => { ShellPage.welcome-language(i); }
+            }
+        }
+
+        // The promise.
+        if ShellPage.welcome-step == 0: Arrive {
+            delay: 0ms;
+            VerticalLayout {
+                alignment: center;
+                spacing: 0px;
+                HorizontalLayout {
+                    alignment: center;
+                    Mark { width: 104px; height: 104px; }
+                }
+                Rectangle { height: 96px; }
+                Text {
+                    text: ShellPage.hello-line1 + "\n" + ShellPage.hello-line2;
+                    font-size: 50px;
+                    font-weight: 700;
+                    letter-spacing: -1.1px;
+                    color: Stage.fg;
+                    horizontal-alignment: center;
+                }
+                Rectangle { height: 16px; }
+                HorizontalLayout {
+                    alignment: center;
+                    Text {
+                        width: min(420px, self.preferred-width);
+                        text: ShellPage.hello-pitch;
+                        font-size: 17px;
+                        color: Stage.muted;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                }
+                Rectangle { height: 32px; }
+                HorizontalLayout {
+                    alignment: center;
+                    Pill {
+                        text: ShellPage.hello-start;
+                        key: "↵";
+                        clicked => { ShellPage.welcome-next(); }
+                    }
+                }
+            }
+        }
+
+        // Connecting: Edunex and SIX either side of the app.
+        if ShellPage.welcome-step == 1: Arrive {
+            delay: 0ms;
+            VerticalLayout {
+                alignment: center;
+                HorizontalLayout {
+                    alignment: center;
+                    Tile {
+                        source: 0;
+                        name: ShellPage.edunex-name;
+                        line: ShellPage.edunex-line;
+                        tone: ShellPage.edunex-tone;
+                        hint: ShellPage.edunex-hint;
+                        connected: ShellPage.edunex-in;
+                    }
+                    VerticalLayout {
+                        padding-top: 31px;
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        alignment: start;
+                        Link { on: ShellPage.edunex-in; from-left: true; }
+                    }
+                    VerticalLayout {
+                        alignment: start;
+                        Mark { width: 76px; height: 76px; }
+                    }
+                    VerticalLayout {
+                        padding-top: 31px;
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        alignment: start;
+                        Link { on: ShellPage.six-in; from-left: false; }
+                    }
+                    Tile {
+                        source: 1;
+                        name: ShellPage.six-name;
+                        line: ShellPage.six-line;
+                        tone: ShellPage.six-tone;
+                        hint: ShellPage.six-hint;
+                        connected: ShellPage.six-in;
+                        connects: ShellPage.six-connects;
+                        said: ShellPage.six-said;
+                        connect => { ShellPage.welcome-connect(1); }
+                    }
+                }
+                Rectangle { height: 80px; }
+                Text {
+                    text: ShellPage.connect-title;
+                    font-size: 38px;
+                    font-weight: 700;
+                    letter-spacing: -0.76px;
+                    color: Stage.fg;
+                    horizontal-alignment: center;
+                }
+                Rectangle { height: 16px; }
+                HorizontalLayout {
+                    alignment: center;
+                    Text {
+                        width: 500px;
+                        min-height: 52px;
+                        text: ShellPage.connect-lead;
+                        font-size: 17px;
+                        color: Stage.muted;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                }
+                Rectangle { height: 32px; }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 12px;
+                    if ShellPage.skip != "": Pill {
+                        text: ShellPage.skip;
+                        quiet: true;
+                        clicked => { ShellPage.welcome-skip(); }
+                    }
+                    Pill {
+                        text: ShellPage.pill;
+                        said: ShellPage.pill-said;
+                        busy: ShellPage.pill-busy;
+                        clicked => { ShellPage.welcome-connect(-1); }
+                    }
+                }
+                Rectangle { height: 12px; }
+                Text {
+                    height: 18px;
+                    text: ShellPage.waiting-hint;
+                    font-size: Theme.small;
+                    color: Stage.faint;
+                    horizontal-alignment: center;
+                }
+                Rectangle { height: 12px; }
+                HorizontalLayout {
+                    alignment: center;
+                    Text {
+                        width: 520px;
+                        text: ShellPage.read-only;
+                        font-size: Theme.caption;
+                        color: Stage.faint;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+
+        // Reading the semester.
+        if ShellPage.welcome-step == 2: Arrive {
+            delay: 0ms;
+            VerticalLayout {
+                alignment: center;
+                HorizontalLayout {
+                    alignment: center;
+                    // The window onto Beranda, sharper as more comes in.
+                    Rectangle {
+                        width: min(680px, root.width * 0.56);
+                        height: self.width * root.height / max(root.width, 1px);
+                        border-radius: 12px;
+                        background: #161618;
+                        border-width: 1px;
+                        border-color: #ffffff1f;
+                        drop-shadow-blur: 60px;
+                        drop-shadow-color: #2f6feb40;
+                        opacity: 0.5 + 0.5 * ShellPage.reading-progress;
+                        animate opacity { duration: 700ms; }
+                        Rectangle {
+                            x: 0;
+                            width: parent.width * 0.19;
+                            border-top-left-radius: 12px;
+                            border-bottom-left-radius: 12px;
+                            background: #1b1b1e;
+                        }
+                        Mark { width: 40px; height: 40px; opacity: 0.85; }
+                    }
+                }
+                Rectangle { height: 80px; }
+                Text {
+                    text: ShellPage.reading-title;
+                    font-size: 38px;
+                    font-weight: 700;
+                    letter-spacing: -0.76px;
+                    color: Stage.fg;
+                    horizontal-alignment: center;
+                }
+                Rectangle { height: 12px; }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 6px;
+                    for number[i] in ShellPage.count-numbers: HorizontalLayout {
+                        spacing: 6px;
+                        if i > 0: Text {
+                            text: "·";
+                            font-size: Theme.title;
+                            color: Stage.faint;
+                        }
+                        Text {
+                            text: number;
+                            font-size: Theme.title;
+                            font-weight: 600;
+                            color: Stage.fg;
+                        }
+                        Text {
+                            text: ShellPage.count-words[i];
+                            font-size: Theme.title;
+                            color: Stage.muted;
+                        }
+                    }
+                }
+                Rectangle { height: 8px; }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 8px;
+                    height: 20px;
+                    VerticalLayout {
+                        alignment: center;
+                        if ShellPage.reading-ready: Rectangle {
+                            width: 6px;
+                            height: 6px;
+                            border-radius: 3px;
+                            background: #2fbf6c;
+                        }
+                        if !ShellPage.reading-ready: Spinner { tint: Stage.faint; }
+                    }
+                    Text {
+                        text: ShellPage.reading-status;
+                        font-size: Theme.small;
+                        color: ShellPage.reading-ready ? Stage.muted : Stage.faint;
+                        vertical-alignment: center;
+                    }
+                }
+                Rectangle { height: 24px; }
+                HorizontalLayout {
+                    alignment: center;
+                    height: 48px;
+                    if ShellPage.open-shown: Pill {
+                        text: ShellPage.open-label;
+                        clicked => { ShellPage.welcome-open(); }
+                    }
+                }
+            }
+        }
+
+        // Where the Student is: three dots.
+        HorizontalLayout {
+            y: parent.height - 28px - 6px;
+            height: 6px;
+            spacing: 6px;
+            alignment: center;
+            for one in 3: Rectangle {
+                width: one == ShellPage.welcome-step ? 20px : 6px;
+                height: 6px;
+                border-radius: 3px;
+                background: one == ShellPage.welcome-step ? #ececefd9 : #ececef40;
+                animate width, background { duration: 500ms; easing: Stage.scene; }
+            }
+        }
+    }
+
+    init => { keys.focus(); }
+}

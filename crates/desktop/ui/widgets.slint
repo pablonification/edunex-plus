@@ -186,9 +186,10 @@ export component NavButton {
         }
     }
 
+    // The place the route sits under is drawn selected at once (the sidebar's highlight doesn't glide in Electron).
     Rectangle {
         border-radius: Theme.r-control;
-        background: !active && touch.has-hover ? Theme.hover : transparent;
+        background: active ? Theme.selected : touch.has-hover ? Theme.hover : transparent;
     }
 
     FocusRing {

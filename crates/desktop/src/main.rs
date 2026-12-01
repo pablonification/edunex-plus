@@ -7,6 +7,7 @@ mod launcher;
 mod route;
 mod screens;
 mod script;
+mod shell;
 mod ui;
 mod vm;
 
@@ -67,30 +68,9 @@ fn show(window: &AppWindow, data: &vm::Data, lang: Lang) {
             })
             .collect(),
     ));
-    window.set_account_name(shell.account_name.into());
-    window.set_account_initials(shell.account_initials.into());
     window.set_settings_label(shell.settings_label.into());
-    window.set_search_label(shell.search_label.into());
-    window.set_alerts_label(shell.alerts_label.into());
-    window.set_status_title(shell.status_title.into());
-    window.set_status_text(shell.status_text.into());
-    window.set_status_live(shell.status_live);
-    window.set_pdf_label(shell.pdf_label.into());
-    window.set_sources(model(
-        shell
-            .sources
-            .iter()
-            .map(|s| SourceData {
-                six: s.source == vm::Source::Six,
-                name: s.name.clone().into(),
-                state: s.state.clone().into(),
-                live: s.live,
-                updated: s.updated.clone().into(),
-                sign_in: s.sign_in.clone().into(),
-            })
-            .collect(),
-    ));
     screens::show_all(window, data, lang);
+    shell::show(window, data, lang);
 }
 
 /// Draws a snapshot the engine published, on the window's thread.
@@ -209,7 +189,8 @@ fn main() -> Result<(), slint::PlatformError> {
         let data = data.clone();
         let lang = lang.clone();
         route::wire(&window, move |w| {
-            screens::show_all(w, &data.borrow(), lang.get())
+            screens::show_all(w, &data.borrow(), lang.get());
+            shell::render(w);
         });
     }
     {
@@ -248,6 +229,32 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
 
+    {
+        let weak = window.as_weak();
+        window.on_open_course(move |code| {
+            if let Some(w) = weak.upgrade() {
+                w.global::<Route>().invoke_go("course".into(), code, "".into());
+            }
+        });
+    }
+    // The shell acts through the engine; Settings' language and theme redraw everything at once.
+    {
+        let data = data.clone();
+        let lang = lang.clone();
+        let (engine, wiring, demo) = match &layer {
+            Ok(layer) => (Some(layer.engine().clone()), layer.wiring().cloned(), layer.is_demo()),
+            Err(_) => (None, None, true),
+        };
+        shell::attach(&window, engine, wiring, demo, move |w, new_lang, dark| {
+            if let Some(dark) = dark {
+                w.global::<Theme>().set_dark(dark);
+            }
+            if let Some(new_lang) = new_lang {
+                lang.set(new_lang);
+                show(w, &data.borrow(), new_lang);
+            }
+        });
+    }
     window.on_sign_in(move |_| open_window(launcher::Kind::SignIn, false));
     window.on_open_pdf(move || open_window(launcher::Kind::Pdf, false));
     window.global::<HomePage>().on_step_clicked(|i| {

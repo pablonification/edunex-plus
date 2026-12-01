@@ -1,0 +1,129 @@
+// What the shell's Rust side (src/shell) hands the window: one struct per row.
+
+// A source in the status panel. mark: 0 live dot, 1 spinner, 2 offline, 3 expired dot, 4 changed, 5 asked,
+// 6 signed out. fix: 0 none, 1 sign in, 2 sign out, 3 open the source, 4 try again.
+export struct SourceRowData {
+    source: int,
+    name: string,
+    word: string,
+    word-tone: int,
+    line: string,
+    mark: int,
+    fix: int,
+    fix-label: string,
+    fix-primary: bool,
+    busy: bool,
+    report: bool,
+}
+
+export struct AlertRowData {
+    icon: image,
+    pressing: bool,
+    has-course: bool,
+    light: color,
+    dark: color,
+    title: string,
+    body: string,
+    when: string,
+    unread: bool,
+}
+
+export struct AlertGroupData {
+    label: string,
+    rows: [AlertRowData],
+}
+
+export struct SearchRowData {
+    index: int,
+    title: string,
+    detail: string,
+    icon: image,
+    has-course: bool,
+    light: color,
+    dark: color,
+    shortcut: string,
+    kind-word: string,
+}
+
+export struct SearchGroupData {
+    label: string,
+    rows: [SearchRowData],
+}
+
+export struct ChipData {
+    label: string,
+    on: bool,
+}
+
+// One Settings row. kind: 0 none, 1 switch, 2 segmented, 3 button, 4 chips, 5 stepper, 6 color, 7 status line.
+// variant: 0 secondary, 1 primary, 2 danger, 3 ghost. source (account rows): 0 Edunex, 1 SIX.
+// tone: 1 muted, 2 warning, 4 success.
+export struct SettingRowData {
+    label: string,
+    hint: string,
+    kind: int,
+    on: bool,
+    options: [string],
+    picked: int,
+    button: string,
+    said: string,
+    variant: int,
+    busy: bool,
+    chips: [ChipData],
+    value: string,
+    can-lower: bool,
+    can-raise: bool,
+    light: color,
+    dark: color,
+    color-name: string,
+    stacked: bool,
+    account: bool,
+    source: int,
+    who: string,
+    state: string,
+    tone: int,
+    live: bool,
+}
+
+export struct SettingGroupData {
+    title: string,
+    note: string,
+    has-notice: bool,
+    notice-title: string,
+    notice-body: string,
+    notice-primary: string,
+    notice-secondary: string,
+    rows: [SettingRowData],
+    preview: bool,
+    about: bool,
+    about-title: string,
+    about-line: string,
+}
+
+export struct PreviewCourseData {
+    code: string,
+    light: color,
+    dark: color,
+}
+
+export struct ProblemData {
+    heading: string,
+    rows: [string],
+    page-goes: bool,
+    // The technical part: labels (a page's address, or "") and their text.
+    labels: [string],
+    texts: [string],
+}
+
+export struct WayData {
+    name: string,
+    hint: string,
+    // 0 the app (relay), 1 LINE, 2 GitHub.
+    mark: int,
+}
+
+export struct LicenceData {
+    name: string,
+    version: string,
+    licence: string,
+}

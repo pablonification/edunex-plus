@@ -1,0 +1,257 @@
+// Quick search (Ctrl+K; src/app/shell/search.tsx): a palette hanging from the top, there and gone at once (no
+// motion: opened from the keyboard many times a day). Arrows move, Enter opens, Escape closes; the places carry
+// their Ctrl+1–6.
+import { Theme } from "../theme.slint";
+import { Icon } from "../widgets.slint";
+import { ShellPage } from "page.slint";
+import { Kbd, Tones } from "parts.slint";
+import { ScrollView } from "std-widgets.slint";
+
+export component SearchPalette inherits Rectangle {
+    border-radius: Tones.r-dialog;
+    background: Theme.raised;
+    border-width: 1px;
+    border-color: Theme.dark ? #ffffff1a : #0000001a;
+    drop-shadow-blur: 80px;
+    drop-shadow-offset-y: 24px;
+    drop-shadow-color: #00000059;
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: ShellPage.search-label;
+    TouchArea { }
+
+    public function focus-field() {
+        field.focus();
+    }
+
+    VerticalLayout {
+        keys := FocusScope {
+            height: 48px;
+            capture-key-pressed(event) => {
+                if event.text == Key.DownArrow {
+                    ShellPage.search-move(1);
+                    return accept;
+                }
+                if event.text == Key.UpArrow {
+                    ShellPage.search-move(-1);
+                    return accept;
+                }
+                if event.text == Key.Return {
+                    ShellPage.search-pick(ShellPage.search-active);
+                    return accept;
+                }
+                if event.text == Key.Escape {
+                    ShellPage.close-overlays();
+                    return accept;
+                }
+                reject
+            }
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 12px;
+                Icon {
+                    source: @image-url("../../icons/search.svg");
+                    tint: Theme.muted;
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    field := TextInput {
+                        text <=> ShellPage.search-query;
+                        font-size: Theme.lead;
+                        color: Theme.fg;
+                        vertical-alignment: center;
+                        single-line: true;
+                        accessible-role: text-input;
+                        accessible-label: ShellPage.search-label;
+                        edited => { ShellPage.search-edited(self.text); }
+                    }
+                    if ShellPage.search-query == "": Text {
+                        x: 0;
+                        text: ShellPage.search-placeholder;
+                        font-size: Theme.lead;
+                        color: Theme.faint;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Kbd { key: "esc"; }
+                }
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.line;
+        }
+        ScrollView {
+            height: min(results.preferred-height, 420px);
+            results := VerticalLayout {
+                padding: 8px;
+                accessible-role: list;
+                accessible-label: ShellPage.search-results;
+                for group in ShellPage.search-groups: VerticalLayout {
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-top: 10px;
+                        padding-bottom: 4px;
+                        Text {
+                            text: group.label;
+                            font-size: Theme.caption;
+                            font-weight: 600;
+                            color: Theme.faint;
+                        }
+                    }
+                    for it in group.rows: Rectangle {
+                        property <bool> picked: it.index == ShellPage.search-active;
+                        border-radius: Theme.r-control;
+                        background: picked ? Theme.selected : transparent;
+                        accessible-role: list-item;
+                        accessible-label: it.title + (it.detail != "" ? ", " + it.detail : "");
+                        accessible-item-selected: picked;
+                        accessible-action-default => { ShellPage.search-pick(it.index); }
+                        TouchArea {
+                            changed has-hover => {
+                                if self.has-hover && !picked { ShellPage.search-active = it.index; }
+                            }
+                            clicked => { ShellPage.search-pick(it.index); }
+                        }
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            padding-top: 8px;
+                            padding-bottom: 8px;
+                            spacing: 12px;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 28px;
+                                    height: 28px;
+                                    border-radius: Tones.r-item;
+                                    background: Tones.fill;
+                                    Icon {
+                                        source: it.icon;
+                                        size: 14px;
+                                        tint: Theme.muted;
+                                    }
+                                    if it.has-course: Rectangle {
+                                        x: 22px;
+                                        y: 22px;
+                                        width: 10px;
+                                        height: 10px;
+                                        border-radius: 3px;
+                                        background: Theme.raised;
+                                        Rectangle {
+                                            width: 6px;
+                                            height: 6px;
+                                            border-radius: 2px;
+                                            background: Theme.dark ? it.dark : it.light;
+                                        }
+                                    }
+                                }
+                            }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                Text {
+                                    text: it.title;
+                                    font-size: Theme.body;
+                                    font-weight: 500;
+                                    color: Theme.fg;
+                                    wrap: word-wrap;
+                                    overflow: elide;
+                                    max-height: 40px;
+                                }
+                                if it.detail != "": Text {
+                                    text: it.detail;
+                                    font-size: Theme.small;
+                                    color: Theme.muted;
+                                    overflow: elide;
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                alignment: end;
+                                if it.shortcut != "": HorizontalLayout {
+                                    spacing: 2px;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Kbd { key: "Ctrl"; }
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Kbd { key: it.shortcut; }
+                                    }
+                                }
+                                if it.shortcut == "" && it.kind-word != "": Text {
+                                    text: it.kind-word;
+                                    font-size: Theme.caption;
+                                    color: Theme.faint;
+                                    vertical-alignment: center;
+                                }
+                                Text {
+                                    width: 14px;
+                                    text: "↵";
+                                    font-size: Theme.small;
+                                    color: picked ? Theme.faint : transparent;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    accessible-role: none;
+                                }
+                            }
+                        }
+                    }
+                }
+                if ShellPage.search-query != "" && ShellPage.search-count == 0: VerticalLayout {
+                    padding-top: 32px;
+                    padding-bottom: 32px;
+                    spacing: 4px;
+                    Text {
+                        text: ShellPage.search-empty-title;
+                        font-size: Theme.body;
+                        font-weight: 500;
+                        color: Theme.fg;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: ShellPage.search-empty-hint;
+                        font-size: Theme.small;
+                        color: Theme.muted;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.line;
+        }
+        HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+            spacing: 16px;
+            alignment: start;
+            accessible-role: none;
+            HorizontalLayout {
+                spacing: 4px;
+                VerticalLayout { alignment: center; Kbd { key: "↑"; } }
+                VerticalLayout { alignment: center; Kbd { key: "↓"; } }
+                Text { text: ShellPage.search-move-word; font-size: Theme.caption; color: Theme.faint; vertical-alignment: center; }
+            }
+            HorizontalLayout {
+                spacing: 4px;
+                VerticalLayout { alignment: center; Kbd { key: "↵"; } }
+                Text { text: ShellPage.search-open-word; font-size: Theme.caption; color: Theme.faint; vertical-alignment: center; }
+            }
+            HorizontalLayout {
+                spacing: 4px;
+                VerticalLayout { alignment: center; Kbd { key: "esc"; } }
+                Text { text: ShellPage.search-close; font-size: Theme.caption; color: Theme.faint; vertical-alignment: center; }
+            }
+        }
+    }
+}

@@ -1,0 +1,197 @@
+// The shell's state and words (src/shell): Rust sets them, the shell's parts draw them and call back.
+import { SourceRowData, AlertGroupData, SearchGroupData, SettingGroupData, PreviewCourseData, ProblemData, WayData, LicenceData } from "data.slint";
+
+export global ShellPage {
+    // ---- The top bar.
+    in property <bool> back-shown;
+    in property <string> back-label;
+    in property <string> back-said;
+    in property <string> back-tip;
+    in property <string> search-label;
+    in property <string> search-key;
+    in property <string> bell-label;
+    in property <string> bell-badge;
+    in property <string> status-title;
+    in property <string> status-text;
+    in property <string> status-said;
+    in property <int> status-mark;
+    // 0 quiet, 1 warning, 2 danger.
+    in property <int> status-tint;
+    // The sidebar's update dot on Settings.
+    in property <bool> update-dot;
+    in property <string> update-said;
+    in property <string> nav-settings-tip;
+
+    // ---- The status panel.
+    in-out property <bool> status-open;
+    in property <[SourceRowData]> sources;
+    in property <string> refresh-label;
+    in property <bool> refresh-busy;
+    in property <bool> refresh-enabled;
+    in property <string> report-label;
+
+    // ---- The banner. tone: 0 offline, 1 warning, 2 danger; icon: 0 wifi-off, 1 lock, 2 clipboard, 3 triangle.
+    in property <bool> banner-shown;
+    in property <int> banner-tone;
+    in property <int> banner-icon;
+    in property <string> banner-title;
+    in property <string> banner-detail;
+    in property <string> banner-fix;
+    in property <bool> banner-fix-primary;
+    in property <bool> banner-try-again;
+    in property <string> try-again-label;
+    in property <bool> banner-report;
+    in property <bool> banner-closable;
+    in property <string> close-label;
+
+    // ---- The bell.
+    in-out property <bool> alerts-open;
+    in property <string> alerts-title;
+    in property <string> alerts-mark-all;
+    in property <[AlertGroupData]> alert-groups;
+    in property <string> alerts-empty-title;
+    in property <string> alerts-empty-hint;
+    in property <string> alerts-footnote;
+    in property <string> alerts-settings;
+
+    // ---- Quick search.
+    in-out property <bool> search-open;
+    in-out property <string> search-query;
+    in-out property <int> search-active;
+    in property <int> search-count;
+    in property <[SearchGroupData]> search-groups;
+    in property <string> search-placeholder;
+    in property <string> search-results;
+    in property <string> search-empty-title;
+    in property <string> search-empty-hint;
+    in property <string> search-move-word;
+    in property <string> search-open-word;
+    in property <string> search-close;
+
+    // ---- Settings.
+    in-out property <bool> settings-open;
+    // 0 Settings, 1 the licences.
+    in-out property <int> settings-page;
+    in property <string> settings-title;
+    in property <string> licences-title;
+    in property <string> licences-back;
+    in property <string> licences-intro;
+    in property <string> licences-slint;
+    in property <[LicenceData]> licences;
+    in property <[SettingGroupData]> setting-groups;
+    in property <[PreviewCourseData]> preview-courses;
+    in property <string> light-word;
+    in property <string> dark-word;
+    // Scroll Settings to this group (the sidebar's palette button), once.
+    in-out property <int> settings-scroll-to: -1;
+
+    // ---- Confirming (sign out of everything, disconnect the phone).
+    in-out property <bool> confirm-open;
+    in property <string> confirm-title;
+    in property <string> confirm-body;
+    in property <string> confirm-label;
+    in property <string> cancel-label;
+    in property <bool> confirm-busy;
+
+    // ---- "Laporkan masalah".
+    in-out property <bool> report-open;
+    in property <bool> report-ready;
+    in property <bool> report-failed;
+    in property <string> report-title;
+    in property <string> report-lead;
+    in property <string> report-sent-title;
+    in property <[ProblemData]> report-problems;
+    in property <string> report-nothing-kept;
+    in property <string> report-log-goes;
+    in property <string> report-app;
+    in property <string> report-student;
+    in property <string> report-details;
+    in property <string> report-log;
+    in-out property <bool> report-technical;
+    in property <string> report-note-label;
+    in property <string> report-note-placeholder;
+    in-out property <string> report-note;
+    in property <string> report-how;
+    in property <[WayData]> report-ways;
+    // After a way was picked: what's next (the file saved, where).
+    in property <bool> report-chosen;
+    in property <string> report-chosen-title;
+    in property <string> report-chosen-body;
+    in property <string> report-done;
+
+    // ---- A word that comes and goes (toast). tone: 0 plain, 4 success, 3 danger.
+    in property <bool> toast-shown;
+    in property <string> toast-text;
+    in property <int> toast-tone;
+
+    // ---- The welcome (first run).
+    in property <bool> welcome;
+    in property <int> welcome-step;
+    in property <string> hello-line1;
+    in property <string> hello-line2;
+    in property <string> hello-pitch;
+    in property <string> hello-start;
+    in property <string> connect-title;
+    in property <string> connect-lead;
+    in property <string> edunex-name;
+    in property <string> edunex-line;
+    in property <int> edunex-tone;
+    in property <string> edunex-hint;
+    in property <bool> edunex-in;
+    in property <string> six-name;
+    in property <string> six-line;
+    in property <int> six-tone;
+    in property <string> six-hint;
+    in property <bool> six-in;
+    in property <bool> six-connects;
+    in property <string> six-said;
+    in property <string> pill;
+    in property <string> pill-said;
+    in property <bool> pill-busy;
+    in property <string> skip;
+    in property <string> waiting-hint;
+    in property <string> read-only;
+    in property <string> reading-title;
+    in property <[string]> count-numbers;
+    in property <[string]> count-words;
+    in property <bool> reading-ready;
+    in property <string> reading-status;
+    in property <float> reading-progress;
+    in property <bool> open-shown;
+    in property <string> open-label;
+    in property <string> language-label;
+    in property <int> language-picked;
+
+    // ---- Callbacks.
+    callback back();
+    callback open-search();
+    callback toggle-alerts();
+    callback toggle-status();
+    callback source-fix(int);
+    callback source-report(int);
+    callback refresh();
+    callback banner-fix-clicked();
+    callback banner-try-again-clicked();
+    callback banner-report-clicked();
+    callback banner-close();
+    callback alerts-mark-all-read();
+    callback alert-open(int, int);
+    callback alerts-open-settings();
+    callback search-edited(string);
+    callback search-move(int);
+    callback search-pick(int);
+    callback open-settings(bool);
+    callback settings-action(int, int, int);
+    callback notice-action(int);
+    callback show-licences(bool);
+    callback confirm();
+    callback open-report();
+    callback report-way(int);
+    callback report-close();
+    callback welcome-next();
+    callback welcome-connect(int);
+    callback welcome-skip();
+    callback welcome-open();
+    callback welcome-language(int);
+    callback close-overlays();
+}

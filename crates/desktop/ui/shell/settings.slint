@@ -1,0 +1,595 @@
+// Settings (src/app/shell/settings.tsx): groups of rows on cards, in the dialog's scrolling body; the
+// open-source licences as its second page. About shows the app and Slint's own mark (AboutSlint), as Slint's
+// Royalty-free Licence asks (docs/adr/0019).
+import { Theme } from "../theme.slint";
+import { Icon, Mid, FocusRing, Dot } from "../widgets.slint";
+import { ShellPage } from "page.slint";
+import { SettingRowData, SettingGroupData } from "data.slint";
+import { SmallButton, Switch, Segmented, SourceLogo, DialogFrame, Card, Tones } from "parts.slint";
+import { ScrollView, AboutSlint } from "std-widgets.slint";
+
+component Chip {
+    in property <string> text;
+    in property <bool> on;
+    callback clicked;
+    height: 28px;
+    min-width: chip-row.preferred-width;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-checkable: true;
+    accessible-checked: on;
+    accessible-action-default => { clicked(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    Rectangle {
+        border-radius: 14px;
+        border-width: 1px;
+        border-color: on ? Theme.fg.with-alpha(0.6) : Theme.edge;
+        background: on ? Theme.selected : touch.has-hover ? Theme.hover : transparent;
+        animate background, border-color { duration: Theme.quick; }
+    }
+    FocusRing { on: focus.has-focus; radius: 14px; }
+    chip-row := HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 6px;
+        if on: Icon {
+            source: @image-url("../../icons/shell/check.svg");
+            size: 12px;
+            tint: Theme.fg;
+        }
+        Text {
+            text: root.text;
+            font-size: Theme.small;
+            font-weight: on ? 600 : 400;
+            color: on || touch.has-hover ? Theme.fg : Theme.muted;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        clicked => {
+            focus.focus();
+            root.clicked();
+        }
+    }
+}
+
+// "−  80%  +" (Stepper).
+component Stepper {
+    in property <string> value;
+    in property <bool> can-lower;
+    in property <bool> can-raise;
+    callback lower;
+    callback raise;
+    height: 28px;
+    HorizontalLayout {
+        spacing: 6px;
+        SmallButton {
+            text: "−";
+            said: "−";
+            width: 28px;
+            enabled: can-lower;
+            clicked => { lower(); }
+        }
+        Text {
+            min-width: 40px;
+            text: value;
+            font-size: Theme.small;
+            font-weight: 600;
+            color: Theme.fg;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        SmallButton {
+            text: "+";
+            said: "+";
+            width: 28px;
+            enabled: can-raise;
+            clicked => { raise(); }
+        }
+    }
+}
+
+// What a row's control is (SettingRowData.kind).
+component SettingControl inherits HorizontalLayout {
+    in property <SettingRowData> it;
+    callback act(int);
+    if it.kind == 1: VerticalLayout {
+        alignment: center;
+        Switch {
+            on: it.on;
+            label: it.label;
+            toggled => { act(0); }
+        }
+    }
+    if it.kind == 2: VerticalLayout {
+        alignment: center;
+        Segmented {
+            options: it.options;
+            picked: it.picked;
+            label: it.label;
+            pick(i) => { act(i); }
+        }
+    }
+    if it.kind == 3: VerticalLayout {
+        alignment: center;
+        SmallButton {
+            text: it.button;
+            said: it.said;
+            variant: it.variant;
+            busy: it.busy;
+            clicked => { act(0); }
+        }
+    }
+    if it.kind == 5: VerticalLayout {
+        alignment: center;
+        Stepper {
+            value: it.value;
+            can-lower: it.can-lower;
+            can-raise: it.can-raise;
+            lower => { act(1); }
+            raise => { act(2); }
+        }
+    }
+    if it.kind == 6: VerticalLayout {
+        alignment: center;
+        Rectangle {
+            height: 32px;
+            width: color-row.preferred-width;
+            border-radius: Theme.r-control;
+            border-width: 1px;
+            border-color: Theme.edge;
+            background: color-touch.has-hover ? Theme.hover : Theme.surface;
+            accessible-role: button;
+            accessible-label: it.said;
+            accessible-action-default => { act(0); }
+            color-row := HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                spacing: 6px;
+                Dot {
+                    light: it.light;
+                    dark: it.dark;
+                }
+                Text {
+                    text: it.color-name;
+                    font-size: Theme.small;
+                    font-weight: 500;
+                    color: Theme.fg;
+                    vertical-alignment: center;
+                }
+                Icon {
+                    source: @image-url("../../icons/shell/chevron-down.svg");
+                    size: 12px;
+                    tint: Theme.muted;
+                }
+            }
+            color-touch := TouchArea {
+                clicked => { act(0); }
+            }
+        }
+    }
+}
+
+component SettingLine inherits VerticalLayout {
+    in property <SettingRowData> it;
+    callback act(int);
+    // A status line (a test sent): tinted, with its mark.
+    if it.kind == 7: Rectangle {
+        background: it.tone == 4 ? Tones.success-bg.with-alpha(0.6) : Theme.warning-bg.with-alpha(0.6);
+        accessible-role: text;
+        accessible-label: it.label;
+        HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-top: 10px;
+            padding-bottom: 10px;
+            spacing: 8px;
+            VerticalLayout {
+                alignment: start;
+                padding-top: 2px;
+                Icon {
+                    source: it.tone == 4 ? @image-url("../../icons/shell/check-circle.svg") : @image-url("../../icons/shell/alert-triangle.svg");
+                    tint: it.tone == 4 ? Theme.success-fg : Theme.warning-fg;
+                }
+            }
+            Text {
+                text: it.label;
+                font-size: Theme.small;
+                color: it.tone == 4 ? Theme.success-fg : Theme.warning-fg;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+            }
+        }
+    }
+    // The deadline reminder times, under their it.
+    if it.kind == 4: HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-bottom: 12px;
+        spacing: 6px;
+        alignment: start;
+        accessible-role: groupbox;
+        accessible-label: it.label;
+        for chip[i] in it.chips: Chip {
+            text: chip.label;
+            on: chip.on;
+            clicked => { act(i); }
+        }
+    }
+    // An account: its logo, who, and how it's doing.
+    if it.account: HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            SourceLogo { source: it.source; size: 36px; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text {
+                text: it.label;
+                font-size: Theme.body;
+                font-weight: 500;
+                color: Theme.fg;
+            }
+            if it.who != "": Text {
+                text: it.who;
+                font-size: Theme.small;
+                color: Theme.muted;
+                overflow: elide;
+            }
+            HorizontalLayout {
+                padding-top: 2px;
+                spacing: 6px;
+                alignment: start;
+                if it.live: VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 6px;
+                        height: 6px;
+                        border-radius: 3px;
+                        background: Theme.live;
+                    }
+                }
+                Text {
+                    text: it.state;
+                    font-size: Theme.caption;
+                    font-weight: 500;
+                    color: Theme.tone(it.tone);
+                }
+            }
+        }
+        SettingControl {
+            it: root.it;
+            act(i) => { root.act(i); }
+        }
+    }
+    // A plain setting: what it is and when it applies, its control beside it (or under it, stacked).
+    if !it.account && it.kind != 4 && it.kind != 7 && !it.stacked: HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        spacing: 16px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text {
+                text: it.label;
+                font-size: Theme.body;
+                color: Theme.fg;
+                wrap: word-wrap;
+            }
+            if it.hint != "": Text {
+                text: it.hint;
+                font-size: Theme.small;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+        }
+        SettingControl {
+            it: root.it;
+            act(i) => { root.act(i); }
+        }
+    }
+    if !it.account && it.stacked: VerticalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 10px;
+        VerticalLayout {
+            Text {
+                text: it.label;
+                font-size: Theme.body;
+                color: Theme.fg;
+            }
+            if it.hint != "": Text {
+                text: it.hint;
+                font-size: Theme.small;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            SettingControl {
+                it: root.it;
+                act(i) => { root.act(i); }
+            }
+        }
+    }
+}
+
+// The term in light and in dark, one band each (ColorPreview): dot and code, the bands sharing columns.
+component ColorPreview inherits VerticalLayout {
+    for theme[t] in [0, 1]: Rectangle {
+        height: 40px;
+        background: t == 0 ? #f5f5f7 : #1b1b1e;
+        HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            spacing: 16px;
+            Text {
+                width: 48px;
+                text: t == 0 ? ShellPage.light-word : ShellPage.dark-word;
+                font-size: Theme.small;
+                color: t == 0 ? #5b5b61 : #a8a8b0;
+                vertical-alignment: center;
+            }
+            for course in ShellPage.preview-courses: HorizontalLayout {
+                spacing: 6px;
+                width: 80px;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 2px;
+                        background: t == 0 ? course.light : course.dark;
+                    }
+                }
+                Text {
+                    text: course.code;
+                    font-size: Theme.small;
+                    font-weight: 500;
+                    color: t == 0 ? #1d1d1f : #ececef;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+component SettingCard inherits VerticalLayout {
+    in property <SettingGroupData> group;
+    callback act(int, int);
+    callback notice(int);
+        if group.title != "": HorizontalLayout {
+            padding-left: 4px;
+            padding-bottom: 8px;
+            Text {
+                text: group.title;
+                font-size: Theme.small;
+                font-weight: 600;
+                color: Theme.muted;
+                accessible-role: text;
+            }
+        }
+        // A newer release (UpdateNotice), above the rows.
+        if group.has-notice: VerticalLayout {
+            padding-bottom: 8px;
+            Rectangle {
+                border-radius: Theme.r-card;
+                background: Theme.info-bg;
+                HorizontalLayout {
+                    padding: 12px;
+                    padding-left: 16px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        Text {
+                            text: group.notice-title;
+                            font-size: Theme.body;
+                            font-weight: 600;
+                            color: Theme.info-fg;
+                        }
+                        Text {
+                            text: group.notice-body;
+                            font-size: Theme.small;
+                            color: Theme.info-fg;
+                            wrap: word-wrap;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        SmallButton {
+                            text: group.notice-secondary;
+                            variant: 3;
+                            clicked => { notice(1); }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        SmallButton {
+                            text: group.notice-primary;
+                            variant: 1;
+                            clicked => { notice(0); }
+                        }
+                    }
+                }
+            }
+        }
+        Card {
+            VerticalLayout {
+                if group.preview: ColorPreview { }
+                // The app, its licence and Slint's mark.
+                if group.about: HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 12px;
+                    padding-bottom: 12px;
+                    spacing: 14px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("../../images/edunex-plus.png");
+                            width: 36px;
+                            height: 36px;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        Text {
+                            text: group.about-title;
+                            font-size: Theme.body;
+                            font-weight: 600;
+                            color: Theme.fg;
+                        }
+                        Text {
+                            text: group.about-line;
+                            font-size: Theme.small;
+                            color: Theme.muted;
+                        }
+                    }
+                }
+                if group.about: Rectangle {
+                    height: 1px;
+                    background: Theme.line;
+                }
+                if group.about: HorizontalLayout {
+                    padding: 12px;
+                    alignment: center;
+                    AboutSlint {
+                        max-height: 120px;
+                    }
+                }
+                for one[r] in group.rows: VerticalLayout {
+                    if r > 0 || group.preview || group.about: Rectangle {
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                    SettingLine {
+                        it: one;
+                        act(i) => { root.act(r, i); }
+                    }
+                }
+            }
+        }
+        if group.note != "": HorizontalLayout {
+            padding-left: 4px;
+            padding-right: 4px;
+            padding-top: 6px;
+            Text {
+                text: group.note;
+                font-size: Theme.caption;
+                color: Theme.faint;
+                wrap: word-wrap;
+            }
+        }
+}
+
+export component SettingsDialog inherits DialogFrame {
+    title: ShellPage.settings-page == 1 ? ShellPage.licences-title : ShellPage.settings-title;
+    has-back: ShellPage.settings-page == 1;
+    back-label: ShellPage.licences-back;
+    close-label: ShellPage.close-label;
+    close => { ShellPage.close-overlays(); }
+    go-back => { ShellPage.show-licences(false); }
+
+    if ShellPage.settings-page == 0: ScrollView {
+        vertical-stretch: 1;
+        VerticalLayout {
+            padding: 20px;
+            spacing: 28px;
+            for group[g] in ShellPage.setting-groups: SettingCard {
+                group: group;
+                act(r, i) => { ShellPage.settings-action(g, r, i); }
+                notice(i) => { ShellPage.notice-action(i); }
+            }
+        }
+    }
+    if ShellPage.settings-page == 1: ScrollView {
+        vertical-stretch: 1;
+        VerticalLayout {
+            padding: 20px;
+            spacing: 16px;
+            Text {
+                text: ShellPage.licences-intro;
+                font-size: Theme.small;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+            Card {
+                VerticalLayout {
+                    HorizontalLayout {
+                        padding: 12px;
+                        alignment: center;
+                        AboutSlint { max-height: 120px; }
+                    }
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        padding-bottom: 12px;
+                        Text {
+                            text: ShellPage.licences-slint;
+                            font-size: Theme.small;
+                            color: Theme.muted;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+            Card {
+                VerticalLayout {
+                    for item[i] in ShellPage.licences: VerticalLayout {
+                        if i > 0: Rectangle {
+                            height: 1px;
+                            background: Theme.line;
+                        }
+                        HorizontalLayout {
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            padding-top: 8px;
+                            padding-bottom: 8px;
+                            spacing: 12px;
+                            Text {
+                                text: item.name;
+                                font-size: Theme.body;
+                                color: Theme.fg;
+                                horizontal-stretch: 1;
+                                overflow: elide;
+                            }
+                            Text {
+                                text: item.version;
+                                font-size: Theme.small;
+                                color: Theme.faint;
+                            }
+                            Text {
+                                text: item.licence;
+                                font-size: Theme.small;
+                                color: Theme.muted;
+                                horizontal-alignment: right;
+                                min-width: 140px;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

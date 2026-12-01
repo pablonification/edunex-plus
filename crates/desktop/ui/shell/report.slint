@@ -1,0 +1,366 @@
+// "Laporkan masalah" (src/app/shell/report-dialog.tsx): what goes to the maintainer, said plainly before anything
+// goes; the technical part folded away; a note; the ways to send it, each one big button.
+import { Theme } from "../theme.slint";
+import { Icon, FocusRing } from "../widgets.slint";
+import { ShellPage } from "page.slint";
+import { WayData } from "data.slint";
+import { SmallButton, DialogFrame, Card, Tones } from "parts.slint";
+import { ScrollView, TextEdit } from "std-widgets.slint";
+
+// One way to send it (Way): its mark, its name and who reads it, a round arrow filled with the accent on hover.
+component Way inherits Rectangle {
+    in property <WayData> way;
+    callback clicked;
+    min-height: way-row.preferred-height;
+    border-radius: Theme.r-card;
+    border-width: 1px;
+    border-color: touch.has-hover ? Theme.accent.with-alpha(0.5) : Theme.edge;
+    background: touch.pressed ? Theme.selected : touch.has-hover ? Theme.hover : Theme.surface;
+    animate background, border-color { duration: Theme.quick; }
+    accessible-role: button;
+    accessible-label: way.name;
+    accessible-description: way.hint;
+    accessible-action-default => { clicked(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    FocusRing { on: focus.has-focus; radius: Theme.r-card; }
+    way-row := HorizontalLayout {
+        padding: 16px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: start;
+            Rectangle {
+                width: 36px;
+                height: 36px;
+                if way.mark == 0: Image {
+                    source: @image-url("../../images/edunex-plus.png");
+                    width: 32px;
+                    height: 32px;
+                }
+                if way.mark == 1: Image {
+                    source: @image-url("../../icons/shell/line.svg");
+                    width: 32px;
+                    height: 32px;
+                }
+                if way.mark == 2: Image {
+                    source: @image-url("../../icons/shell/github.svg");
+                    width: 32px;
+                    height: 32px;
+                    colorize: Theme.fg;
+                }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            Text {
+                text: way.name;
+                font-size: Theme.body;
+                font-weight: 600;
+                color: Theme.fg;
+            }
+            Text {
+                text: way.hint;
+                font-size: Theme.small;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 32px;
+                height: 32px;
+                border-radius: 16px;
+                background: touch.has-hover ? Theme.accent : Tones.fill;
+                animate background { duration: Theme.quick; }
+                Icon {
+                    source: @image-url("../../icons/shell/arrow-right.svg");
+                    tint: touch.has-hover ? Theme.on-accent : Theme.fg;
+                }
+            }
+        }
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+export component ReportDialog inherits DialogFrame {
+    title: ShellPage.report-title;
+    close-label: ShellPage.close-label;
+    close => { ShellPage.report-close(); }
+
+    if ShellPage.report-failed: VerticalLayout {
+        padding: 20px;
+        Rectangle {
+            border-radius: Theme.r-card;
+            background: Tones.danger-bg;
+            HorizontalLayout {
+                padding: 12px;
+                Text {
+                    text: ShellPage.report-lead;
+                    font-size: Theme.body;
+                    font-weight: 600;
+                    color: Theme.danger-fg;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+    if !ShellPage.report-failed && ShellPage.report-chosen: VerticalLayout {
+        padding: 20px;
+        spacing: 16px;
+        alignment: start;
+        Text {
+            text: ShellPage.report-chosen-title;
+            font-size: Theme.title;
+            font-weight: 600;
+            color: Theme.fg;
+            wrap: word-wrap;
+        }
+        Text {
+            text: ShellPage.report-chosen-body;
+            font-size: Theme.body;
+            color: Theme.muted;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: end;
+            SmallButton {
+                text: ShellPage.report-done;
+                variant: 1;
+                tall: 32px;
+                clicked => { ShellPage.report-close(); }
+            }
+        }
+    }
+    if !ShellPage.report-failed && !ShellPage.report-chosen && ShellPage.report-ready: ScrollView {
+        vertical-stretch: 1;
+        VerticalLayout {
+            padding: 20px;
+            spacing: 24px;
+            Text {
+                text: ShellPage.report-lead;
+                font-size: Theme.body;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+            // What's sent.
+            VerticalLayout {
+                spacing: 8px;
+                HorizontalLayout {
+                    padding-left: 4px;
+                    Text {
+                        text: ShellPage.report-sent-title;
+                        font-size: Theme.small;
+                        font-weight: 600;
+                        color: Theme.muted;
+                    }
+                }
+                Card {
+                    VerticalLayout {
+                        for problem[p] in ShellPage.report-problems: VerticalLayout {
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            padding-top: 12px;
+                            padding-bottom: 12px;
+                            spacing: 6px;
+                            Text {
+                                text: problem.heading;
+                                font-size: Theme.body;
+                                font-weight: 500;
+                                color: Theme.fg;
+                                wrap: word-wrap;
+                            }
+                            for line in problem.rows: Text {
+                                text: line;
+                                font-size: Theme.small;
+                                color: Theme.muted;
+                                wrap: word-wrap;
+                            }
+                        }
+                        if ShellPage.report-nothing-kept != "": HorizontalLayout {
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            padding-top: 12px;
+                            padding-bottom: 12px;
+                            Text {
+                                text: ShellPage.report-nothing-kept;
+                                font-size: Theme.small;
+                                color: Theme.muted;
+                                wrap: word-wrap;
+                            }
+                        }
+                        if ShellPage.report-log-goes != "": VerticalLayout {
+                            Rectangle { height: 1px; background: Theme.line; }
+                            HorizontalLayout {
+                                padding-left: 16px;
+                                padding-right: 16px;
+                                padding-top: 12px;
+                                padding-bottom: 12px;
+                                Text {
+                                    text: ShellPage.report-log-goes;
+                                    font-size: Theme.small;
+                                    color: Theme.muted;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                        Rectangle { height: 1px; background: Theme.line; }
+                        HorizontalLayout {
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            padding-top: 12px;
+                            padding-bottom: 12px;
+                            Text {
+                                text: ShellPage.report-app;
+                                font-size: Theme.small;
+                                color: Theme.muted;
+                                wrap: word-wrap;
+                            }
+                        }
+                        if ShellPage.report-student != "": VerticalLayout {
+                            Rectangle { height: 1px; background: Theme.line; }
+                            HorizontalLayout {
+                                padding-left: 16px;
+                                padding-right: 16px;
+                                padding-top: 12px;
+                                padding-bottom: 12px;
+                                Text {
+                                    text: ShellPage.report-student;
+                                    font-size: Theme.small;
+                                    color: Theme.muted;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                        if ShellPage.report-problems.length > 0 || ShellPage.report-log != "": VerticalLayout {
+                            Rectangle { height: 1px; background: Theme.line; }
+                            HorizontalLayout {
+                                padding-left: 8px;
+                                padding-top: 6px;
+                                padding-bottom: 6px;
+                                alignment: start;
+                                SmallButton {
+                                    text: ShellPage.report-details;
+                                    variant: 3;
+                                    has-icon: true;
+                                    icon: ShellPage.report-technical ? @image-url("../../icons/shell/chevron-down.svg") : @image-url("../../icons/shell/chevron-right.svg");
+                                    clicked => { ShellPage.report-technical = !ShellPage.report-technical; }
+                                }
+                            }
+                            if ShellPage.report-technical: VerticalLayout {
+                                padding-left: 16px;
+                                padding-right: 16px;
+                                padding-bottom: 12px;
+                                spacing: 8px;
+                                for problem in ShellPage.report-problems: VerticalLayout {
+                                    spacing: 6px;
+                                    for body[i] in problem.texts: VerticalLayout {
+                                        spacing: 4px;
+                                        if problem.labels[i] != "": Text {
+                                            text: problem.labels[i];
+                                            font-size: Theme.caption;
+                                            font-family: "monospace";
+                                            color: Theme.faint;
+                                        }
+                                        Rectangle {
+                                            border-radius: Theme.r-control;
+                                            background: problem.labels[i] != "" ? Tones.fill : transparent;
+                                            HorizontalLayout {
+                                                padding: problem.labels[i] != "" ? 12px : 0px;
+                                                Text {
+                                                    text: body;
+                                                    font-size: Theme.caption;
+                                                    font-family: "monospace";
+                                                    color: Theme.muted;
+                                                    wrap: char-wrap;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if ShellPage.report-log != "": Rectangle {
+                                    border-radius: Theme.r-control;
+                                    background: Tones.fill;
+                                    HorizontalLayout {
+                                        padding: 12px;
+                                        Text {
+                                            text: ShellPage.report-log;
+                                            font-size: Theme.caption;
+                                            font-family: "monospace";
+                                            color: Theme.muted;
+                                            wrap: char-wrap;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            // The Student's note.
+            VerticalLayout {
+                spacing: 6px;
+                Text {
+                    text: ShellPage.report-note-label;
+                    font-size: Theme.small;
+                    font-weight: 600;
+                    color: Theme.fg;
+                }
+                TextEdit {
+                    height: 88px;
+                    text <=> ShellPage.report-note;
+                    placeholder-text: ShellPage.report-note-placeholder;
+                    font-size: Theme.body;
+                    wrap: word-wrap;
+                }
+            }
+            // How it goes.
+            VerticalLayout {
+                spacing: 8px;
+                HorizontalLayout {
+                    padding-left: 4px;
+                    Text {
+                        text: ShellPage.report-how;
+                        font-size: Theme.small;
+                        font-weight: 600;
+                        color: Theme.muted;
+                    }
+                }
+                // With the relay: "Kirim langsung" across, then LINE and GitHub side by side.
+                for way[w] in ShellPage.report-ways: VerticalLayout {
+                    if way.mark == 0: Way {
+                        way: way;
+                        clicked => { ShellPage.report-way(w); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    for way[w] in ShellPage.report-ways: VerticalLayout {
+                        horizontal-stretch: 1;
+                        if way.mark != 0: Way {
+                            way: way;
+                            clicked => { ShellPage.report-way(w); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if !ShellPage.report-failed && !ShellPage.report-chosen && !ShellPage.report-ready: VerticalLayout {
+        padding: 20px;
+        Rectangle {
+            height: 192px;
+            border-radius: Theme.r-card;
+            background: Tones.fill;
+        }
+    }
+}

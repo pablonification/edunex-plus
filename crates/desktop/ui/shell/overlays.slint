@@ -1,0 +1,97 @@
+// A question before something that can't be undone (ConfirmDialog), and a word that comes and goes (toast).
+import { Theme } from "../theme.slint";
+import { Icon } from "../widgets.slint";
+import { ShellPage } from "page.slint";
+import { SmallButton, Tones } from "parts.slint";
+
+export component ConfirmBox inherits Rectangle {
+    height: box.preferred-height;
+    border-radius: Tones.r-dialog;
+    background: Theme.raised;
+    border-width: 1px;
+    border-color: Theme.dark ? #ffffff1a : #0000001a;
+    drop-shadow-blur: 80px;
+    drop-shadow-offset-y: 24px;
+    drop-shadow-color: #00000059;
+    accessible-role: groupbox;
+    accessible-label: ShellPage.confirm-title;
+    opacity: 0;
+    init => { root.opacity = 1; }
+    animate opacity { duration: Tones.base; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+    TouchArea { }
+    box := VerticalLayout {
+        padding: 20px;
+        spacing: 6px;
+        Text {
+            text: ShellPage.confirm-title;
+            font-size: Theme.title;
+            font-weight: 600;
+            color: Theme.fg;
+            wrap: word-wrap;
+        }
+        Text {
+            text: ShellPage.confirm-body;
+            font-size: Theme.body;
+            color: Theme.muted;
+            wrap: word-wrap;
+        }
+        Rectangle { height: 14px; }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            SmallButton {
+                tall: 32px;
+                text: ShellPage.cancel-label;
+                clicked => { ShellPage.close-overlays(); }
+            }
+            SmallButton {
+                tall: 32px;
+                text: ShellPage.confirm-label;
+                variant: 2;
+                busy: ShellPage.confirm-busy;
+                clicked => { ShellPage.confirm(); }
+            }
+        }
+    }
+}
+
+export component Toast inherits Rectangle {
+    height: 40px;
+    width: content.preferred-width;
+    border-radius: Theme.r-card;
+    background: Theme.dark ? #2a2a2f : #1d1d1f;
+    drop-shadow-blur: 24px;
+    drop-shadow-offset-y: 8px;
+    drop-shadow-color: #00000040;
+    accessible-role: text;
+    accessible-label: ShellPage.toast-text;
+    opacity: 0;
+    init => { root.opacity = 1; }
+    animate opacity { duration: Tones.base; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+    content := HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 8px;
+        if ShellPage.toast-tone == 4: VerticalLayout {
+            alignment: center;
+            Icon {
+                source: @image-url("../../icons/shell/check-circle.svg");
+                tint: #80e0a9;
+            }
+        }
+        if ShellPage.toast-tone == 3: VerticalLayout {
+            alignment: center;
+            Icon {
+                source: @image-url("../../icons/shell/alert-triangle.svg");
+                tint: #ff9c8f;
+            }
+        }
+        Text {
+            text: ShellPage.toast-text;
+            font-size: Theme.small;
+            font-weight: 500;
+            color: #ececef;
+            vertical-alignment: center;
+        }
+    }
+}
