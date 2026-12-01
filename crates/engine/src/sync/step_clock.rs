@@ -33,6 +33,9 @@ struct Inner {
     /// CPU time (ns) the clock's own settling spent on threads other than the driver's, so a bench can
     /// leave it out of the engine's.
     settle_ns: AtomicU64,
+    /// Results held while runs were being started ([`Clock::hold_result`]), let go one at a time in the
+    /// order they were held, before any answer: TS's microtasks run before its next I/O callback.
+    held: Mutex<Answers>,
     /// Answers handled one at a time, in the order their requests went out ([`StepClock::answer_ticket`]).
     answers: Mutex<Answers>,
     /// Told when an answer's turn comes.
@@ -47,6 +50,12 @@ struct Answers {
     next: u64,
     /// Tickets given up without an answer handled (their turn is skipped).
     dropped: std::collections::BTreeSet<u64>,
+}
+
+impl Answers {
+    fn waiting(&self) -> bool {
+        self.next <= self.sent
+    }
 }
 
 impl Answers {
@@ -126,6 +135,10 @@ impl StepClock {
                 settling: Mutex::default(),
                 settled: Condvar::new(),
                 settle_ns: AtomicU64::new(0),
+                held: Mutex::new(Answers {
+                    next: 1,
+                    ..Answers::default()
+                }),
                 answers: Mutex::new(Answers {
                     next: 1,
                     ..Answers::default()
@@ -224,6 +237,13 @@ impl StepClock {
     /// gone as far as it can first.
     pub fn answer_in_turn(&self, mut ticket: AnswerTicket) {
         self.hold_answer();
+        // Results held for the runs being started go first, as TS's microtasks do.
+        {
+            let mut held = self.inner.held.lock().expect("held");
+            while held.waiting() {
+                held = self.inner.answer_turn.wait(held).expect("held");
+            }
+        }
         {
             let mut answers = self.inner.answers.lock().expect("answers");
             while answers.next != ticket.ticket {
@@ -317,7 +337,31 @@ impl Clock for StepClock {
     }
 
     fn hold_result(&self) {
+        let ticket = {
+            let settling = self.inner.settling.lock().expect("settling");
+            if settling.is_empty() {
+                // Nothing being started: nothing could go before it.
+                return;
+            }
+            let mut held = self.inner.held.lock().expect("held");
+            held.sent += 1;
+            held.sent
+        };
         self.hold_answer();
+        {
+            let mut held = self.inner.held.lock().expect("held");
+            while held.next != ticket {
+                held = self.inner.answer_turn.wait(held).expect("held");
+            }
+        }
+        // The one held before this has gone as far as it can (the clock's own work: not the engine's).
+        let before = thread_cpu_ns();
+        self.wait_quiet(true);
+        let spent = thread_cpu_ns().saturating_sub(before);
+        self.inner.settle_ns.fetch_add(spent, Ordering::Relaxed);
+        let mut held = self.inner.held.lock().expect("held");
+        held.pass();
+        self.inner.answer_turn.notify_all();
     }
 
     fn settled(&self) {

@@ -210,6 +210,9 @@ fn term_courses(
     if context.get::<ds::EdunexCourses>().is_none() {
         context.run_now_and_wait(Box::new(|feed| feed == "edunex.courses"));
     }
+    // TS awaits termCourses, an async function: the run goes on a moment later, once the runs started with
+    // it have reached Edunex's line.
+    context.clock().hold_result();
     if let Some(courses) = context.get::<ds::EdunexCourses>() {
         return Ok(courses);
     }

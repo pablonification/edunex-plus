@@ -223,6 +223,9 @@ fn courses(context: &dyn SourceContext, client: &EdunexClient) -> Result<Vec<Cou
     if context.get::<ds::EdunexCourses>().is_none() {
         context.run_now_and_wait(Box::new(|feed| feed == "edunex.courses"));
     }
+    // TS awaits `courses`, an async function: the run goes on a moment later, once the runs started with it
+    // have reached Edunex's line.
+    context.clock().hold_result();
     match context.get::<ds::EdunexCourses>() {
         Some(courses) => Ok(courses),
         None => fetch_courses(client),

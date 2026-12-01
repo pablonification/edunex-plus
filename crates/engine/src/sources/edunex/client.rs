@@ -211,16 +211,19 @@ impl EdunexClient {
             .header("accept", "application/json")
             .header("user-agent", &*self.user_agent);
         request.timeout_ms = Some(TIMEOUT_MS);
-        // Whether this request itself got no answer (not one the line gave up on for another's).
-        let unanswered = std::cell::Cell::new(false);
         let ask = || {
             self.transport.request(&request).map_err(|error| {
-                unanswered.set(true);
-                EngineError::unreachable(if error.reason == FailReason::Timeout {
+                let error = EngineError::unreachable(if error.reason == FailReason::Timeout {
                     "Edunex didn't answer in time"
                 } else {
                     "Edunex is unreachable"
-                })
+                });
+                // No answer at all: the requests still waiting fail unsent. Before this one leaves the line,
+                // so none of them is let through first (TS gives up a moment before the line moves on).
+                if let Some(line) = &self.line {
+                    line.give_up(error.clone());
+                }
+                error
             })
         };
         let place = if self.first { Place::First } else { place };
@@ -230,14 +233,7 @@ impl EdunexClient {
         };
         let response: Response = match sent {
             Ok(response) => response,
-            Err(error) => {
-                if unanswered.get()
-                    && let Some(line) = &self.line
-                {
-                    line.give_up(error.clone());
-                }
-                return Err(Failure { error, body: None });
-            }
+            Err(error) => return Err(Failure { error, body: None }),
         };
         answer(path, &url, &response, schema)
     }
