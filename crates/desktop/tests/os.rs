@@ -7,7 +7,7 @@
 //! and the chunker against `src/desktop/chunks.ts` itself (Node).
 
 #[path = "../../engine/tests/differential/runner.rs"]
-#[allow(unused_imports, dead_code)]
+#[allow(unused_imports)]
 mod runner;
 
 use edunex_desktop::launcher::{self, News, Request};
@@ -1127,4 +1127,55 @@ fn read_all(mut r: impl Read) -> Vec<u8> {
     let mut v = Vec::new();
     r.read_to_end(&mut v).unwrap();
     v
+}
+
+/// A real packaged AppImage (N) updating to the next one (N+1) from their release folder on loopback, as
+/// `packaging/package.mjs` writes it: `EDUNEX_TEST_FEED` (the folder with N+1's `latest-linux.yml`) and
+/// `EDUNEX_TEST_HAVE` (N's AppImage). Prints what came over the wire.
+#[test]
+#[ignore = "needs two packaged AppImages (EDUNEX_TEST_FEED, EDUNEX_TEST_HAVE)"]
+fn a_packaged_appimage_updates_to_the_next_downloading_only_what_changed() {
+    let feed_dir = PathBuf::from(std::env::var("EDUNEX_TEST_FEED").expect("EDUNEX_TEST_FEED"));
+    let have = PathBuf::from(std::env::var("EDUNEX_TEST_HAVE").expect("EDUNEX_TEST_HAVE"));
+    let dir = temp("packaged-update");
+    let installed = dir.join("Edunex-Plus.AppImage");
+    fs::copy(&have, &installed).unwrap();
+    let server = LocalFeed::start(feed_dir);
+    let feed = update::Feed::loopback(&server.base(), Arc::new(UreqFetch::new()));
+    let found = update::check(
+        &feed,
+        "0.2.0-alpha.0",
+        update::Kind::AppImage,
+        update::Arch::X64,
+    )
+    .unwrap()
+    .expect("a newer version on the feed");
+    let before = server.served();
+    let staged = update::download(
+        &feed,
+        &found,
+        Some(&installed),
+        &dir.join("staged"),
+        &mut |_| {},
+    )
+    .unwrap();
+    let came = server.served() - before;
+    eprintln!(
+        "{} → {}: {} of {} bytes came ({:.1}%), partial: {}",
+        have.display(),
+        found.version,
+        came,
+        found.file.size,
+        came as f64 * 100.0 / found.file.size as f64,
+        staged.partial
+    );
+    update::install_appimage(&staged.path, &installed, false).unwrap();
+    assert_eq!(
+        fs::read(&installed).unwrap(),
+        fs::read(feed_feed_file(&server, &found)).unwrap()
+    );
+}
+
+fn feed_feed_file(_server: &LocalFeed, found: &update::Found) -> PathBuf {
+    PathBuf::from(std::env::var("EDUNEX_TEST_FEED").unwrap()).join(&found.file.name)
 }

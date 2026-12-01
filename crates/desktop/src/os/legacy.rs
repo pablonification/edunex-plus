@@ -251,7 +251,7 @@ pub fn cbc_key(password: &[u8], rounds: u32) -> [u8; 16] {
 /// AES-128-CBC with os_crypt's IV (sixteen spaces) and PKCS#7 padding, undone.
 pub fn cbc_open(key: &[u8; 16], sealed: &[u8]) -> Option<Vec<u8>> {
     use aes::cipher::{BlockCipherDecrypt, KeyInit};
-    if sealed.is_empty() || sealed.len() % 16 != 0 {
+    if sealed.is_empty() || !sealed.len().is_multiple_of(16) {
         return None;
     }
     let cipher = aes::Aes128::new_from_slice(key).ok()?;

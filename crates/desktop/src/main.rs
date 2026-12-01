@@ -104,8 +104,11 @@ thread_local! {
     static APPLY: RefCell<Option<Apply>> = const { RefCell::new(None) };
     /// The tray icon (os::tray), and what a link into the app does (os::deeplink).
     static TRAY: RefCell<Option<os::tray::Tray>> = const { RefCell::new(None) };
-    static OPEN_LINK: RefCell<Option<Box<dyn Fn(os::deeplink::Link)>>> = const { RefCell::new(None) };
+    static OPEN_LINK: RefCell<Option<OpenLink>> = const { RefCell::new(None) };
 }
+
+/// Shows the window on a link's route.
+type OpenLink = Box<dyn Fn(os::deeplink::Link)>;
 
 /// Opens a webview window; in a scripted run it closes itself, and the script goes on once its processes are gone.
 fn open_window(kind: launcher::Kind, scripted: bool) {
@@ -314,13 +317,11 @@ fn main() -> Result<(), slint::PlatformError> {
                     let _ = slint::quit_event_loop();
                 }),
             });
-            if let Some(tray) = &tray {
-                if let Ok(layer) = &layer {
-                    tray.show(&os::app::menu_for(
-                        &layer.snapshot(),
-                        lang.get() == Lang::En,
-                    ));
-                }
+            if let (Some(tray), Ok(layer)) = (&tray, &layer) {
+                tray.show(&os::app::menu_for(
+                    &layer.snapshot(),
+                    lang.get() == Lang::En,
+                ));
             }
             TRAY.with(|t| *t.borrow_mut() = tray);
         }

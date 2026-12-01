@@ -89,11 +89,14 @@ fn state<'a>(statuses: &'a [Value], source: &str) -> (&'a str, Option<f64>) {
 }
 
 /// The status line as the top bar says it: the problem (a line that opens the window), or when the data was read.
+/// The app's words, by key, with their values.
+type Words<'a> = &'a dyn Fn(&str, &[(&str, Var)]) -> String;
+
 fn status_line(
     statuses: &[Value],
     saved: [bool; 2],
     f: &Format,
-    t: &dyn Fn(&str, &[(&str, Var)]) -> String,
+    t: Words,
 ) -> (Option<Line>, Option<String>) {
     let sources = [("edunex", "Edunex"), ("six", "SIX")];
     let states: Vec<(&str, &str, Option<f64>, bool)> = sources

@@ -239,7 +239,10 @@ fn page_said(raw: &str) -> bool {
         Some("link") => say(&format!("link {}", text("url"))),
         Some("close") => return true,
         // What went wrong in the page, for the app's log (stderr).
-        Some("log") => eprintln!("viewer page: {}", message["text"].as_str().unwrap_or_default()),
+        Some("log") => eprintln!(
+            "viewer page: {}",
+            message["text"].as_str().unwrap_or_default()
+        ),
         _ => {}
     }
     false
