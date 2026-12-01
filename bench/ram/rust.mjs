@@ -36,8 +36,10 @@ function launch(env) {
   let summary = null;
   const draws = [];
   let buffer = "";
+  let tail = "";
   child.stderr.on("data", (chunk) => {
     buffer += chunk;
+    tail = (tail + chunk).slice(-2000);
     let i;
     while ((i = buffer.indexOf("\n")) >= 0) {
       const line = buffer.slice(0, i);
@@ -49,8 +51,17 @@ function launch(env) {
       } else if (/^frames \d+ draw/.test(line)) summary = line;
     }
   });
-  const exited = new Promise((r) => child.on("exit", r));
-  return { child, exited, started, frames: () => ({ firstFrameMs, draws, summary }) };
+  let gone = null;
+  const exited = new Promise((r) =>
+    child.on("exit", (code, signal) => {
+      gone = { code, signal, tail };
+      r();
+    }),
+  );
+  child.on("error", (error) => {
+    gone = { error: String(error) };
+  });
+  return { child, exited, started, frames: () => ({ firstFrameMs, draws, summary }), gone: () => gone };
 }
 
 const p95 = (xs) => {
@@ -65,7 +76,10 @@ const cold = [];
 const idle = [];
 for (let i = 0; i < Number(values.runs); i++) {
   const run = launch({});
-  while (run.frames().firstFrameMs === null) await wait(5);
+  while (run.frames().firstFrameMs === null) {
+    if (run.gone()) throw new Error(`the app ended before its first frame: ${JSON.stringify(run.gone())}`);
+    await wait(5);
+  }
   cold.push(Math.round(run.frames().firstFrameMs));
   await wait(Number(values["idle-short"]) * 1000);
   idle.push(treeMemory(run.child.pid).mib);

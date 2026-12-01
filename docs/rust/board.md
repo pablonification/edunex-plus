@@ -2,7 +2,7 @@
 
 ## Where things stand
 
-**Tue 2026-12-01 08:40 WIB.** Phase 0 is done (baseline below; real sign-in works in WebKitGTK). The lead's
+**Tue 2026-12-01 08:20 WIB.** Phase 0 is done (baseline below; real sign-in works in WebKitGTK). The lead's
 account (Claude Dev 2) lost its sign-in at ~03:40 and the run stalled until 08:10; the lead now runs on the
 "Arqila" account, and children use the other three. Merged into `feat/rust`: the engine foundation, the
 differential harness + sync bench + bug ledger (`rust/harness`), SIX in Rust (`rust/six`: same datasets as TS
