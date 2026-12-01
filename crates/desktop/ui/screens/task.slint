@@ -1,21 +1,1248 @@
-// Task: a placeholder until its screen child builds it (src/app/screens/ in Electron is the reference).
-// Owner: the screen child for this route. Data comes from TaskPage, set by src/screens/task.rs.
+// A Task's page (src/app/screens/tasks.tsx, TaskPage): where it sits, when it's due, what Edunex doesn't say,
+// the instructions and files, its history; beside it the hand-in card and the comments.
+// Owner: the tasks screen child. Data comes from TaskPage, set by src/screens/task.rs.
+import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { Icon, Mid, FocusRing, Dot, Separator, Button } from "../widgets.slint";
+import { TaskTheme } from "tasks/tokens.slint";
+import { TaskNoteData, TaskFactData, TaskBlockData, TaskFileData, TaskStepData, TaskAnswerFileData, TaskMessageData, TaskEmptyData } from "tasks/data.slint";
+import { StatusGlyph, NoteLine, NoteMark, IconButton, TextButton, PageTitle, EmptyState } from "tasks/parts.slint";
+
+export { TaskFactData, TaskBlockData, TaskFileData, TaskStepData, TaskAnswerFileData, TaskMessageData } from "tasks/data.slint";
 
 export global TaskPage {
+    // Instrumentation (EDUNEX_ROUTE with BAKEOFF_SCROLL): how far down the page is, 0–1.
+    in property <float> scroll-share;
+    // 0 the Task, 1 not found, 2 loading.
+    in property <int> state;
+    in property <TaskEmptyData> missing;
+    in property <string> code;
+    in property <color> light;
+    in property <color> dark;
+    in property <string> module;
     in property <string> title;
+    in property <[TaskFactData]> facts;
+    in property <string> exam-label;
+    in property <string> exam-id;
+    in property <string> exam-why;
+    in property <[TaskNoteData]> notes;
+    // The lecturer's edit: 0 none, 1 a box, 2 nothing changed (a quiet line).
+    in property <int> edit-kind;
+    in property <bool> edit-warning;
+    in property <string> edit-title;
+    in property <string> edit-body;
+    in property <string> edit-see;
+    in property <string> edit-check;
+    in property <string> edit-check-said;
+    in property <string> edit-open;
+    in property <string> instructions-title;
+    in property <[TaskBlockData]> instructions;
+    in property <string> no-instructions;
+    in property <string> files-title;
+    in property <[TaskFileData]> files;
+    in property <string> history-title;
+    in property <bool> history-shown;
+    in property <[TaskStepData]> steps;
+    in property <string> open-in-edunex;
+    // The hand-in card.
+    in property <int> status;
+    in property <string> status-label;
+    in property <string> subtitle;
+    in property <string> score-label;
+    in property <string> score;
+    in property <string> note-title;
+    in property <[TaskBlockData]> note;
+    in property <string> answer-label;
+    in property <string> editor;
+    in property <[TaskBlockData]> saved;
+    in property <[TaskAnswerFileData]> answer-files;
+    in property <string> attach;
+    in property <string> drop;
+    in property <string> rules;
+    in property <string> group;
+    in property <string> group-button;
+    in property <string> info;
+    in property <string> draft;
+    in property <string> submit;
+    in property <bool> can-save;
+    in property <bool> can-submit;
+    in property <string> explainer;
+    in property <string> why;
+    in property <int> why-tone;
+    in property <string> why-fix;
+    in property <string> returned;
+    // 0 none, 1 ask, 2 a group's, 3 marked.
+    in property <int> mark-kind;
+    in property <string> mark-text;
+    in property <string> mark-button;
+    in property <string> mark-said;
+    in property <string> sent;
+    // The comments.
+    in property <bool> thread;
+    in property <string> thread-title;
+    in property <string> thread-count;
+    in property <[TaskMessageData]> messages;
+    in property <string> thread-empty;
+    in property <string> thread-placeholder;
+    in property <string> thread-hint;
+    callback toggle-history();
+    callback go(/* screen */ string, /* key */ string);
+    // What a button would do: write | attach | draft | submit | view | download | remove | edunex | check | see |
+    // mark | group | undo | comment; and its file's address.
+    callback act(string, string);
 }
 
-export component TaskScreen inherits VerticalLayout {
-    padding-left: 40px;
-    padding-top: 32px;
-    alignment: start;
+// Edunex's HTML as paragraphs and list items.
+component Blocks inherits VerticalLayout {
+    in property <[TaskBlockData]> blocks;
+    in property <length> size: Theme.body;
+    in property <color> tint: Theme.fg;
+    in property <length> gap: 8px;
+    spacing: gap;
+    for b in blocks: HorizontalLayout {
+        spacing: 6px;
+        padding-left: b.marker != "" ? 4px : 0px;
+        if b.marker != "": Text {
+            text: b.marker;
+            font-size: root.size;
+            color: root.tint;
+            min-width: 14px;
+        }
+        Text {
+            text: b.text;
+            font-size: root.size;
+            color: root.tint;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+// A file's kind on a small grey square ("PDF").
+component FileBadge inherits Rectangle {
+    in property <string> badge;
+    width: 32px;
+    height: 32px;
+    border-radius: TaskTheme.r-item;
+    background: Theme.neutral-bg;
     Text {
-        text: TaskPage.title;
-        font-size: Theme.display;
+        text: badge;
+        font-size: Theme.micro;
+        font-weight: 700;
+        color: Theme.neutral-fg;
+    }
+}
+
+// A lecturer's file: the whole card opens it in the viewer, or downloads it.
+component LecturerFile inherits Rectangle {
+    // Two to a row, split evenly whatever their words.
+    preferred-width: 100px;
+    in property <TaskFileData> file;
+    callback clicked;
+    border-radius: Theme.r-card;
+    border-width: 1px;
+    border-color: Theme.edge;
+    background: touch.has-hover ? Theme.hover : Theme.surface;
+    min-height: lf-row.preferred-height;
+    accessible-role: button;
+    accessible-label: file.said;
+    accessible-action-default => { clicked(); }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+    lf-row := HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        spacing: 12px;
+        Mid {
+            w: 32px;
+            h: 32px;
+            FileBadge {
+                badge: file.badge;
+            }
+        }
+        Text {
+            text: file.name;
+            font-size: Theme.body;
+            font-weight: 500;
+            color: Theme.fg;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        Mid {
+            w: 16px;
+            h: 16px;
+            Image {
+                source: file.viewable ? @image-url("../../icons/tasks/eye.svg") : @image-url("../../icons/tasks/download.svg");
+                width: 16px;
+                height: 16px;
+                colorize: Theme.faint;
+            }
+        }
+    }
+}
+
+// A section's heading on the page.
+component Heading inherits Text {
+    font-size: Theme.title;
+    font-weight: 600;
+    color: Theme.fg;
+    accessible-role: text;
+}
+
+// The page's left column.
+component Article inherits VerticalLayout {
+    alignment: start;
+    // Where it sits: the course, then its module.
+    HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        HorizontalLayout {
+            spacing: 6px;
+            Dot {
+                light: TaskPage.light;
+                dark: TaskPage.dark;
+            }
+            Text {
+                text: TaskPage.code;
+                font-size: Theme.small;
+                font-weight: 600;
+                color: Theme.muted;
+                vertical-alignment: center;
+            }
+        }
+        if TaskPage.module != "": Mid {
+            w: 12px;
+            h: 12px;
+            Image {
+                source: @image-url("../../icons/tasks/chevron-right.svg");
+                width: 12px;
+                height: 12px;
+                colorize: Theme.muted;
+            }
+        }
+        if TaskPage.module != "": Text {
+            text: TaskPage.module;
+            font-size: Theme.small;
+            font-weight: 500;
+            color: Theme.muted;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    VerticalLayout {
+        padding-top: 8px;
+        PageTitle {
+            text: TaskPage.title;
+        }
+    }
+    // One line of facts: the deadline, how far off, the late rule.
+    HorizontalLayout {
+        padding-top: 10px;
+        alignment: start;
+        for fact[i] in TaskPage.facts: HorizontalLayout {
+            if i > 0: Separator {
+                width: 16px;
+                horizontal-alignment: center;
+                font-size: Theme.body;
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                if fact.clock: Mid {
+                    w: 14px;
+                    h: 14px;
+                    Image {
+                        source: @image-url("../../icons/tasks/clock.svg");
+                        width: 14px;
+                        height: 14px;
+                        colorize: TaskTheme.tone(fact.tone);
+                    }
+                }
+                Text {
+                    text: fact.text;
+                    font-size: Theme.body;
+                    font-weight: fact.strong ? 500 : 400;
+                    color: TaskTheme.tone(fact.tone);
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+    // The exam it's part of, and how the app knows.
+    if TaskPage.exam-label != "": HorizontalLayout {
+        padding-top: 12px;
+        alignment: start;
+        HorizontalLayout {
+            spacing: 2px;
+            TextButton {
+                text: TaskPage.exam-label;
+                has-icon: true;
+                icon-before: true;
+                icon: @image-url("../../icons/tasks/graduation-cap.svg");
+                clicked => {
+                    TaskPage.go("exam", TaskPage.exam-id);
+                }
+            }
+            Mid {
+                w: 14px;
+                h: 14px;
+                Image {
+                    source: @image-url("../../icons/tasks/chevron-right.svg");
+                    width: 14px;
+                    height: 14px;
+                    colorize: Theme.accent-fg;
+                }
+            }
+        }
+        if TaskPage.exam-why != "": Separator {
+            width: 16px;
+            horizontal-alignment: center;
+        }
+        if TaskPage.exam-why != "": Text {
+            text: TaskPage.exam-why;
+            font-size: Theme.small;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+    }
+    // What Edunex doesn't say: attendance by handing in, a short window.
+    if TaskPage.notes.length > 0: HorizontalLayout {
+        padding-top: 12px;
+        spacing: 20px;
+        alignment: start;
+        for note in TaskPage.notes: NoteLine {
+            note: note;
+            size: Theme.body;
+            mark-size: 16px;
+        }
+    }
+    // A lecturer's edit.
+    if TaskPage.edit-kind == 1: VerticalLayout {
+        padding-top: 20px;
+        Rectangle {
+            border-radius: Theme.r-card;
+            background: TaskPage.edit-warning ? Theme.warning-bg : Theme.info-bg;
+            accessible-role: groupbox;
+            accessible-label: TaskPage.edit-title;
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 12px;
+                VerticalLayout {
+                    padding-top: 2px;
+                    alignment: start;
+                    Image {
+                        source: @image-url("../../icons/tasks/pen-fill.svg");
+                        width: 16px;
+                        height: 16px;
+                        colorize: TaskPage.edit-warning ? Theme.warning-fg : Theme.info-fg;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    Text {
+                        text: TaskPage.edit-title;
+                        font-size: Theme.body;
+                        font-weight: 600;
+                        color: TaskPage.edit-warning ? Theme.warning-fg : Theme.info-fg;
+                        wrap: word-wrap;
+                    }
+                    if TaskPage.edit-body != "": Text {
+                        text: TaskPage.edit-body;
+                        font-size: Theme.small;
+                        color: (TaskPage.edit-warning ? Theme.warning-fg : Theme.info-fg).with-alpha(0.9);
+                        wrap: word-wrap;
+                    }
+                    if TaskPage.edit-see != "": HorizontalLayout {
+                        alignment: start;
+                        TextButton {
+                            text: TaskPage.edit-see;
+                            weight: 600;
+                            font-size: Theme.body;
+                            tint: TaskPage.edit-warning ? Theme.warning-fg : Theme.info-fg;
+                            clicked => {
+                                TaskPage.act("see", "");
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-top: 8px;
+                        spacing: 6px;
+                        alignment: start;
+                        Button {
+                            text: TaskPage.edit-check;
+                            said: TaskPage.edit-check-said;
+                            has-icon: true;
+                            icon: @image-url("../../icons/tasks/check.svg");
+                            clicked => {
+                                TaskPage.act("check", "");
+                            }
+                        }
+                        if TaskPage.edit-open != "": VerticalLayout {
+                            alignment: center;
+                            padding-left: 8px;
+                            TextButton {
+                                text: TaskPage.edit-open;
+                                weight: 400;
+                                font-size: Theme.small;
+                                tint: TaskPage.edit-warning ? Theme.warning-fg : Theme.info-fg;
+                                has-icon: true;
+                                icon-before: true;
+                                icon: @image-url("../../icons/arrow-up-right.svg");
+                                clicked => {
+                                    TaskPage.act("edunex", "");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if TaskPage.edit-kind == 2: VerticalLayout {
+        padding-top: 20px;
+        Rectangle {
+            border-radius: Theme.r-control;
+            background: TaskTheme.fill;
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+                spacing: 10px;
+                VerticalLayout {
+                    alignment: start;
+                    padding-top: 2px;
+                    Image {
+                        source: @image-url("../../icons/tasks/info.svg");
+                        width: 16px;
+                        height: 16px;
+                        colorize: Theme.muted;
+                    }
+                }
+                Text {
+                    text: TaskPage.edit-title;
+                    font-size: Theme.body;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
+    }
+    // The instructions.
+    VerticalLayout {
+        padding-top: 32px;
+        spacing: 10px;
+        Heading {
+            text: TaskPage.instructions-title;
+        }
+        if TaskPage.no-instructions != "": Text {
+            text: TaskPage.no-instructions;
+            font-size: Theme.body;
+            color: Theme.muted;
+        }
+        Blocks {
+            blocks: TaskPage.instructions;
+            size: Theme.lead;
+            gap: 10px;
+        }
+    }
+    // The lecturer's files, two to a row.
+    if TaskPage.files.length > 0: VerticalLayout {
+        padding-top: 32px;
+        spacing: 10px;
+        Heading {
+            text: TaskPage.files-title;
+        }
+        VerticalLayout {
+            spacing: 8px;
+            for pair in (TaskPage.files.length + 1) / 2: HorizontalLayout {
+                spacing: 8px;
+                LecturerFile {
+                    preferred-width: 100px;
+                    file: TaskPage.files[pair * 2];
+                    horizontal-stretch: 1;
+                    clicked => {
+                        TaskPage.act(self.file.viewable ? "view" : "download", self.file.url);
+                    }
+                }
+                if pair * 2 + 1 < TaskPage.files.length: LecturerFile {
+                    file: TaskPage.files[pair * 2 + 1];
+                    horizontal-stretch: 1;
+                    clicked => {
+                        TaskPage.act(self.file.viewable ? "view" : "download", self.file.url);
+                    }
+                }
+                if pair * 2 + 1 >= TaskPage.files.length: Rectangle {
+                    horizontal-stretch: 1;
+                    preferred-width: 100px;
+                }
+            }
+        }
+    }
+    // History: closed until asked.
+    VerticalLayout {
+        padding-top: 32px;
+        alignment: start;
+        if TaskPage.steps.length >= 2: HorizontalLayout {
+            alignment: start;
+            Rectangle {
+                min-width: hist-row.preferred-width;
+                min-height: hist-row.preferred-height;
+                accessible-role: button;
+                accessible-label: TaskPage.history-title;
+                accessible-action-default => { TaskPage.toggle-history(); }
+                hist-touch := TouchArea {
+                    clicked => {
+                        TaskPage.toggle-history();
+                    }
+                }
+                hist-row := HorizontalLayout {
+                    spacing: 6px;
+                    Heading {
+                        text: TaskPage.history-title;
+                    }
+                    Mid {
+                        w: 16px;
+                        h: 16px;
+                        Image {
+                            source: @image-url("../../icons/tasks/chevron-down.svg");
+                            width: 16px;
+                            height: 16px;
+                            colorize: Theme.faint;
+                            transform-rotation: TaskPage.history-shown ? 180deg : 0deg;
+                            animate transform-rotation { duration: Theme.quick; }
+                        }
+                    }
+                }
+            }
+        }
+        if TaskPage.history-shown && TaskPage.steps.length >= 2: HorizontalLayout {
+            padding-top: 12px;
+            padding-left: 6px;
+            Rectangle {
+                width: 1px;
+                background: Theme.line;
+            }
+            VerticalLayout {
+                padding-left: 16px;
+                spacing: 12px;
+                horizontal-stretch: 1;
+                for step in TaskPage.steps: Rectangle {
+                    min-height: step-col.preferred-height;
+                    accessible-role: list-item;
+                    accessible-label: step.title + ", " + step.when;
+                    Rectangle {
+                        x: -21px;
+                        y: 4px;
+                        width: 9px;
+                        height: 9px;
+                        border-radius: 4.5px;
+                        border-width: step.dot == 3 ? 1px : 0px;
+                        border-color: Theme.faint;
+                        background: step.dot == 1 ? Theme.live : step.dot == 2 ? Theme.meter-warning : step.dot == 3 ? Theme.canvas : Theme.faint.with-alpha(0.6);
+                    }
+                    step-col := VerticalLayout {
+                        Text {
+                            text: step.title;
+                            font-size: Theme.small;
+                            font-weight: 500;
+                            color: Theme.fg;
+                        }
+                        Text {
+                            text: step.when;
+                            font-size: Theme.small;
+                            color: Theme.faint;
+                        }
+                        if step.note != "": Text {
+                            text: step.note;
+                            font-size: Theme.small;
+                            color: Theme.muted;
+                            wrap: word-wrap;
+                        }
+                        for change in step.changes: Text {
+                            text: change;
+                            font-size: Theme.small;
+                            color: Theme.fg;
+                            wrap: word-wrap;
+                        }
+                        if step.what-to-do != "": Text {
+                            text: step.what-to-do;
+                            font-size: Theme.small;
+                            color: Theme.muted;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            padding-top: TaskPage.steps.length >= 2 ? 16px : 0px;
+            alignment: start;
+            TextButton {
+                text: TaskPage.open-in-edunex;
+                has-icon: true;
+                icon: @image-url("../../icons/arrow-up-right.svg");
+                clicked => {
+                    TaskPage.act("edunex", "");
+                }
+            }
+        }
+    }
+}
+
+// A card on the page's right (Card, plain).
+component Card inherits Rectangle {
+    border-radius: Theme.r-card;
+    border-width: 1px;
+    border-color: Theme.edge;
+    background: Theme.surface;
+    min-height: card-lay.preferred-height;
+    card-lay := VerticalLayout {
+        padding: 16px;
+        spacing: 16px;
+        @children
+    }
+}
+
+// One file of the answer: look at it, download it or take it out.
+component AnswerFile inherits Rectangle {
+    in property <TaskAnswerFileData> item;
+    border-radius: Theme.r-control;
+    background: TaskTheme.fill;
+    min-height: af-row.preferred-height;
+    af-row := HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing: 10px;
+        Mid {
+            w: 32px;
+            h: 32px;
+            FileBadge {
+                badge: item.file.badge;
+            }
+        }
+        Text {
+            text: item.file.name;
+            font-size: Theme.body;
+            font-weight: 500;
+            color: Theme.fg;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        if item.can-preview: Mid {
+            w: 28px;
+            h: 28px;
+            IconButton {
+                label: item.preview-said;
+                icon: @image-url("../../icons/tasks/eye.svg");
+                icon-size: 14px;
+                clicked => {
+                    TaskPage.act("view", item.file.url);
+                }
+            }
+        }
+        if item.can-remove: Mid {
+            w: 28px;
+            h: 28px;
+            IconButton {
+                label: item.remove-said;
+                icon: @image-url("../../icons/tasks/check.svg");
+                icon-size: 14px;
+                clicked => {
+                    TaskPage.act("remove", item.file.url);
+                }
+            }
+        }
+        if item.can-download: Mid {
+            w: 28px;
+            h: 28px;
+            IconButton {
+                label: item.download-said;
+                icon: @image-url("../../icons/tasks/download.svg");
+                icon-size: 14px;
+                clicked => {
+                    TaskPage.act("download", item.file.url);
+                }
+            }
+        }
+    }
+}
+
+// A wide button of the hand-in card: primary (blue) or secondary; greyed when it can't be pressed.
+component CardButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary;
+    in property <bool> enabled;
+    callback clicked;
+    height: 36px;
+    border-radius: Theme.r-control;
+    background: !enabled ? (primary ? TaskTheme.fill.darker(0.04) : Theme.surface)
+        : primary ? (touch.has-hover ? Theme.accent-hover : Theme.accent) : (touch.has-hover ? Theme.hover : Theme.surface);
+    border-width: primary ? 0px : 1px;
+    border-color: Theme.edge;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-enabled: enabled;
+    accessible-action-default => { if enabled { clicked(); } }
+    Text {
+        text: root.text;
+        font-size: Theme.small;
         font-weight: 600;
-        letter-spacing: -0.56px;
-        color: Theme.fg;
-        accessible-role: text;
+        color: !enabled ? Theme.faint : primary ? Theme.on-accent : Theme.fg;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// The hand-in card: status, the answer, attaching, Save draft and Submit (HandIn).
+component HandIn inherits Card {
+    HorizontalLayout {
+        spacing: 12px;
+        Mid {
+            w: 20px;
+            h: 20px;
+            StatusGlyph {
+                status: TaskPage.status;
+                size: 20px;
+                big: true;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text {
+                text: TaskPage.status-label;
+                font-size: Theme.lead;
+                font-weight: 600;
+                color: Theme.fg;
+            }
+            if TaskPage.subtitle != "": Text {
+                text: TaskPage.subtitle;
+                font-size: Theme.small;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+        }
+        if TaskPage.score-label != "": VerticalLayout {
+            alignment: center;
+            Text {
+                text: TaskPage.score-label;
+                font-size: Theme.caption;
+                color: Theme.muted;
+                horizontal-alignment: right;
+            }
+            Text {
+                text: TaskPage.score;
+                font-size: Theme.title;
+                font-weight: 600;
+                color: Theme.fg;
+                horizontal-alignment: right;
+            }
+        }
+    }
+    if TaskPage.note.length > 0: Rectangle {
+        border-radius: Theme.r-control;
+        background: TaskTheme.fill;
+        VerticalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+            spacing: 2px;
+            Text {
+                text: TaskPage.note-title;
+                font-size: Theme.caption;
+                color: Theme.muted;
+            }
+            Blocks {
+                blocks: TaskPage.note;
+                size: Theme.small;
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: 8px;
+        if TaskPage.answer-label != "": Text {
+            text: TaskPage.answer-label;
+            font-size: Theme.small;
+            font-weight: 600;
+            color: Theme.muted;
+        }
+        // The writing box: Tiptap in a webview window (later); here its frame, opening it.
+        if TaskPage.editor != "": Rectangle {
+            height: 170px;
+            border-radius: Theme.r-control;
+            border-width: 1px;
+            border-color: editor-touch.has-hover ? Theme.muted : TaskTheme.field-edge;
+            background: Theme.surface;
+            accessible-role: text-input;
+            accessible-label: TaskPage.answer-label;
+            accessible-placeholder-text: TaskPage.editor;
+            editor-touch := TouchArea {
+                mouse-cursor: text;
+                clicked => {
+                    TaskPage.act("write", "");
+                }
+            }
+            VerticalLayout {
+                alignment: start;
+                HorizontalLayout {
+                    height: 36px;
+                    padding-left: 12px;
+                    spacing: 14px;
+                    alignment: start;
+                    Text { text: "B"; font-weight: 700; color: Theme.muted; vertical-alignment: center; }
+                    Text { text: "I"; font-italic: true; color: Theme.muted; vertical-alignment: center; }
+                    Text { text: "≡"; color: Theme.muted; vertical-alignment: center; }
+                    Text { text: "1."; color: Theme.muted; vertical-alignment: center; font-size: Theme.caption; }
+                    Text { text: "“"; color: Theme.muted; vertical-alignment: center; }
+                    Text { text: "⟲"; color: Theme.faint; vertical-alignment: center; }
+                }
+                Rectangle {
+                    height: 1px;
+                    background: Theme.line;
+                }
+                HorizontalLayout {
+                    padding: 12px;
+                    Text {
+                        text: TaskPage.editor;
+                        font-size: Theme.body;
+                        color: Theme.faint;
+                    }
+                }
+            }
+        }
+        if TaskPage.saved.length > 0: Rectangle {
+            border-radius: Theme.r-control;
+            background: TaskTheme.fill;
+            VerticalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+                Blocks {
+                    blocks: TaskPage.saved;
+                }
+            }
+        }
+        for item in TaskPage.answer-files: AnswerFile {
+            item: item;
+        }
+        // Attaching files (a dashed edge in Electron; Slint draws a solid one).
+        if TaskPage.attach != "": Rectangle {
+            border-radius: Theme.r-control;
+            border-width: 1px;
+            border-color: attach-touch.has-hover ? Theme.accent : TaskTheme.track;
+            background: attach-touch.has-hover ? Theme.hover : transparent;
+            accessible-role: button;
+            accessible-label: TaskPage.attach;
+            accessible-action-default => { TaskPage.act("attach", ""); }
+            attach-touch := TouchArea {
+                clicked => {
+                    TaskPage.act("attach", "");
+                }
+            }
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 12px;
+                Mid {
+                    w: 16px;
+                    h: 16px;
+                    Image {
+                        source: @image-url("../../icons/tasks/upload.svg");
+                        width: 16px;
+                        height: 16px;
+                        colorize: Theme.muted;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    Text {
+                        text: TaskPage.attach;
+                        font-size: Theme.small;
+                        font-weight: 600;
+                        color: Theme.accent-fg;
+                    }
+                    Text {
+                        text: TaskPage.drop;
+                        font-size: Theme.small;
+                        color: Theme.muted;
+                    }
+                    if TaskPage.rules != "": Text {
+                        text: TaskPage.rules;
+                        font-size: Theme.caption;
+                        color: Theme.faint;
+                    }
+                }
+            }
+        }
+        if TaskPage.group != "": VerticalLayout {
+            spacing: 8px;
+            Text {
+                text: TaskPage.group;
+                font-size: Theme.small;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: start;
+                Button {
+                    text: TaskPage.group-button;
+                    has-icon: true;
+                    icon: @image-url("../../icons/arrow-up-right.svg");
+                    clicked => {
+                        TaskPage.act("edunex", "");
+                    }
+                }
+            }
+        }
+        if TaskPage.info != "": Rectangle {
+            border-radius: Theme.r-control;
+            background: TaskTheme.fill;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+                Text {
+                    text: TaskPage.info;
+                    font-size: Theme.small;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+    if TaskPage.draft != "": HorizontalLayout {
+        spacing: 8px;
+        CardButton {
+            text: TaskPage.draft;
+            enabled: TaskPage.can-save;
+            horizontal-stretch: 1;
+            clicked => {
+                TaskPage.act("draft", "");
+            }
+        }
+        CardButton {
+            text: TaskPage.submit;
+            primary: true;
+            enabled: TaskPage.can-submit;
+            horizontal-stretch: 1.4;
+            clicked => {
+                TaskPage.act("submit", "");
+            }
+        }
+    }
+    if TaskPage.why != "": HorizontalLayout {
+        spacing: 8px;
+        VerticalLayout {
+            padding-top: 2px;
+            alignment: start;
+            Image {
+                source: @image-url("../../icons/tasks/info.svg");
+                width: 14px;
+                height: 14px;
+                colorize: TaskTheme.tone(TaskPage.why-tone);
+            }
+        }
+        Text {
+            text: TaskPage.why;
+            font-size: Theme.small;
+            color: TaskTheme.tone(TaskPage.why-tone);
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+        if TaskPage.why-fix != "": Button {
+            text: TaskPage.why-fix;
+            primary: TaskPage.why-tone == 2;
+            clicked => {
+                TaskPage.act(TaskPage.why-tone == 2 ? "signIn" : "refresh", "");
+            }
+        }
+    }
+    if TaskPage.returned != "": HorizontalLayout {
+        spacing: 8px;
+        Image {
+            source: @image-url("../../icons/tasks/handed-back-fill.svg");
+            width: 14px;
+            height: 14px;
+            colorize: Theme.warning-fg;
+        }
+        Text {
+            text: TaskPage.returned;
+            font-size: Theme.small;
+            color: Theme.warning-fg;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+    }
+    if TaskPage.mark-kind != 0: HorizontalLayout {
+        spacing: 4px;
+        alignment: start;
+        if TaskPage.mark-kind == 3: Mid {
+            w: 14px;
+            h: 14px;
+            Image {
+                source: @image-url("../../icons/tasks/check-fill.svg");
+                width: 14px;
+                height: 14px;
+                colorize: Theme.success-fg;
+            }
+        }
+        Text {
+            text: TaskPage.mark-text;
+            font-size: Theme.caption;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+        HorizontalLayout {
+            padding-left: 4px;
+            spacing: 2px;
+            if TaskPage.mark-kind == 1: Mid {
+                w: 14px;
+                h: 14px;
+                Image {
+                    source: @image-url("../../icons/tasks/chevron-down.svg");
+                    width: 14px;
+                    height: 14px;
+                    colorize: Theme.muted;
+                }
+            }
+            TextButton {
+                text: TaskPage.mark-button;
+                said: TaskPage.mark-said;
+                font-size: Theme.caption;
+                tint: TaskPage.mark-kind == 1 ? Theme.muted : Theme.accent-fg;
+                clicked => {
+                    TaskPage.act(TaskPage.mark-kind == 1 ? "mark" : TaskPage.mark-kind == 2 ? "group" : "undo", "");
+                }
+            }
+        }
+    }
+    if TaskPage.sent != "": HorizontalLayout {
+        spacing: 8px;
+        VerticalLayout {
+            padding-top: 1px;
+            alignment: start;
+            Image {
+                source: @image-url("../../icons/tasks/shield-check.svg");
+                width: 14px;
+                height: 14px;
+                colorize: Theme.success-fg;
+            }
+        }
+        Text {
+            text: TaskPage.sent;
+            font-size: Theme.caption;
+            color: Theme.muted;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+// The comments under the answer (Thread): oldest first, the lecturer marked so, the Student as "Kamu".
+component Thread inherits Card {
+    VerticalLayout {
+        spacing: 4px;
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            Text {
+                text: TaskPage.thread-title;
+                font-size: Theme.body;
+                font-weight: 600;
+                color: Theme.fg;
+            }
+            if TaskPage.thread-count != "": Text {
+                text: TaskPage.thread-count;
+                font-size: Theme.body;
+                color: Theme.muted;
+            }
+        }
+        if TaskPage.thread-empty != "": Text {
+            text: TaskPage.thread-empty;
+            font-size: Theme.small;
+            color: Theme.muted;
+            wrap: word-wrap;
+        }
+        for m in TaskPage.messages: HorizontalLayout {
+            padding-top: 8px;
+            spacing: 10px;
+            accessible-role: list-item;
+            accessible-label: m.name + ", " + m.when;
+            VerticalLayout {
+                alignment: start;
+                Rectangle {
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 12px;
+                    background: m.mine ? Theme.info-bg : TaskTheme.fill;
+                    Text {
+                        text: m.initials;
+                        font-size: Theme.micro;
+                        font-weight: 700;
+                        color: m.mine ? Theme.info-fg : Theme.muted;
+                    }
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 2px;
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Text {
+                        text: m.name;
+                        font-size: Theme.small;
+                        font-weight: 600;
+                        color: Theme.fg;
+                        overflow: elide;
+                    }
+                    if m.lecturer != "": Text {
+                        text: m.lecturer;
+                        font-size: Theme.caption;
+                        font-weight: 500;
+                        color: Theme.info-fg;
+                        vertical-alignment: center;
+                    }
+                    if m.when != "": Text {
+                        text: m.when;
+                        font-size: Theme.caption;
+                        color: Theme.faint;
+                        vertical-alignment: center;
+                    }
+                }
+                Blocks {
+                    blocks: m.text;
+                    size: Theme.small;
+                    gap: 4px;
+                }
+            }
+        }
+    }
+    // Where the Student writes back: a line to click (the box opens in the editor window, later), and why it
+// can't send now.
+    Rectangle {
+        border-radius: Theme.r-control;
+        border-width: 1px;
+        border-color: comment-touch.has-hover ? Theme.muted : TaskTheme.field-edge;
+        background: Theme.surface;
+        min-height: comment-row.preferred-height;
+        accessible-role: button;
+        accessible-label: TaskPage.thread-placeholder;
+        accessible-action-default => { TaskPage.act("comment", ""); }
+        comment-touch := TouchArea {
+            clicked => {
+                TaskPage.act("comment", "");
+            }
+        }
+        comment-row := HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+            spacing: 8px;
+            Mid {
+                w: 16px;
+                h: 16px;
+                Image {
+                    source: @image-url("../../icons/tasks/chat.svg");
+                    width: 16px;
+                    height: 16px;
+                    colorize: comment-touch.has-hover ? Theme.muted : Theme.faint;
+                }
+            }
+            Text {
+                text: TaskPage.thread-placeholder;
+                font-size: Theme.small;
+                color: comment-touch.has-hover ? Theme.muted : Theme.faint;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+    if TaskPage.thread-hint != "": Text {
+        text: TaskPage.thread-hint;
+        font-size: Theme.caption;
+        color: Theme.muted;
+        wrap: word-wrap;
+    }
+}
+
+// Two columns from 1100 px of window (Electron's min-[1100px]); the cards under the article below that.
+component TaskLayout inherits VerticalLayout {
+    in property <bool> wide;
+    padding-left: 40px;
+    padding-right: 40px;
+    padding-top: 32px;
+    padding-bottom: 96px;
+    spacing: 40px;
+    HorizontalLayout {
+        spacing: 40px;
+        Article {
+            horizontal-stretch: 1;
+        }
+        if wide: VerticalLayout {
+            width: 340px;
+            alignment: start;
+            spacing: 16px;
+            HandIn { }
+            if TaskPage.thread: Thread { }
+        }
+    }
+    if !wide: VerticalLayout {
+        spacing: 16px;
+        HandIn { }
+        if TaskPage.thread: Thread { }
+    }
+}
+
+export component TaskScreen inherits ScrollView {
+    // The window is 248 px wider than this view (the sidebar).
+    property <bool> wide: self.visible-width >= 1100px - 248px;
+    content-width: self.visible-width;
+    content-y: -TaskPage.scroll-share * max(0px, self.content-height - self.visible-height);
+    content-height: TaskPage.state == 0 ? layout.preferred-height : 400px;
+    layout := TaskLayout {
+        visible: TaskPage.state == 0;
+        wide: root.wide;
+        width: min(parent.width, 1200px);
+        x: (parent.width - self.width) / 2;
+        height: self.preferred-height;
+    }
+    if TaskPage.state == 1: VerticalLayout {
+        width: min(parent.width, 1200px);
+        x: (parent.width - self.width) / 2;
+        padding-left: 40px;
+        padding-right: 40px;
+        padding-top: 32px;
+        alignment: start;
+        EmptyState {
+            empty: TaskPage.missing;
+            action => {
+                TaskPage.go("tasks", "");
+            }
+        }
     }
 }

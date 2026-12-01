@@ -1,0 +1,729 @@
+// The pieces Tugas & Ujian, a Task's page and an exam's page are built from (src/app/ui/layout.tsx's Row,
+// Section and Meta; display.tsx's StatusChip, StatusGlyph and EmptyState; controls.tsx's Segmented).
+// Owner: the tasks screen child. Shared candidates for widgets.slint: StatusChip, StatusGlyph, Segmented,
+// FilterChip, SectionHead, EmptyState, IconButton, TextButton, Facts.
+import { Theme } from "../../theme.slint";
+import { Icon, Mid, FocusRing, Dot, Separator, Button } from "../../widgets.slint";
+import { TaskTheme } from "tokens.slint";
+import { TaskRowData, TaskNoteData, TaskChipData, TaskEmptyData } from "data.slint";
+
+// A Task's status as its glyph: ring (not started), half (draft), check (submitted), warning (overdue),
+// lock (closed), clock (in review), reply arrow (handed back). `big`: the 20 px set (the hand-in card).
+export component StatusGlyph inherits Rectangle {
+    in property <int> status;
+    in property <length> size: 14px;
+    in property <color> tint: TaskTheme.status-fg(status);
+    in property <bool> big;
+    width: size;
+    height: size;
+    Image {
+        width: root.size;
+        height: root.size;
+        colorize: root.tint;
+        accessible-role: none;
+        source: status == 1 ? @image-url("../../../icons/tasks/draft.svg")
+            : status == 2 ? (big ? @image-url("../../../icons/tasks/check-circle-fill-20.svg") : @image-url("../../../icons/tasks/check-circle-fill.svg"))
+            : status == 3 ? (big ? @image-url("../../../icons/tasks/warning-fill-20.svg") : @image-url("../../../icons/tasks/warning-fill.svg"))
+            : status == 4 ? (big ? @image-url("../../../icons/tasks/lock-fill-20.svg") : @image-url("../../../icons/tasks/lock-fill.svg"))
+            : status == 5 ? (big ? @image-url("../../../icons/tasks/clock-fill-20.svg") : @image-url("../../../icons/tasks/clock-fill.svg"))
+            : status == 6 ? (big ? @image-url("../../../icons/tasks/handed-back-fill-20.svg") : @image-url("../../../icons/tasks/handed-back-fill.svg"))
+            : (big ? @image-url("../../../icons/tasks/circle-20.svg") : @image-url("../../../icons/tasks/circle.svg"));
+    }
+}
+
+// A Task's true status as a chip: its glyph and word, never color alone.
+export component StatusChip inherits Rectangle {
+    in property <int> status;
+    in property <string> text;
+    height: 22px;
+    border-radius: 11px;
+    background: TaskTheme.status-bg(status);
+    min-width: chip-row.preferred-width;
+    accessible-role: AccessibleRole.text;
+    accessible-label: text;
+    chip-row := HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 6px;
+        alignment: center;
+        Mid {
+            w: 12px;
+            h: 12px;
+            StatusGlyph {
+                status: root.status;
+                size: 12px;
+            }
+        }
+        Text {
+            text: root.text;
+            font-size: Theme.caption;
+            font-weight: 600;
+            color: TaskTheme.status-fg(root.status);
+            vertical-alignment: center;
+        }
+    }
+}
+
+// A note's mark (TaskNoteData.mark), 14 px.
+export component NoteMark inherits Rectangle {
+    in property <int> mark;
+    in property <color> tint;
+    in property <length> size: 14px;
+    width: size;
+    height: size;
+    Image {
+        width: root.size;
+        height: root.size;
+        colorize: root.tint;
+        accessible-role: none;
+        source: mark == 1 ? @image-url("../../../icons/tasks/check-fill.svg")
+            : mark == 2 ? @image-url("../../../icons/tasks/pen.svg")
+            : mark == 3 ? @image-url("../../../icons/tasks/hand.svg")
+            : mark == 4 ? @image-url("../../../icons/tasks/zap.svg")
+            : mark == 5 ? @image-url("../../../icons/tasks/warning-fill.svg")
+            : mark == 6 ? @image-url("../../../icons/tasks/check-circle.svg")
+            : mark == 7 ? @image-url("../../../icons/tasks/graduation-cap.svg")
+            : mark == 8 ? @image-url("../../../icons/tasks/clock.svg")
+            : mark == 9 ? @image-url("../../../icons/tasks/info.svg")
+            : @image-url("../../../icons/tasks/shield-check.svg");
+    }
+}
+
+// A line of words with its mark: a row's signal, a page's note. A note with a reason behind it is underlined
+// with dots (Explained); the tooltip itself isn't drawn yet.
+export component NoteLine inherits HorizontalLayout {
+    in property <TaskNoteData> note;
+    in property <length> size: Theme.small;
+    in property <length> mark-size: 14px;
+    spacing: 6px;
+    alignment: start;
+    if note.mark != 0: Mid {
+        w: mark-size;
+        h: mark-size;
+        NoteMark {
+            mark: note.mark;
+            size: mark-size;
+            tint: TaskTheme.tone(note.tone);
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        Text {
+            text: note.text;
+            font-size: size;
+            font-weight: note.strong ? 500 : 400;
+            color: TaskTheme.tone(note.tone);
+            wrap: word-wrap;
+        }
+        if note.why != "": Rectangle {
+            height: 1px;
+            background: TaskTheme.tone(note.tone).with-alpha(0.5);
+        }
+    }
+}
+
+// Facts on one line, quietly separated by "·" (Meta): the course's dot and code, then the rest.
+export component Facts inherits HorizontalLayout {
+    in property <string> code;
+    in property <color> light;
+    in property <color> dark;
+    in property <[string]> facts;
+    in property <length> size: Theme.small;
+    alignment: start;
+    spacing: 0px;
+    if code != "": HorizontalLayout {
+        spacing: 6px;
+        Dot {
+            light: root.light;
+            dark: root.dark;
+        }
+        Text {
+            text: root.code;
+            font-size: root.size;
+            font-weight: 500;
+            color: Theme.fg.with-alpha(0.8);
+            vertical-alignment: center;
+        }
+    }
+    for fact[i] in facts: HorizontalLayout {
+        if i > 0 || root.code != "": Separator {
+            width: 16px;
+            horizontal-alignment: center;
+            font-size: root.size;
+        }
+        Text {
+            text: fact;
+            font-size: root.size;
+            color: Theme.muted;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+// A small square button with one icon (IconButton size sm, 28 px): faint at rest, full color on hover.
+export component IconButton inherits Rectangle {
+    out property <bool> has-hover: touch.has-hover;
+    in property <string> label;
+    in property <image> icon;
+    in property <length> icon-size: 16px;
+    in property <bool> lit;
+    callback clicked;
+    width: 28px;
+    height: 28px;
+    border-radius: Theme.r-control;
+    background: touch.has-hover ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { clicked(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    FocusRing {
+        on: focus.has-focus;
+    }
+    Image {
+        source: root.icon;
+        width: root.icon-size;
+        height: root.icon-size;
+        colorize: touch.has-hover || root.lit || focus.has-focus ? Theme.fg : Theme.faint;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// Words that act like a link: accent, medium, underlined on hover.
+export component TextButton inherits Rectangle {
+    in property <string> text;
+    in property <string> said;
+    in property <length> font-size: Theme.small;
+    in property <int> weight: 500;
+    in property <color> tint: Theme.accent-fg;
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <bool> icon-before;
+    callback clicked;
+    min-width: tb-row.preferred-width;
+    min-height: tb-row.preferred-height;
+    accessible-role: button;
+    accessible-label: said != "" ? said : text;
+    accessible-action-default => { clicked(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    FocusRing {
+        on: focus.has-focus;
+        radius: Theme.r-tag;
+    }
+    tb-row := HorizontalLayout {
+        spacing: 4px;
+        alignment: start;
+        if has-icon && icon-before: Mid {
+            w: 14px;
+            h: 14px;
+            Image {
+                source: root.icon;
+                width: 14px;
+                height: 14px;
+                colorize: root.tint;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: root.text;
+                font-size: root.font-size;
+                font-weight: root.weight;
+                color: root.tint;
+            }
+            Rectangle {
+                height: 1px;
+                background: touch.has-hover ? root.tint : transparent;
+            }
+        }
+        if has-icon && !icon-before: Mid {
+            w: 14px;
+            h: 14px;
+            Image {
+                source: root.icon;
+                width: 14px;
+                height: 14px;
+                colorize: root.tint;
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// A screen's heading: "Tugas & Ujian", display size.
+export component PageTitle inherits Text {
+    font-size: Theme.display;
+    font-weight: 600;
+    letter-spacing: -0.56px;
+    color: Theme.fg;
+    accessible-role: text;
+    wrap: word-wrap;
+}
+
+// A section's heading and its count, before the Student reads the rows (Section).
+export component SectionHead inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> count;
+    spacing: 6px;
+    alignment: start;
+    padding-bottom: 12px;
+    Text {
+        text: title;
+        font-size: Theme.title;
+        font-weight: 600;
+        letter-spacing: -0.16px;
+        color: Theme.fg;
+        accessible-role: text;
+        accessible-label: count != "" ? title + " " + count : title;
+    }
+    if count != "": Text {
+        text: count;
+        font-size: Theme.title;
+        font-weight: 500;
+        color: Theme.faint;
+        accessible-role: none;
+    }
+}
+
+// One segment of Segmented.
+component Segment inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    callback clicked;
+    height: 28px;
+    min-width: seg-text.preferred-width + 24px;
+    border-radius: TaskTheme.r-item;
+    background: on ? TaskTheme.segment : transparent;
+    drop-shadow-blur: on ? 2px : 0px;
+    drop-shadow-offset-y: on ? 1px : 0px;
+    drop-shadow-color: on ? #10182833 : transparent;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-checkable: true;
+    accessible-checked: on;
+    accessible-action-default => { clicked(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    FocusRing {
+        on: focus.has-focus;
+        radius: TaskTheme.r-item;
+    }
+    seg-text := Text {
+        text: root.text;
+        font-size: Theme.small;
+        font-weight: 500;
+        color: root.on || touch.has-hover ? Theme.fg : Theme.muted;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// Two choices in one control (Segmented): "Belum selesai 7 | Selesai 5".
+export component Segmented inherits Rectangle {
+    in property <string> label;
+    in property <string> first;
+    in property <string> second;
+    in property <bool> second-on;
+    callback picked(bool);
+    border-radius: Theme.r-control;
+    background: TaskTheme.fill;
+    border-width: 1px;
+    border-color: TaskTheme.segment-ring;
+    accessible-role: groupbox;
+    accessible-label: label;
+    min-width: seg-row.preferred-width;
+    height: 32px;
+    seg-row := HorizontalLayout {
+        padding: 2px;
+        spacing: 0px;
+        Segment {
+            text: root.first;
+            on: !root.second-on;
+            clicked => {
+                root.picked(false);
+            }
+        }
+        Segment {
+            text: root.second;
+            on: root.second-on;
+            clicked => {
+                root.picked(true);
+            }
+        }
+    }
+}
+
+// A course filter chip: "Semua", or a course's dot and code.
+export component FilterChip inherits Rectangle {
+    in property <TaskChipData> chip;
+    callback clicked;
+    height: 28px;
+    min-width: chip-row.preferred-width;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: chip.on ? transparent : Theme.edge;
+    background: chip.on ? Theme.selected : touch.has-hover ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: chip.label;
+    accessible-checkable: true;
+    accessible-checked: chip.on;
+    accessible-action-default => { clicked(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    FocusRing {
+        on: focus.has-focus;
+        radius: 14px;
+    }
+    chip-row := HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 6px;
+        alignment: center;
+        if chip.has-dot: Dot {
+            light: chip.light;
+            dark: chip.dark;
+        }
+        Text {
+            text: chip.label;
+            font-size: Theme.small;
+            font-weight: 500;
+            color: chip.on || touch.has-hover ? Theme.fg : Theme.muted;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// Nothing here yet: what would be here, why it's empty, and the way forward when there is one.
+export component EmptyState inherits Rectangle {
+    in property <TaskEmptyData> empty;
+    callback action;
+    border-radius: Theme.r-card;
+    background: Theme.sunken;
+    accessible-role: groupbox;
+    accessible-label: empty.title;
+    VerticalLayout {
+        padding-left: 24px;
+        padding-right: 24px;
+        padding-top: 44px;
+        padding-bottom: 44px;
+        spacing: 12px;
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 40px;
+                height: 40px;
+                border-radius: 20px;
+                background: Theme.surface;
+                Image {
+                    width: 20px;
+                    height: 20px;
+                    colorize: Theme.muted;
+                    source: empty.icon == 1 ? @image-url("../../../icons/tasks/list-checks.svg")
+                        : empty.icon == 2 ? @image-url("../../../icons/tasks/graduation-cap.svg")
+                        : @image-url("../../../icons/tasks/check-circle-big.svg");
+                }
+            }
+        }
+        VerticalLayout {
+            spacing: 4px;
+            Text {
+                text: empty.title;
+                font-size: Theme.body;
+                font-weight: 600;
+                color: Theme.fg;
+                horizontal-alignment: center;
+            }
+            if empty.hint != "": Text {
+                text: empty.hint;
+                font-size: Theme.small;
+                color: Theme.muted;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+        if empty.button != "": HorizontalLayout {
+            alignment: center;
+            Button {
+                text: empty.button;
+                clicked => {
+                    root.action();
+                }
+            }
+        }
+    }
+}
+
+// The list's one date column: a day and time over how long until it.
+export component WhenColumn inherits VerticalLayout {
+    in property <string> main;
+    in property <string> sub;
+    in property <int> tone;
+    in property <bool> sub-faint;
+    width: 136px;
+    alignment: center;
+    Text {
+        text: main;
+        font-size: Theme.small;
+        font-weight: 500;
+        horizontal-alignment: right;
+        color: TaskTheme.tone(tone);
+    }
+    if sub != "": Text {
+        text: sub;
+        font-size: Theme.small;
+        horizontal-alignment: right;
+        color: sub-faint ? Theme.faint : TaskTheme.tone(tone);
+    }
+}
+
+// One line of a list (Row): the whole line opens its page; a quiet control may sit beside it.
+// kind 1 is an exam period line (it opens and closes), kind 2 an exam under it, kind 3 a Task put off.
+export component TaskRow inherits Rectangle {
+    in property <TaskRowData> line;
+    callback open;
+    callback toggle;
+    callback act;
+    min-height: lay.preferred-height;
+    background: touch.has-hover ? Theme.hover : line.kind == 2 ? Theme.sunken : transparent;
+    accessible-role: list-item;
+    accessible-label: line.said;
+    accessible-action-default => {
+        if line.kind == 1 { toggle(); } else { open(); }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: line.kind == 3 ? default : pointer;
+        clicked => {
+            focus.focus();
+            if line.kind == 1 { root.toggle(); } else if line.kind != 3 { root.open(); }
+        }
+    }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                if line.kind == 1 { root.toggle(); } else if line.kind != 3 { root.open(); }
+                return accept;
+            }
+            reject
+        }
+    }
+    if !line.first: Rectangle {
+        y: 0;
+        height: 1px;
+        background: Theme.line;
+    }
+    FocusRing {
+        on: focus.has-focus;
+        radius: 0px;
+    }
+
+    lay := HorizontalLayout {
+        padding-left: line.kind == 2 ? 60px : 16px;
+        // Both end 42 px in from the edge: a chevron (16 + 12), or a control (28 + 14 of spacing).
+        padding-right: line.action >= 1 && line.action <= 4 ? 0px : 12px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 14px;
+        if line.kind == 1: Mid {
+            w: 28px;
+            h: 28px;
+            Rectangle {
+                border-radius: TaskTheme.r-item;
+                background: TaskTheme.itb-bg;
+                Image {
+                    source: @image-url("../../../icons/tasks/calendar.svg");
+                    width: 16px;
+                    height: 16px;
+                    colorize: TaskTheme.itb-fg;
+                }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                if line.tag != "": Text {
+                    text: line.tag;
+                    font-size: Theme.body;
+                    font-weight: 600;
+                    color: Theme.muted;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: line.title;
+                    font-size: Theme.body;
+                    font-weight: 500;
+                    color: Theme.fg;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+            if line.code != "" || line.facts.length > 0: Facts {
+                code: line.code;
+                light: line.light;
+                dark: line.dark;
+                facts: line.facts;
+            }
+            for note in line.notes: HorizontalLayout {
+                padding-top: 2px;
+                NoteLine {
+                    note: note;
+                }
+            }
+        }
+        if line.chip != "": Mid {
+            w: chip.min-width;
+            h: 22px;
+            chip := StatusChip {
+                status: line.chip-status;
+                text: line.chip;
+            }
+        }
+        if line.when-main != "": WhenColumn {
+            main: line.when-main;
+            sub: line.when-sub;
+            tone: line.when-tone;
+            sub-faint: line.sub-faint;
+        }
+        // Where the row goes, said on hover; the period line's chevron turns when it's open.
+        if line.action == 0 && line.kind != 3: Mid {
+            w: 16px;
+            h: 16px;
+            Image {
+                source: line.kind == 1 ? @image-url("../../../icons/tasks/chevron-down.svg") : @image-url("../../../icons/tasks/chevron-right.svg");
+                width: 16px;
+                height: 16px;
+                colorize: Theme.faint;
+                opacity: line.kind == 1 || touch.has-hover || focus.has-focus ? 1 : 0;
+                transform-rotation: line.kind == 1 && line.open ? 180deg : 0deg;
+                animate transform-rotation { duration: Theme.quick; }
+                animate opacity { duration: Theme.quick; }
+            }
+        }
+        if line.action >= 1 && line.action <= 4: Mid {
+            w: 28px;
+            h: 28px;
+            IconButton {
+                label: line.action-label;
+                lit: touch.has-hover;
+                // The info button stays out of sight until the row is hovered or focused (WhyButton).
+                opacity: line.action != 4 || touch.has-hover || focus.has-focus || self.has-hover ? 1 : 0;
+                icon: line.action == 1 ? @image-url("../../../icons/tasks/snooze.svg")
+                    : line.action == 2 ? @image-url("../../../icons/tasks/check-circle.svg")
+                    : line.action == 3 ? @image-url("../../../icons/tasks/undo.svg")
+                    : @image-url("../../../icons/tasks/info.svg");
+                icon-size: line.action == 4 ? 14px : 16px;
+                clicked => {
+                    root.act();
+                }
+            }
+        }
+        if line.action == 5: VerticalLayout {
+            alignment: center;
+            Button {
+                text: line.action-text;
+                said: line.action-label;
+                clicked => {
+                    root.act();
+                }
+            }
+        }
+    }
+}
+
+// Placeholders while the first Task list is on its way (NoTasksYet).
+export component SkeletonList inherits Rectangle {
+    border-radius: Theme.r-card;
+    border-width: 1px;
+    border-color: Theme.edge;
+    background: Theme.surface;
+    accessible-role: groupbox;
+    VerticalLayout {
+        for i in 3: Rectangle {
+            height: 64px;
+            if i > 0: Rectangle {
+                y: 0;
+                height: 1px;
+                background: Theme.line;
+            }
+            Rectangle {
+                x: 16px;
+                y: 16px;
+                width: (parent.width - 160px) * 0.6;
+                height: 16px;
+                border-radius: TaskTheme.r-item;
+                background: TaskTheme.fill;
+            }
+            Rectangle {
+                x: 16px;
+                y: 40px;
+                width: (parent.width - 160px) * 0.4;
+                height: 12px;
+                border-radius: TaskTheme.r-item;
+                background: TaskTheme.fill;
+            }
+            Rectangle {
+                x: parent.width - 16px - 96px;
+                y: 16px;
+                width: 96px;
+                height: 32px;
+                border-radius: TaskTheme.r-item;
+                background: TaskTheme.fill;
+            }
+        }
+    }
+}

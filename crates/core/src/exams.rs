@@ -878,3 +878,41 @@ pub(crate) mod tests {
         assert_eq!(exam_kind(None), None);
     }
 }
+
+#[cfg(test)]
+mod ledger {
+    use super::tests::{six_session, take_home, wib};
+    use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        /// fa6de4ff0b, fix(exams): stop a take-home due later reading as a date conflict (#95). A take-home's
+        /// deadline is never compared with a sitting: only two sittings on different days disagree, and a
+        /// take-home due on another day than SIX's sitting is a second part.
+        #[test]
+        fn fix_fa6de4ff0b_a_take_home_due_another_day_is_never_a_conflict(due_hours in -200i64..400, edunex_hours in proptest::option::of(-48i64..48)) {
+            let sitting = six_session("1", "DK4073", "2026-10-15T11:00:00", "UTS");
+            let mut task = take_home();
+            task.due_at = Some(sitting.start + due_hours as f64 * 3_600_000.0);
+            let edunex = edunex_hours.map(|h| BTreeMap::from([(
+                "DK4073".to_string(),
+                vec![EdunexExam { id: "7".into(), course_id: 1.0, title: Some("UTS".into()), start: Some(sitting.start + h as f64 * 3_600_000.0), end: None }],
+            )]));
+            let schedule = [sitting.clone()];
+            let tasks = [task.clone()];
+            let exams = merge_exams(&ExamSources {
+                schedule: Some(&schedule),
+                tasks: Some(&tasks),
+                edunex_exams: edunex.as_ref(),
+                now: wib("2026-10-01T00:00:00"),
+                ..Default::default()
+            });
+            prop_assert_eq!(exams.len(), 1);
+            let exam = &exams[0];
+            let edunex_other_day = edunex_hours.is_some_and(|h| wib_day(sitting.start + h as f64 * 3_600_000.0) != wib_day(sitting.start));
+            prop_assert_eq!(exam.disagree, edunex_other_day);
+            let days: HashSet<String> = [wib_day(sitting.start)].into();
+            prop_assert_eq!(exam.take_home_apart.is_some(), !due_on(task.due_at.unwrap(), &days));
+        }
+    }
+}

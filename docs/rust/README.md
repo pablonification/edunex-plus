@@ -8,7 +8,8 @@ Read with [ADR 0019](../adr/0019-native-rust-desktop.md) and `board.md` (the sco
   CARGO_BUILD_JOBS=3` (plus `RUSTC_WRAPPER=sccache` when `which sccache` finds it). Cargo's lock queues
   builds; don't work around it. **First, in a new worktree: `sh scripts/rust/worktree-cargo.sh`.** Without it,
   two worktrees' builds of the same workspace crate overwrite each other in the shared dir and cargo calls the
-  other branch's build "Fresh".
+  other branch's build "Fresh". The final binaries still share one path (`$CARGO_TARGET_DIR/debug/edunex-plus`):
+  copy yours out right after you build it, before screenshots or runs, or you may be looking at another branch.
 - `. ~/.cargo/env` first. Node: put `/home/pabs/tools/node22/bin` first on `PATH` (the distro Node can't run
   `.ts` imports, so some tests fail with it).
 - `node_modules`: `cp -al /home/pabs/coding/edunex-plus-rust/node_modules ./node_modules` (and `mobile/`

@@ -1,21 +1,235 @@
-// Tasks: a placeholder until its screen child builds it (src/app/screens/ in Electron is the reference).
-// Owner: the screen child for this route. Data comes from TasksPage, set by src/screens/tasks.rs.
+// Tugas & Ujian (src/app/screens/tasks.tsx, TasksScreen): one list of everything still ahead, grouped by WIB
+// week, and Done. Owner: the tasks screen child. Data comes from TasksPage, set by src/screens/tasks.rs.
+import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { Button } from "../widgets.slint";
+import { TaskRowData, TaskGroupData, TaskChipData, TaskEmptyData } from "tasks/data.slint";
+import { TaskRow, SectionHead, Segmented, FilterChip, EmptyState, SkeletonList, PageTitle, TextButton } from "tasks/parts.slint";
+import { TaskTheme } from "tasks/tokens.slint";
+
+export { TaskRowData, TaskGroupData, TaskChipData, TaskEmptyData, TaskNoteData } from "tasks/data.slint";
 
 export global TasksPage {
+    // Instrumentation (EDUNEX_ROUTE with BAKEOFF_SCROLL): how far down the page is, 0–1.
+    in property <float> scroll-share;
     in property <string> title;
+    in property <string> show-label;
+    in property <string> open-label;
+    in property <string> done-label;
+    in property <bool> done;
+    in property <string> filter-label;
+    in property <[TaskChipData]> chips;
+    in property <bool> loading;
+    // Lists before the empty state (the exam period going on), the empty state, then the sections.
+    in property <[TaskGroupData]> top;
+    in property <TaskEmptyData> empty;
+    in property <[TaskGroupData]> groups;
+    in property <string> no-six;
+    in property <string> no-six-button;
+    callback pick-show(bool);
+    // A course's code; "" for Semua.
+    callback pick-course(string);
+    callback toggle-period(string);
+    callback toggle-put-off();
+    callback empty-action();
+    callback open-row(/* screen */ string, /* key */ string);
+    // kind: snooze | wake | mark | unmark; key: the row's or the entry's.
+    callback row-action(string, string);
+    callback sign-in-six();
 }
 
-export component TasksScreen inherits VerticalLayout {
+// A list of rows on the page with no box around it (PLAIN_LIST): pulled out 16 px so its words line up with
+// the headings, and a hovered row's shade has room.
+export component RowList inherits VerticalLayout {
+    in property <[TaskRowData]> rows;
+    in property <string> label;
+    accessible-role: list;
+    accessible-label: label;
+    for row in rows: TaskRow {
+        line: row;
+        open => {
+            TasksPage.open-row(row.screen, row.go);
+        }
+        toggle => {
+            TasksPage.toggle-period(row.key);
+        }
+        act => {
+            if row.action == 1 { TasksPage.row-action("snooze", row.action-key); }
+            if row.action == 2 { TasksPage.row-action("mark", row.action-key); }
+            if row.action == 3 { TasksPage.row-action("unmark", row.action-key); }
+            if row.action == 5 { TasksPage.row-action("wake", row.action-key); }
+        }
+    }
+}
+
+// The rows' padding hangs 16 px into the page's on each side (-mx-4).
+export component HangingList inherits Rectangle {
+    in property <[TaskRowData]> rows;
+    in property <string> label;
+    min-height: hung.preferred-height;
+    hung := RowList {
+        x: -16px;
+        y: 0px;
+        width: parent.width + 32px;
+        height: self.preferred-height;
+        rows: root.rows;
+        label: root.label;
+    }
+}
+
+component Group inherits VerticalLayout {
+    in property <TaskGroupData> group;
+    if group.title != "": SectionHead {
+        title: group.title;
+        count: group.count;
+    }
+    HangingList {
+        rows: group.rows;
+        label: group.label;
+    }
+    if group.put-off != "": HorizontalLayout {
+        padding-top: 10px;
+        padding-left: 4px;
+        spacing: 0px;
+        alignment: start;
+        HorizontalLayout {
+            spacing: 6px;
+            VerticalLayout {
+                alignment: center;
+                Image {
+                    source: @image-url("../../icons/tasks/snooze.svg");
+                    width: 14px;
+                    height: 14px;
+                    colorize: Theme.faint;
+                }
+            }
+            Text {
+                text: group.put-off;
+                font-size: Theme.small;
+                color: Theme.muted;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            text: "·";
+            width: 16px;
+            horizontal-alignment: center;
+            color: Theme.faint;
+            font-size: Theme.small;
+            vertical-alignment: center;
+        }
+        TextButton {
+            text: group.put-off-toggle;
+            clicked => {
+                TasksPage.toggle-put-off();
+            }
+        }
+    }
+    if group.put-off-open: VerticalLayout {
+        padding-top: 10px;
+        HangingList {
+            rows: group.put-off-rows;
+            label: group.put-off-label;
+        }
+    }
+}
+
+component Tasks inherits VerticalLayout {
     padding-left: 40px;
+    padding-right: 40px;
     padding-top: 32px;
+    padding-bottom: 96px;
     alignment: start;
-    Text {
-        text: TasksPage.title;
-        font-size: Theme.display;
-        font-weight: 600;
-        letter-spacing: -0.56px;
-        color: Theme.fg;
-        accessible-role: text;
+
+    // The header: the title, and To do / Done beside it.
+    HorizontalLayout {
+        padding-bottom: 20px;
+        spacing: 32px;
+        PageTitle {
+            text: TasksPage.title;
+            horizontal-stretch: 1;
+            vertical-alignment: bottom;
+        }
+        VerticalLayout {
+            alignment: end;
+            Segmented {
+                label: TasksPage.show-label;
+                first: TasksPage.open-label;
+                second: TasksPage.done-label;
+                second-on: TasksPage.done;
+                picked(done) => {
+                    TasksPage.pick-show(done);
+                }
+            }
+        }
+    }
+
+    // One course at a time: "Semua", then each course with something in either segment.
+    if TasksPage.chips.length > 1: HorizontalLayout {
+        padding-bottom: 32px;
+        spacing: 6px;
+        alignment: start;
+        accessible-role: groupbox;
+        accessible-label: TasksPage.filter-label;
+        for chip in TasksPage.chips: FilterChip {
+            chip: chip;
+            clicked => {
+                TasksPage.pick-course(chip.code);
+            }
+        }
+    }
+
+    if TasksPage.loading: SkeletonList { }
+
+    for group in TasksPage.top: VerticalLayout {
+        padding-bottom: 40px;
+        Group {
+            group: group;
+        }
+    }
+
+    if TasksPage.empty.shown: EmptyState {
+        empty: TasksPage.empty;
+        action => {
+            TasksPage.empty-action();
+        }
+    }
+
+    for group[i] in TasksPage.groups: VerticalLayout {
+        padding-top: i == 0 ? (TasksPage.empty.shown ? 24px : 0px) : 40px;
+        Group {
+            group: group;
+        }
+    }
+
+    // Without SIX: its exam timetable is missing, and the one way to get it.
+    if TasksPage.no-six != "": HorizontalLayout {
+        padding-top: 32px;
+        spacing: 16px;
+        alignment: start;
+        Text {
+            text: TasksPage.no-six;
+            font-size: Theme.small;
+            color: Theme.muted;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+        Button {
+            text: TasksPage.no-six-button;
+            clicked => {
+                TasksPage.sign-in-six();
+            }
+        }
+    }
+}
+
+export component TasksScreen inherits ScrollView {
+    content-width: self.visible-width;
+    content-y: -TasksPage.scroll-share * max(0px, self.content-height - self.visible-height);
+    content-height: tasks.preferred-height;
+    tasks := Tasks {
+        height: self.preferred-height;
+        width: min(parent.width, 1040px);
+        x: (parent.width - self.width) / 2;
     }
 }
