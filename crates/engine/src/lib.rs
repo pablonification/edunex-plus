@@ -3,6 +3,7 @@
 //! its errors.
 
 pub mod clock;
+pub mod engine;
 pub mod errors;
 pub mod html;
 pub mod http;
@@ -11,4 +12,5 @@ pub mod store;
 pub mod sync;
 
 pub use clock::{Clock, FakeClock, Millis, SystemClock};
+pub use engine::{Engine, EngineDeps, Event, Snapshot};
 pub use errors::{EngineError, ErrorKind};
