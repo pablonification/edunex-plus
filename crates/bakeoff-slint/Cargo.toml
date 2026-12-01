@@ -1,0 +1,25 @@
+[package]
+name = "bakeoff-slint"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "bakeoff-slint"
+path = "src/main.rs"
+
+# The sign-in and PDF windows: a program of its own (src/webview.rs), so the app never loads WebKitGTK.
+[[bin]]
+name = "bakeoff-slint-webview"
+path = "src/webview.rs"
+
+[dependencies]
+# Slint 1.19 (crates.io), its default features: the winit backend, the FemtoVG (OpenGL) renderer, AccessKit.
+slint = "1.19"
+serde_json = "1"
+wry = "0.58"
+tao = "0.38"
+
+[build-dependencies]
+slint-build = "1.19"

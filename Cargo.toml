@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/engine", "crates/signin-spike"]
+members = ["crates/bakeoff-gpui", "crates/bakeoff-slint", "crates/core", "crates/engine", "crates/signin-spike"]
 
 [workspace.package]
 edition = "2024"
