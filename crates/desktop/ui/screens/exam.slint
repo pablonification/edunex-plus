@@ -53,6 +53,8 @@ export global ExamPage {
 
 // One card under "Kapan dan di mana".
 component WhenCard inherits Rectangle {
+    // Two to a row, split evenly whatever their words.
+    preferred-width: 100px;
     in property <ExamCardData> card;
     border-radius: Theme.r-card;
     border-width: 1px;
@@ -187,6 +189,8 @@ component WhenCard inherits Rectangle {
 }
 
 component ExamFile inherits Rectangle {
+    // Two to a row, split evenly whatever their words.
+    preferred-width: 100px;
     in property <TaskFileData> file;
     border-radius: Theme.r-card;
     border-width: 1px;
@@ -311,6 +315,7 @@ component Exam inherits VerticalLayout {
         for pair in (ExamPage.cards.length + 1) / 2: HorizontalLayout {
             spacing: 12px;
             WhenCard {
+                preferred-width: 100px;
                 card: ExamPage.cards[pair * 2];
                 horizontal-stretch: 1;
             }
@@ -320,6 +325,7 @@ component Exam inherits VerticalLayout {
             }
             if pair * 2 + 1 >= ExamPage.cards.length: Rectangle {
                 horizontal-stretch: 1;
+                preferred-width: 100px;
             }
         }
         if ExamPage.week != "": VerticalLayout {
@@ -481,6 +487,7 @@ component Exam inherits VerticalLayout {
             for pair in (ExamPage.files.length + 1) / 2: HorizontalLayout {
                 spacing: 8px;
                 ExamFile {
+                    preferred-width: 100px;
                     file: ExamPage.files[pair * 2];
                     horizontal-stretch: 1;
                 }
@@ -490,6 +497,7 @@ component Exam inherits VerticalLayout {
                 }
                 if pair * 2 + 1 >= ExamPage.files.length: Rectangle {
                     horizontal-stretch: 1;
+                    preferred-width: 100px;
                 }
             }
         }

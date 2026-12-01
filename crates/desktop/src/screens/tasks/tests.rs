@@ -9,14 +9,15 @@ use edunex_core::models::{SnoozeEntry, TaskAnswer};
 const HOUR: f64 = 3_600_000.0;
 const DAY: f64 = 24.0 * HOUR;
 
-fn lists(
-    v: &TasksView,
-) -> (
-    &Vec<Group>,
-    &Option<Empty>,
-    &Vec<Group>,
-    &Option<(String, String)>,
-) {
+/// The page's lists: on top, the empty state, the sections, and the SIX line.
+type Lists<'a> = (
+    &'a Vec<Group>,
+    &'a Option<Empty>,
+    &'a Vec<Group>,
+    &'a Option<(String, String)>,
+);
+
+fn lists(v: &TasksView) -> Lists<'_> {
     match &v.body {
         Body::Lists {
             top,
@@ -481,6 +482,7 @@ mod ledger {
     use edunex_core::models::{Task, TaskKind, TaskStatus};
     use proptest::prelude::*;
 
+    #[allow(clippy::too_many_arguments)]
     fn a_task(
         id: f64,
         code: &str,

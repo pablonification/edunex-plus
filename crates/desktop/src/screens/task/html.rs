@@ -12,6 +12,7 @@ pub enum Block {
     Item(String, String),
 }
 
+#[cfg(test)]
 impl Block {
     pub fn text(&self) -> &str {
         match self {

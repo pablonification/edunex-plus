@@ -6,7 +6,7 @@ mod slint_exam;
 
 use crate::screens::task::FileItem;
 use crate::screens::tasks::rows::{Tone, exam_course_name, exam_kind_word, status_key};
-use crate::screens::tasks::world::{World, Words};
+use crate::screens::tasks::world::{Words, World};
 use crate::vm::{self, Lang};
 use crate::{AppWindow, ExamPage, Route};
 use edunex_core::exams::{Exam, ExamKind, dated_days, exam_ahead, exam_kind};
@@ -176,7 +176,10 @@ fn exam_view(world: &World, w: &Words, exam: &Exam, exams: &[Exam]) -> ExamView 
             time: w.f.time_range(s.start, s.end),
             length: w.tv(
                 "exam.length",
-                &[("minutes", Var::from(((s.end - s.start) / 60_000.0 + 0.5).floor()))],
+                &[(
+                    "minutes",
+                    Var::from(((s.end - s.start) / 60_000.0 + 0.5).floor()),
+                )],
             ),
             room: s.room.clone(),
             no_room: w.t("exam.noRoom"),
@@ -185,7 +188,9 @@ fn exam_view(world: &World, w: &Words, exam: &Exam, exams: &[Exam]) -> ExamView 
     for e in &exam.edunex {
         cards.push(Card::Edunex {
             label: w.t("exam.onEdunex"),
-            day: e.start.map_or_else(|| w.t("exam.noDate"), |s| day_label(w, s)),
+            day: e
+                .start
+                .map_or_else(|| w.t("exam.noDate"), |s| day_label(w, s)),
             time: e.start.map(|s| match e.end {
                 Some(end) => w.f.time_range(s, end),
                 None => w.f.time(s),
@@ -199,7 +204,9 @@ fn exam_view(world: &World, w: &Words, exam: &Exam, exams: &[Exam]) -> ExamView 
         cards.push(Card::TakeHome {
             label: w.t("exam.takeHome"),
             chip: (status != TaskStatus::NotStarted).then(|| (status, w.t(status_key(status)))),
-            day: task.due_at.map_or_else(|| w.t("exam.noDate"), |d| day_label(w, d)),
+            day: task
+                .due_at
+                .map_or_else(|| w.t("exam.noDate"), |d| day_label(w, d)),
             due: task
                 .due_at
                 .map(|d| w.tv("exam.due", &[("when", Var::Str(w.f.time(d)))])),
@@ -225,7 +232,10 @@ fn exam_view(world: &World, w: &Words, exam: &Exam, exams: &[Exam]) -> ExamView 
                 "exam.week",
                 &[
                     ("kind", Var::Str(kind)),
-                    ("range", Var::Str(w.f.day_range(&wk.first_day, &wk.last_day))),
+                    (
+                        "range",
+                        Var::Str(w.f.day_range(&wk.first_day, &wk.last_day)),
+                    ),
                 ],
             )
         });
@@ -258,7 +268,9 @@ fn exam_view(world: &World, w: &Words, exam: &Exam, exams: &[Exam]) -> ExamView 
     });
     let check_announcements = (exam.take_home_apart.is_some() && !exam.disagree)
         .then(|| w.t("examPage.checkAnnouncements"));
-    let before = ahead.then(|| before_exam(world, w, &exam.course_code)).flatten();
+    let before = ahead
+        .then(|| before_exam(world, w, &exam.course_code))
+        .flatten();
 
     // Something real to study: the lecturer's files, and the course's modules before the exam.
     let files: Vec<FileItem> = exam
@@ -291,7 +303,10 @@ fn exam_view(world: &World, w: &Words, exam: &Exam, exams: &[Exam]) -> ExamView 
         })
     };
     let study = (!files.is_empty() || !before_modules.is_empty()).then(|| {
-        let modules_label = w.tv("examPage.modulesBefore", &[("kind", Var::Str(kind_word.clone()))]);
+        let modules_label = w.tv(
+            "examPage.modulesBefore",
+            &[("kind", Var::Str(kind_word.clone()))],
+        );
         Study {
             title: w.t("examPage.study"),
             files_label: (!before_modules.is_empty() && !files.is_empty())
@@ -337,7 +352,9 @@ fn exam_view(world: &World, w: &Words, exam: &Exam, exams: &[Exam]) -> ExamView 
         });
     }
     if exam.tasks.is_empty()
-        && let Some(id) = world.course(&exam.course_code).and_then(|c| c.edunex_course_id)
+        && let Some(id) = world
+            .course(&exam.course_code)
+            .and_then(|c| c.edunex_course_id)
     {
         links.push(Link {
             label: w.t("examPage.seeCourse"),
@@ -401,7 +418,10 @@ fn before_exam(world: &World, w: &Words, code: &str) -> Option<BeforeExam> {
         "missed" => w.tv("presence.budget.missed", &[("target", Var::from(target))]),
         _ => w.tv(
             "presence.budget.safe",
-            &[("count", Var::from(health["absencesLeft"].as_f64().unwrap_or(0.0)))],
+            &[(
+                "count",
+                Var::from(health["absencesLeft"].as_f64().unwrap_or(0.0)),
+            )],
         ),
     };
     // A fact beside the exam, not this page's thing to act on: amber only on Presensi; lost stays red.
@@ -439,7 +459,13 @@ pub fn show(window: &AppWindow, data: &vm::Data, lang: Lang) {
     }
     let page = view(&World::demo(), lang, &route.get_key());
     if let Page::Exam(v) = &page {
-        QUESTION.with(|q| *q.borrow_mut() = v.disagree.as_ref().map(|d| d.question.clone()).unwrap_or_default());
+        QUESTION.with(|q| {
+            *q.borrow_mut() = v
+                .disagree
+                .as_ref()
+                .map(|d| d.question.clone())
+                .unwrap_or_default()
+        });
     }
     slint_exam::put(&window.global::<ExamPage>(), &page);
 }

@@ -408,6 +408,8 @@ pub enum SittingSource {
 }
 
 /// A part of an exam still ahead of the Student, at the moment it runs out (`ExamPart`).
+// A take-home carries its whole Task, as the TS part does; parts are few and short-lived.
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, PartialEq)]
 pub enum ExamPart {
     Sitting {

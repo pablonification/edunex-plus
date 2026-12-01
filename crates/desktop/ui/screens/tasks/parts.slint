@@ -163,6 +163,7 @@ export component Facts inherits HorizontalLayout {
 
 // A small square button with one icon (IconButton size sm, 28 px): faint at rest, full color on hover.
 export component IconButton inherits Rectangle {
+    out property <bool> has-hover: touch.has-hover;
     in property <string> label;
     in property <image> icon;
     in property <length> icon-size: 16px;
@@ -569,7 +570,8 @@ export component TaskRow inherits Rectangle {
 
     lay := HorizontalLayout {
         padding-left: line.kind == 2 ? 60px : 16px;
-        padding-right: line.action != 0 ? 10px : 12px;
+        // Both end 42 px in from the edge: a chevron (16 + 12), or a control (28 + 14 of spacing).
+        padding-right: line.action >= 1 && line.action <= 4 ? 0px : 12px;
         padding-top: 12px;
         padding-bottom: 12px;
         spacing: 14px;
@@ -658,6 +660,8 @@ export component TaskRow inherits Rectangle {
             IconButton {
                 label: line.action-label;
                 lit: touch.has-hover;
+                // The info button stays out of sight until the row is hovered or focused (WhyButton).
+                opacity: line.action != 4 || touch.has-hover || focus.has-focus || self.has-hover ? 1 : 0;
                 icon: line.action == 1 ? @image-url("../../../icons/tasks/snooze.svg")
                     : line.action == 2 ? @image-url("../../../icons/tasks/check-circle.svg")
                     : line.action == 3 ? @image-url("../../../icons/tasks/undo.svg")

@@ -135,6 +135,8 @@ component FileBadge inherits Rectangle {
 
 // A lecturer's file: the whole card opens it in the viewer, or downloads it.
 component LecturerFile inherits Rectangle {
+    // Two to a row, split evenly whatever their words.
+    preferred-width: 100px;
     in property <TaskFileData> file;
     callback clicked;
     border-radius: Theme.r-card;
@@ -466,6 +468,7 @@ component Article inherits VerticalLayout {
             for pair in (TaskPage.files.length + 1) / 2: HorizontalLayout {
                 spacing: 8px;
                 LecturerFile {
+                    preferred-width: 100px;
                     file: TaskPage.files[pair * 2];
                     horizontal-stretch: 1;
                     clicked => {
@@ -481,6 +484,7 @@ component Article inherits VerticalLayout {
                 }
                 if pair * 2 + 1 >= TaskPage.files.length: Rectangle {
                     horizontal-stretch: 1;
+                    preferred-width: 100px;
                 }
             }
         }

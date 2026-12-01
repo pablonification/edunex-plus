@@ -11,7 +11,7 @@ pub use slint_task::file as slint_file;
 use crate::screens::tasks::rows::{
     Mark, Note, Tone, exam_kind_word, format_score, module_label, status_key,
 };
-use crate::screens::tasks::world::{Connection, World, Words, facts_label};
+use crate::screens::tasks::world::{Connection, Words, World, facts_label};
 use crate::vm::{self, Lang};
 use crate::{AppWindow, Route, TaskPage};
 use edunex_core::exams::{TakeHomeBy, take_home_of};
@@ -19,9 +19,9 @@ use edunex_core::models::{DoneHow, Task, TaskFile, TaskMessageFrom, TaskStatus};
 use edunex_core::strings::Var;
 use edunex_core::task_edits::{EditState, edit_view, title_only};
 use edunex_core::tasks::{
-    AttendanceOutcome, HistoryKind, attendance_result, attendance_session, handed_back_at,
-    is_late, is_open_status, not_open_yet, required_file_type, short_window, submitted_at,
-    takes_answers, task_history, task_status,
+    AttendanceOutcome, HistoryKind, attendance_result, attendance_session, handed_back_at, is_late,
+    is_open_status, not_open_yet, required_file_type, short_window, submitted_at, takes_answers,
+    task_history, task_status,
 };
 use html::{Block, blocks, has_words};
 use slint::ComponentHandle;
@@ -112,7 +112,12 @@ pub struct ChangeLine {
 
 /// A date the way History says it: "Jum, 9 Okt, 23:59".
 fn stamp(w: &Words, at: f64) -> String {
-    format!("{}, {}, {}", w.f.weekday_short(at), w.f.day_month(at), w.f.time(at))
+    format!(
+        "{}, {}, {}",
+        w.f.weekday_short(at),
+        w.f.day_month(at),
+        w.f.time(at)
+    )
 }
 
 /// One edit's changes, one plain line each (`ChangeList`).
@@ -122,7 +127,10 @@ pub fn change_lines(w: &Words, changes: &[edunex_core::models::TaskChange]) -> V
         text: format!("{label}: {from} → {to}"),
         said: format!(
             "{label} {}",
-            w.tv("change.fromTo", &[("from", Var::Str(from)), ("to", Var::Str(to))])
+            w.tv(
+                "change.fromTo",
+                &[("from", Var::Str(from)), ("to", Var::Str(to))]
+            )
         ),
         show: None,
     };
@@ -144,14 +152,18 @@ pub fn change_lines(w: &Words, changes: &[edunex_core::models::TaskChange]) -> V
     for change in changes {
         match change {
             C::Deadline { from, to } => {
-                let v = |at: &Option<f64>| at.map_or_else(|| w.t("change.none.value"), |a| stamp(w, a));
+                let v =
+                    |at: &Option<f64>| at.map_or_else(|| w.t("change.none.value"), |a| stamp(w, a));
                 out.push(from_to(w.t("change.deadline"), v(from), v(to)));
             }
             C::Opens { from, to } => {
-                let v = |at: &Option<f64>| at.map_or_else(|| w.t("change.rightAway"), |a| stamp(w, a));
+                let v =
+                    |at: &Option<f64>| at.map_or_else(|| w.t("change.rightAway"), |a| stamp(w, a));
                 out.push(from_to(w.t("change.opens"), v(from), v(to)));
             }
-            C::Title { from, to } => out.push(from_to(w.t("change.title"), from.clone(), to.clone())),
+            C::Title { from, to } => {
+                out.push(from_to(w.t("change.title"), from.clone(), to.clone()))
+            }
             C::Instructions { .. } => out.push(ChangeLine {
                 text: w.t("change.instructions"),
                 said: w.t("change.instructions"),
@@ -176,18 +188,29 @@ pub fn change_lines(w: &Words, changes: &[edunex_core::models::TaskChange]) -> V
                     if !files.is_empty() {
                         out.push(plain(w.tv(
                             key,
-                            &[("files", Var::Str(names(files))), ("count", Var::from(files.len()))],
+                            &[
+                                ("files", Var::Str(names(files))),
+                                ("count", Var::from(files.len())),
+                            ],
                         )));
                     }
                 }
             }
-            C::LateAllowed { to, .. } => out.push(plain(w.t(if *to { "change.lateOn" } else { "change.lateOff" }))),
+            C::LateAllowed { to, .. } => out.push(plain(w.t(if *to {
+                "change.lateOn"
+            } else {
+                "change.lateOff"
+            }))),
             C::FileRequired { to, .. } => out.push(plain(w.t(if *to {
                 "change.fileRequiredOn"
             } else {
                 "change.fileRequiredOff"
             }))),
-            C::Group { to, .. } => out.push(plain(w.t(if *to { "change.groupOn" } else { "change.groupOff" }))),
+            C::Group { to, .. } => out.push(plain(w.t(if *to {
+                "change.groupOn"
+            } else {
+                "change.groupOff"
+            }))),
             C::ExamKind { from, to } => out.push(plain(if *to == TaskKind::Task {
                 w.tv("change.examKindOff", &[("kind", Var::Str(kind(*from)))])
             } else {
@@ -235,8 +258,14 @@ pub enum MarkLine {
         menu_said: String,
         options: Vec<(String, String)>,
     },
-    Group { ask: String, button: String },
-    Marked { text: String, undo: String },
+    Group {
+        ask: String,
+        button: String,
+    },
+    Marked {
+        text: String,
+        undo: String,
+    },
 }
 
 /// The hand-in card (`HandIn`).
@@ -326,7 +355,9 @@ pub struct TaskState {
 fn file_badge(name: &str) -> String {
     name.rsplit_once('.')
         .map(|(_, ext)| ext)
-        .filter(|ext| (1..=4).contains(&ext.len()) && ext.bytes().all(|b| b.is_ascii_alphanumeric()))
+        .filter(|ext| {
+            (1..=4).contains(&ext.len()) && ext.bytes().all(|b| b.is_ascii_alphanumeric())
+        })
         .map(str::to_uppercase)
         .unwrap_or_default()
 }
@@ -349,7 +380,11 @@ fn file_item(w: &Words, file: &TaskFile) -> FileItem {
         badge: file_badge(&file.name),
         viewable: view,
         said: w.tv(
-            if view { "pdf.viewFile" } else { "task.download" },
+            if view {
+                "pdf.viewFile"
+            } else {
+                "task.download"
+            },
             &[("name", Var::Str(file.name.clone()))],
         ),
     }
@@ -520,9 +555,12 @@ fn task_view(world: &World, w: &Words, task: &Task, state: &TaskState) -> TaskVi
                             "change.unknown"
                         })
                     }),
-                    changes: known.map(|e| change_lines(w, &e.changes)).unwrap_or_default(),
+                    changes: known
+                        .map(|e| change_lines(w, &e.changes))
+                        .unwrap_or_default(),
                     changes_said: known.map(|_| w.t("history.editedChanges")),
-                    what_to_do: (known.is_some() && after_submit).then(|| w.t("task.change.whatToDo")),
+                    what_to_do: (known.is_some() && after_submit)
+                        .then(|| w.t("task.change.whatToDo")),
                     dot: match s.kind {
                         HistoryKind::Submitted => Dot::Submitted,
                         HistoryKind::HandedBack => Dot::Warning,
@@ -564,7 +602,13 @@ fn notes(world: &World, w: &Words, task: &Task, status: TaskStatus) -> Vec<(Note
         .get(&task.course_code)
         .map(Vec::as_slice)
         .unwrap_or_default();
-    let range = |opens: f64, closes: f64| format!("{}, {}", w.f.relative_day(opens), w.f.time_range(opens, closes));
+    let range = |opens: f64, closes: f64| {
+        format!(
+            "{}, {}",
+            w.f.relative_day(opens),
+            w.f.time_range(opens, closes)
+        )
+    };
     let note = |text, mark, tone, strong| Note {
         text,
         mark: Some(mark),
@@ -579,11 +623,21 @@ fn notes(world: &World, w: &Words, task: &Task, status: TaskStatus) -> Vec<(Note
         let when = Var::Str(range(s.opens_at, s.closes_at));
         out.push(match outcome {
             AttendanceOutcome::Counted => (
-                note(w.t("task.attendanceCounted"), Mark::CheckCircle, Tone::Success, true),
+                note(
+                    w.t("task.attendanceCounted"),
+                    Mark::CheckCircle,
+                    Tone::Success,
+                    true,
+                ),
                 Some(w.tv("task.note.attendanceCounted", &[("when", when)])),
             ),
             AttendanceOutcome::Outside => (
-                note(w.t("task.attendanceOutside"), Mark::Hand, Tone::Danger, true),
+                note(
+                    w.t("task.attendanceOutside"),
+                    Mark::Hand,
+                    Tone::Danger,
+                    true,
+                ),
                 Some(w.tv("task.note.attendanceOutside", &[("when", when)])),
             ),
         });
@@ -617,7 +671,8 @@ fn notes(world: &World, w: &Words, task: &Task, status: TaskStatus) -> Vec<(Note
             )),
         ));
     }
-    if let (Some(window), Some(opens), Some(due)) = (short_window(task), task.opens_at, task.due_at) {
+    if let (Some(window), Some(opens), Some(due)) = (short_window(task), task.opens_at, task.due_at)
+    {
         let duration = if window >= HOUR {
             w.tv(
                 "task.duration.hours",
@@ -740,7 +795,12 @@ fn mark_line(world: &World, w: &Words, task: &Task) -> MarkLine {
         menu_said: w.t("done.otherWay.menuFor"),
         options: ["handedElsewhere", "notHandingIn"]
             .iter()
-            .map(|how| (w.t(&format!("done.{how}")), w.t(&format!("done.{how}.hint"))))
+            .map(|how| {
+                (
+                    w.t(&format!("done.{how}")),
+                    w.t(&format!("done.{how}.hint")),
+                )
+            })
             .collect(),
     }
 }
@@ -751,7 +811,11 @@ fn hand_in(world: &World, w: &Words, task: &Task, status: TaskStatus) -> HandIn 
     let sent = matches!(status, TaskStatus::Submitted | TaskStatus::InReview);
     let group = task.group == Some(true);
     let editable = !group && takes_answers(task, now);
-    let saved_text = task.answer.as_ref().and_then(|a| a.text.clone()).unwrap_or_default();
+    let saved_text = task
+        .answer
+        .as_ref()
+        .and_then(|a| a.text.clone())
+        .unwrap_or_default();
     let saved_files: Vec<&TaskFile> = task.answer.iter().flat_map(|a| a.files.iter()).collect();
     let has_text = has_words(&saved_text);
     let has_answer = has_text && (!saved_files.is_empty() || !task.file_required);
@@ -764,7 +828,10 @@ fn hand_in(world: &World, w: &Words, task: &Task, status: TaskStatus) -> HandIn 
         TaskStatus::NotStarted => String::new(),
         TaskStatus::Draft => match draft_at {
             Some(at) => facts_label(&[
-                &w.tv("handIn.draftSaved", &[("when", Var::Str(w.f.due_label(at)))]),
+                &w.tv(
+                    "handIn.draftSaved",
+                    &[("when", Var::Str(w.f.due_label(at)))],
+                ),
                 &w.t("handIn.draftStatus").to_lowercase(),
             ]),
             None => w.t("handIn.draftStatus"),
@@ -798,7 +865,10 @@ fn hand_in(world: &World, w: &Words, task: &Task, status: TaskStatus) -> HandIn 
     } else {
         None
     };
-    let blocked = matches!(edunex, Connection::Offline | Connection::Expired | Connection::SignedOut);
+    let blocked = matches!(
+        edunex,
+        Connection::Offline | Connection::Expired | Connection::SignedOut
+    );
     let file_type = required_file_type(&task.instructions);
     let mut rules = Vec::new();
     if task.file_required {
@@ -827,7 +897,11 @@ fn hand_in(world: &World, w: &Words, task: &Task, status: TaskStatus) -> HandIn 
         note,
         answer_label: (!group || !saved_files.is_empty()).then(|| w.t("handIn.yourAnswer")),
         editor: editable.then(|| w.t("handIn.textPlaceholder")),
-        saved: if editable || group { vec![] } else { blocks(&saved_text) },
+        saved: if editable || group {
+            vec![]
+        } else {
+            blocks(&saved_text)
+        },
         files: saved_files
             .iter()
             .map(|f| AnswerFile {
@@ -850,8 +924,12 @@ fn hand_in(world: &World, w: &Words, task: &Task, status: TaskStatus) -> HandIn 
                 "handIn.nothingHandedIn"
             }))
         } else if !group && !editable && !sent {
-            task.opens_at
-                .map(|at| w.tv("handIn.notOpenYet", &[("when", Var::Str(w.f.due_label(at)))]))
+            task.opens_at.map(|at| {
+                w.tv(
+                    "handIn.notOpenYet",
+                    &[("when", Var::Str(w.f.due_label(at)))],
+                )
+            })
         } else {
             None
         },
@@ -875,7 +953,8 @@ fn hand_in(world: &World, w: &Words, task: &Task, status: TaskStatus) -> HandIn 
         },
         why,
         returned: (editable && status == TaskStatus::Returned).then(|| w.t("handIn.returned")),
-        mark: ((editable || (group && !sent && is_open_status(status))) && status != TaskStatus::Closed)
+        mark: ((editable || (group && !sent && is_open_status(status)))
+            && status != TaskStatus::Closed)
             .then(|| mark_line(world, w, task)),
         sent: sent.then(|| {
             w.t(if status == TaskStatus::InReview {
@@ -907,7 +986,11 @@ fn thread(world: &World, w: &Words, task: &Task) -> Option<Thread> {
                     };
                     let letters = initials(who);
                     Message {
-                        initials: if letters.is_empty() { "?".into() } else { letters },
+                        initials: if letters.is_empty() {
+                            "?".into()
+                        } else {
+                            letters
+                        },
                         name: if mine {
                             w.t("task.thread.me")
                         } else {

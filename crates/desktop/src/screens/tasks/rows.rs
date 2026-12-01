@@ -116,6 +116,8 @@ pub struct Period {
     pub exams: Vec<Row>,
 }
 
+// A list holds few items, made once per change: boxing rows buys nothing.
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, PartialEq)]
 pub enum Item {
     Row(Row),
@@ -384,6 +386,7 @@ fn when_said(when: &Option<When>) -> String {
 
 /// A Task as a row (`TaskRow`). Under "Terlambat" the heading says it's late (no chip), and the row says it's
 /// still taken. A take-home in Done keeps its exam's look.
+#[allow(clippy::too_many_arguments)]
 pub fn task_row(
     world: &World,
     w: &Words,

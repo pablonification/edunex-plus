@@ -15,7 +15,7 @@ use rows::{Item, Meta, Row, RowAction, done_task_row, past_exam_row, todo_row};
 use slint::ComponentHandle;
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
-use world::{Connection, World, Words, facts_label};
+use world::{Connection, Words, World, facts_label};
 
 /// What the Student picked on this screen, kept while the app runs (Electron keeps it per window).
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -137,14 +137,24 @@ pub fn view(world: &World, lang: Lang, state: &TasksState) -> TasksView {
     let w = Words::new(lang, now);
     let items = todo_for_course(&todo.items, course);
     let mine = |code: &str| course.is_none_or(|c| c == code);
-    let handed_in: Vec<_> = todo.done.handed_in.iter().filter(|t| mine(&t.course_code)).collect();
+    let handed_in: Vec<_> = todo
+        .done
+        .handed_in
+        .iter()
+        .filter(|t| mine(&t.course_code))
+        .collect();
     let past: Vec<_> = todo
         .done
         .past_exams
         .iter()
         .filter(|p| mine(&p.exam.course_code))
         .collect();
-    let closed: Vec<_> = todo.done.closed.iter().filter(|t| mine(&t.course_code)).collect();
+    let closed: Vec<_> = todo
+        .done
+        .closed
+        .iter()
+        .filter(|t| mine(&t.course_code))
+        .collect();
     let declined: Vec<_> = todo
         .done
         .not_handing_in
@@ -188,9 +198,27 @@ pub fn view(world: &World, lang: Lang, state: &TasksState) -> TasksView {
         vec![]
     };
 
-    let row_of = |item: &TodoItem| todo_row(world, &w, now, item, Meta::Course, state.toggled.contains(item.key()));
+    let row_of = |item: &TodoItem| {
+        todo_row(
+            world,
+            &w,
+            now,
+            item,
+            Meta::Course,
+            state.toggled.contains(item.key()),
+        )
+    };
     let body = if state.done {
-        let groups = done_groups(world, &w, now, &todo.exams, &handed_in, &declined, &past, &closed);
+        let groups = done_groups(
+            world,
+            &w,
+            now,
+            &todo.exams,
+            &handed_in,
+            &declined,
+            &past,
+            &closed,
+        );
         Body::Lists {
             top: vec![],
             empty: (done_count == 0).then(|| Empty {
@@ -274,7 +302,7 @@ pub fn view(world: &World, lang: Lang, state: &TasksState) -> TasksView {
                         title: Some(w.t(group.title())),
                         label: w.t(group.title()),
                         count: (count > 0).then_some(count),
-                        items: mine.iter().map(|i| row_of(i)).collect(),
+                        items: mine.iter().map(&row_of).collect(),
                         put_off: (overdue && !put_off.is_empty()).then(|| PutOff {
                             label: w.t("snooze.list"),
                             count: w.tv("snooze.count", &[("count", Var::from(put_off.len()))]),
@@ -284,7 +312,10 @@ pub fn view(world: &World, lang: Lang, state: &TasksState) -> TasksView {
                                 "snooze.showList"
                             }),
                             open: state.put_off_open,
-                            rows: put_off.iter().map(|(item, entry)| put_off_row(&w, item, entry)).collect(),
+                            rows: put_off
+                                .iter()
+                                .map(|(item, entry)| put_off_row(&w, item, entry))
+                                .collect(),
                         }),
                     })
                 })
@@ -344,7 +375,10 @@ fn put_off_row(w: &Words, item: &TodoItem, entry: &edunex_core::models::SnoozeEn
         title: title.clone(),
         code: None,
         color: "cyan",
-        facts: vec![course, back].into_iter().filter(|f| !f.is_empty()).collect(),
+        facts: vec![course, back]
+            .into_iter()
+            .filter(|f| !f.is_empty())
+            .collect(),
         notes: vec![],
         chip: None,
         when: None,
@@ -511,8 +545,7 @@ fn wire(window: &AppWindow) {
     let weak = window.as_weak();
     page.on_open_row(move |screen, key| {
         if let Some(w) = weak.upgrade() {
-            w.global::<Route>()
-                .invoke_go(screen, key, "".into());
+            w.global::<Route>().invoke_go(screen, key, "".into());
         }
     });
     page.on_row_action(|kind, key| match kind.as_str() {

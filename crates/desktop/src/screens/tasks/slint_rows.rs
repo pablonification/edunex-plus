@@ -77,10 +77,6 @@ pub fn row(r: &Row, first: bool, kind: i32) -> TaskRowData {
             (5, label.as_str(), text.as_str(), key.as_str())
         }
     };
-    let why = match &r.action {
-        Some(RowAction::Why { why, .. }) => why.as_str(),
-        _ => "",
-    };
     TaskRowData {
         kind,
         key: r.key.as_str().into(),
@@ -100,7 +96,8 @@ pub fn row(r: &Row, first: bool, kind: i32) -> TaskRowData {
         notes: model(
             r.notes
                 .iter()
-                .map(|n| note(n, if n.mark == Some(Mark::Hand) { why } else { "" }))
+                // In a list the reason is the row's info button, never an underline.
+                .map(|n| note(n, ""))
                 .collect(),
         ),
         chip: r
