@@ -60,9 +60,16 @@ proptest! {
         let mut data = MemoryData::default();
         let due = T0 + 30.0 * HOUR;
         let tasks = |ids: &std::collections::BTreeSet<u32>| ids.iter().map(|id| task(*id, due, None)).collect::<Vec<_>>();
-        let mut center = started(&mut data, tasks(&first), T0);
+        // Signed in: the store's first value of the Tasks arrives after the center started (the baseline).
+        let mut center = started(&mut data, vec![], T0);
+        data.values.remove("edunex.tasks");
+        center.observe_removed("edunex.tasks");
         let mut shown: Vec<String> = Vec::new();
         let mut now = T0;
+        let baseline = Value::Array(tasks(&first));
+        data.values.insert("edunex.tasks".into(), baseline.clone());
+        let effects = center.observe("edunex.tasks", &baseline, &Now { data: &data, settings: &s, now });
+        shown.extend(effects.notices.iter().flat_map(|n| n.ids.clone()));
         for ids in &later {
             now += 10.0 * 60_000.0;
             let value = Value::Array(tasks(ids));
@@ -76,7 +83,8 @@ proptest! {
         let unique: HashSet<&String> = shown.iter().collect();
         prop_assert_eq!(unique.len(), shown.len(), "shown twice: {:?}", shown);
         for id in &first {
-            prop_assert!(!shown.contains(&format!("task.new:{id}")));
+            let first_id = format!("task.new:{id}");
+            prop_assert!(!shown.contains(&first_id), "{} was shown", first_id);
         }
     }
 
@@ -92,11 +100,12 @@ proptest! {
         let now = T0 + 60_000.0;
         let quiet = center.observe("edunex.tasks", &value, &Now { data: &data, settings: &s, now });
         prop_assert!(quiet.notices.is_empty());
+        // In the history at once; on screen once the group window ends.
+        prop_assert_eq!(quiet.history.unwrap().items.len(), n as usize);
         let effects = center.tick(&Now { data: &data, settings: &s, now: now + GROUP_WINDOW });
         prop_assert_eq!(effects.notices.len(), 1);
         prop_assert_eq!(effects.notices[0].count, n as usize);
         prop_assert_eq!(&effects.notices[0].target, &Route::Tasks { show: None });
-        prop_assert_eq!(effects.history.unwrap().items.len(), n as usize);
     }
 
     /// A Task whose whole window is 12 hours or less is told at once, alone; a longer one waits to be grouped.
@@ -147,7 +156,6 @@ proptest! {
 
 #[test]
 fn the_heartbeat_keeps_the_plan_checked() {
-    let s = settings();
     let mut data = MemoryData::default();
     let center = started(&mut data, vec![], T0);
     assert_eq!(center.next_wake(), Some(T0 + HEARTBEAT));
