@@ -3,11 +3,14 @@
 //! Presence window. Copied until `crates/core` has them (what SIX's count did after a class is core's
 //! `attendance` already).
 
-use super::time::{DAY, MINUTE, WIB, day_start, days_from_civil, wib_day, wib_minutes, wib_weekday};
+use super::time::{
+    DAY, MINUTE, WIB, day_start, days_from_civil, wib_day, wib_minutes, wib_weekday,
+};
 use edunex_core::attendance::is_exam_activity;
 use edunex_core::js::sort_by;
 use edunex_core::models::{
-    AcademicCalendar, CalendarKind, ClassSession, PresenceSession, Settings, SixCourseAttendance, Task,
+    AcademicCalendar, CalendarKind, ClassSession, PresenceSession, Settings, SixCourseAttendance,
+    Task,
 };
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};

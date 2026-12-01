@@ -8,8 +8,8 @@
 use edunex_core::models::Lang;
 use edunex_engine::alerts::{AlertNotice, translate_text};
 use std::sync::Arc;
-use std::sync::mpsc::{Sender, channel};
 use std::sync::Mutex;
+use std::sync::mpsc::{Sender, channel};
 
 /// Shows one notification.
 pub trait Notifier: Send + Sync {

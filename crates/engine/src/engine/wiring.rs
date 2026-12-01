@@ -246,11 +246,7 @@ fn random_bytes(out: &mut [u8]) {
 }
 
 /// "Laporkan masalah": the report about `about` from what's `kept`, scrubbed.
-fn report_of(
-    engine: &Engine,
-    about: &ReportAbout,
-    kept: &[Kept],
-) -> ProblemReport {
+fn report_of(engine: &Engine, about: &ReportAbout, kept: &[Kept]) -> ProblemReport {
     let statuses = engine.statuses();
     let log = engine.log().entries();
     let deps = engine.deps();
@@ -648,14 +644,9 @@ impl EngineHooks for Wiring {
         let Some(engine) = self.engine.get().and_then(WeakEngine::upgrade) else {
             return;
         };
-        let events = self.kept.finish(
-            feed,
-            shows,
-            &notes,
-            outcome,
-            engine.now() as f64,
-            current,
-        );
+        let events = self
+            .kept
+            .finish(feed, shows, &notes, outcome, engine.now() as f64, current);
         if !events.is_empty() {
             self.push(Work::Kept(events));
         }

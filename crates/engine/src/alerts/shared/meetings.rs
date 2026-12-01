@@ -1,9 +1,9 @@
 //! Meetings a lecturer announced only in Edunex text, and a course's meetings merged across SIX and Edunex,
 //! from `core/course-meetings.ts`, as far as the alerts need them. Copied until `crates/core` has them.
 
+use super::time::{wib_day, wib_time};
 use edunex_core::course_materials::html_text;
 use edunex_core::js::{sort_by, trim};
-use super::time::{wib_day, wib_time};
 use edunex_core::models::{Announcement, ClassSession, Material, PresenceSession, UnreadSession};
 use regex::Regex;
 use std::cmp::Ordering;

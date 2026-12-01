@@ -11,9 +11,9 @@
 
 use super::kept::{Kept, KeptKind};
 use super::relay::{Envelope, NoteAnswer, Posted, Refusal, Relay, post_note, post_report};
-use edunex_core::digest::sha256_hex;
 use crate::errors::{EngineError, ErrorKind};
 use crate::store::Storage;
+use edunex_core::digest::sha256_hex;
 use edunex_core::models::{
     LogLevel, ProblemReport, ReportAsking, ReportProblemKind, ReportSending, ReportsState,
     SentReport, SentReportHow, Settings,

@@ -62,7 +62,10 @@ impl Snapshot {
                 .into_iter()
                 .flatten()
                 .filter_map(|d| {
-                    Some((d["name"].as_str()?.to_string(), Arc::new(js_numbers(d["value"].clone()))))
+                    Some((
+                        d["name"].as_str()?.to_string(),
+                        Arc::new(js_numbers(d["value"].clone())),
+                    ))
                 })
                 .collect(),
             statuses: demo["statuses"]
@@ -133,11 +136,15 @@ fn status_json(status: &SourceStatus) -> Value {
 pub fn js_numbers(value: Value) -> Value {
     match value {
         Value::Number(n) if n.is_f64() => match n.as_f64() {
-            Some(f) if f.fract() == 0.0 && f.abs() < 9_007_199_254_740_992.0 => Value::from(f as i64),
+            Some(f) if f.fract() == 0.0 && f.abs() < 9_007_199_254_740_992.0 => {
+                Value::from(f as i64)
+            }
             _ => Value::Number(n),
         },
         Value::Array(items) => Value::Array(items.into_iter().map(js_numbers).collect()),
-        Value::Object(map) => Value::Object(map.into_iter().map(|(k, v)| (k, js_numbers(v))).collect()),
+        Value::Object(map) => {
+            Value::Object(map.into_iter().map(|(k, v)| (k, js_numbers(v))).collect())
+        }
         other => other,
     }
 }
@@ -294,10 +301,7 @@ impl DataLayer {
     ) -> edunex_engine::engine::Emit {
         let pending = Arc::new(Mutex::new(false));
         Box::new(move |event: &Event| {
-            current
-                .lock()
-                .expect("snapshot")
-                .apply(event, clock.now());
+            current.lock().expect("snapshot").apply(event, clock.now());
             let mut waiting = pending.lock().expect("pending");
             if *waiting {
                 return;

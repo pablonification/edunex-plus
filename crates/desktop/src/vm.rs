@@ -404,11 +404,7 @@ impl Data {
                     .collect()
             })
             .unwrap_or_default();
-        let statuses = self
-            .statuses
-            .as_array()
-            .cloned()
-            .unwrap_or_default();
+        let statuses = self.statuses.as_array().cloned().unwrap_or_default();
         let status = |source: &str| {
             statuses
                 .iter()

@@ -205,7 +205,9 @@ fn main() -> Result<(), slint::PlatformError> {
     {
         let data = data.clone();
         let lang = lang.clone();
-        route::wire(&window, move |w| screens::show_all(w, &data.borrow(), lang.get()));
+        route::wire(&window, move |w| {
+            screens::show_all(w, &data.borrow(), lang.get())
+        });
     }
     {
         let weak = window.as_weak();

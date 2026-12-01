@@ -43,11 +43,16 @@ fn start(world: &World, notices: Arc<Mutex<Vec<AlertNotice>>>) -> (Engine, Arc<W
 }
 
 fn history(engine: &Engine) -> AlertHistory {
-    serde_json::from_value(engine.store().get_value("app.alerts").unwrap_or(Value::Null))
-        .unwrap_or(AlertHistory {
-            items: Vec::new(),
-            read_at: 0.0,
-        })
+    serde_json::from_value(
+        engine
+            .store()
+            .get_value("app.alerts")
+            .unwrap_or(Value::Null),
+    )
+    .unwrap_or(AlertHistory {
+        items: Vec::new(),
+        read_at: 0.0,
+    })
 }
 
 #[test]
@@ -76,7 +81,10 @@ fn a_task_posted_after_the_first_sync_is_one_notice_and_in_the_history() {
     wiring.idle();
 
     let new: Vec<AlertNotice> = notices.lock().unwrap()[seen..].to_vec();
-    let tasks: Vec<&AlertNotice> = new.iter().filter(|n| n.kind == AlertKind::NewTask).collect();
+    let tasks: Vec<&AlertNotice> = new
+        .iter()
+        .filter(|n| n.kind == AlertKind::NewTask)
+        .collect();
     assert_eq!(tasks.len(), 1, "one notice for the new Task: {new:#?}");
     let notice = tasks[0];
     assert_eq!(notice.count, 1);

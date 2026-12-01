@@ -115,7 +115,11 @@ fn berandas_datasets_arrive_from_the_pretend_world_and_are_there_first_next_time
     let engine = layer.engine().clone();
     std::thread::spawn(move || {
         engine
-            .sign_in(SourceId::Edunex, &json!({ "token": PRETEND_EDUNEX_TOKEN }), None)
+            .sign_in(
+                SourceId::Edunex,
+                &json!({ "token": PRETEND_EDUNEX_TOKEN }),
+                None,
+            )
             .expect("signed in to the pretend Edunex")
     });
     let deadline = Instant::now() + Duration::from_secs(90);

@@ -407,7 +407,9 @@ impl SixPages for SixClient {
     fn who(&self) -> Result<SixIdentity, EngineError> {
         let waiting = {
             let reading = self.known.reading.lock().expect("known");
-            reading.as_ref().map(|flight| (flight.clone(), flight.join()))
+            reading
+                .as_ref()
+                .map(|flight| (flight.clone(), flight.join()))
         };
         if let Some((flight, ticket)) = waiting {
             flight.wait(ticket)?;

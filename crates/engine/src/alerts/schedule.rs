@@ -4,7 +4,6 @@
 //! class in 15 minutes once the Student turns that on. Days read as the app writes them ("Kam, 15 Okt").
 
 use super::data::parse;
-use edunex_core::attendance::is_exam_activity;
 use super::shared::exams::{ExamKind, merge_exams};
 use super::shared::meetings::{OutsideMeeting, meetings_outside_six};
 use super::shared::schedule::{
@@ -16,6 +15,7 @@ use super::shared::time::{
     wib_day,
 };
 use super::{AlertDraft, Change, Context, PlannedAlert, V, bare, text};
+use edunex_core::attendance::is_exam_activity;
 use edunex_core::json::number_to_string;
 use edunex_core::models::{AlertKind, AlertText, ClassSession, Route, SourceId};
 use edunex_core::{Lang, translate};

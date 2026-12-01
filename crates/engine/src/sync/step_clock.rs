@@ -266,7 +266,6 @@ impl Timers for StepClock {
             state.queue.remove(&key);
         }
     }
-
 }
 
 thread_local! {

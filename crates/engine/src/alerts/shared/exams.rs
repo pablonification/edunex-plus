@@ -2,10 +2,10 @@
 //! SIX's exam sessions and Edunex's exams. Copied until `crates/core` has them.
 
 use super::attendance::by_start;
-use edunex_core::attendance::is_exam_activity;
-use edunex_core::js::{locale_compare, sort_by};
 use super::time::wib_day;
 use crate::alerts::data::Keyed;
+use edunex_core::attendance::is_exam_activity;
+use edunex_core::js::{locale_compare, sort_by};
 use edunex_core::models::{ClassSession, EdunexExam};
 use regex::Regex;
 use std::cmp::Ordering;

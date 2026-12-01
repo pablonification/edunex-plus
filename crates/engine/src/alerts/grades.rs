@@ -4,10 +4,10 @@
 //! closes, while a course of this term still has no grade.
 
 use super::data::parse;
-use edunex_core::js::to_fixed;
-use edunex_core::grades::grade_changes;
 use super::shared::time::{DAY, HOUR};
 use super::{AlertDraft, Change, Context, PlannedAlert, bare, text};
+use edunex_core::grades::grade_changes;
+use edunex_core::js::to_fixed;
 use edunex_core::models::{AlertKind, CalendarKind, Route, SourceId, Standing, Transcript};
 
 const MORNING: f64 = 8.0 * HOUR;

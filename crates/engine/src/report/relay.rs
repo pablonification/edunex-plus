@@ -210,11 +210,7 @@ fn otherwise(answer: &Answer) -> Posted {
             let seconds: f64 = answer
                 .retry_after
                 .as_deref()
-                .map(|s| {
-                    edunex_core::js::trim(s)
-                        .parse()
-                        .unwrap_or(f64::NAN)
-                })
+                .map(|s| edunex_core::js::trim(s).parse().unwrap_or(f64::NAN))
                 .unwrap_or(f64::NAN);
             Posted::Later {
                 offline: false,

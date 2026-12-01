@@ -793,9 +793,13 @@ impl Engine {
             };
             let outcome = (feed.run)(&current, read.clone());
             if needs_session {
-                me.inner
-                    .hooks
-                    .read_done(&feed.name, shows, &read, outcome.as_ref().map(|_| ()), current());
+                me.inner.hooks.read_done(
+                    &feed.name,
+                    shows,
+                    &read,
+                    outcome.as_ref().map(|_| ()),
+                    current(),
+                );
             }
             match outcome {
                 Err(error) => {

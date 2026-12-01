@@ -4,10 +4,10 @@
 //! `crates/core` has them.
 
 use super::attendance::{Slot, by_start, presence_action, usual_slots};
-use edunex_core::attendance::is_exam_activity;
-use edunex_core::js::{locale_compare, sort_by};
 use super::time::{MINUTE, monday_index, week_start, wib_day, wib_minutes, wib_weekday};
 use crate::alerts::data::Keyed;
+use edunex_core::attendance::is_exam_activity;
+use edunex_core::js::{locale_compare, sort_by};
 use edunex_core::models::{ClassSession, PresenceSession, Task};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};

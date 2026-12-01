@@ -5,8 +5,8 @@
 use crate::clock::Clock;
 use crate::errors::EngineError;
 use crate::http::transport::Transport;
-use crate::sources::source::{MemoryContext, Source, SourceContext};
 use crate::sources::differential::Published;
+use crate::sources::source::{MemoryContext, Source, SourceContext};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::Arc;
