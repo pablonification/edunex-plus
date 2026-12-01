@@ -18,8 +18,15 @@ path = "src/webview.rs"
 # Slint 1.19 (crates.io), its default features: the winit backend, the FemtoVG (OpenGL) renderer, AccessKit.
 slint = "1.19"
 serde_json = "1"
+# The view models are worked out by the shared core (models, words, times).
+edunex-core = { path = "../core" }
+serde = "1"
+regex = "1"
 wry = "0.58"
 tao = "0.38"
 
 [build-dependencies]
 slint-build = "1.19"
+
+[dev-dependencies]
+proptest = "1"

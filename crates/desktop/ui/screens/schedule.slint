@@ -1,6 +1,7 @@
 // Schedule: a placeholder until its screen child builds it (src/app/screens/ in Electron is the reference).
 // Owner: the screen child for this route. Data comes from SchedulePage, set by src/screens/schedule.rs.
 import { Theme } from "../theme.slint";
+import { Segmented, KitButton, Icons, Notice } from "schedule/kit.slint";
 
 export global SchedulePage {
     in property <string> title;
@@ -18,4 +19,7 @@ export component ScheduleScreen inherits VerticalLayout {
         color: Theme.fg;
         accessible-role: text;
     }
+    Segmented { options: ["Minggu", "Bulan"]; }
+    KitButton { text: "x"; has-trailing: true; trailing: Icons.arrow-right; }
+    Notice { title: "t"; }
 }
