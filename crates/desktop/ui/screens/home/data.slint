@@ -1,0 +1,129 @@
+// Beranda's rows and cards as src/screens/home.rs hands them over (from src/screens/home/view.rs).
+// Owner: the home screen child. Tones: 0 plain, 1 muted, 2 warning, 3 danger, 4 success, 5 faint (Kit.tone).
+import { StatusData } from "../../data.slint";
+
+export struct HomeStep {
+    // 0 SIX's logo, 1 Edunex's, 2 done (green check), 3 a faint check.
+    icon: int,
+    label: string,
+    status: string,
+    status-strong: bool,
+    left: float,
+    has-bar: bool,
+    bar-said: string,
+    why: string,
+    button: string,
+    button-said: string,
+    // 0 secondary, 1 primary, 2 ghost.
+    button-variant: int,
+    has-button: bool,
+    arrow: bool,
+}
+
+export struct HomeNow {
+    // 0 none, 1 a quiet line ("Tidak ada kelas"), 2 a class the app couldn't read, 3 the card.
+    kind: int,
+    line: string,
+    hint: string,
+    open-label: string,
+    has-time: bool,
+    start: string,
+    end: string,
+    raised: bool,
+    live: bool,
+    fresh: bool,
+    eyebrow: string,
+    title: string,
+    code: string,
+    known: bool,
+    light: color,
+    dark: color,
+    room: string,
+    window-for: string,
+    activity: string,
+    meeting: string,
+    statuses: [StatusData],
+    whys: [string],
+    not-in-six: string,
+    not-in-six-why: string,
+    join: string,
+    join-said: string,
+    join-primary: bool,
+    steps: [HomeStep],
+    unread: string,
+    said: string,
+}
+
+export struct HomeDay {
+    start: string,
+    end: string,
+    start-tone: int,
+    past: bool,
+    title: string,
+    code: string,
+    known: bool,
+    light: color,
+    dark: color,
+    meta: string,
+    activity: string,
+    statuses: [StatusData],
+    why: string,
+    trailing: string,
+    trailing-tone: int,
+    trailing-bold: bool,
+    live-dot: bool,
+    video: bool,
+    snooze: string,
+    said: string,
+}
+
+export struct HomeMeta {
+    text: string,
+    tone: int,
+}
+
+export struct HomeNeed {
+    title: string,
+    code: string,
+    known: bool,
+    light: color,
+    dark: color,
+    meta: [HomeMeta],
+    note: string,
+    note-tone: int,
+    when: string,
+    when-tone: int,
+    snooze: string,
+    why: string,
+    said: string,
+}
+
+export struct HomeChange {
+    icon: image,
+    important: bool,
+    title: string,
+    code: string,
+    known: bool,
+    light: color,
+    dark: color,
+    when: string,
+    said: string,
+}
+
+export struct HomeCourse {
+    code: string,
+    name: string,
+    known: bool,
+    light: color,
+    dark: color,
+    // 0 used, 1 left (a ring), 2 over the limit, 3 the timetable's estimate (dashed).
+    pips: [int],
+    full: bool,
+    word: string,
+    tone: int,
+    said: string,
+    quiet: string,
+    not-on-edunex: string,
+    external: string,
+    opens: bool,
+}

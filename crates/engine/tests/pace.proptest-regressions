@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc 3f0c4827151dd4e528091cc56fc79ea970eebbc03790108418b909d2f7bce3b5 # shrinks to raw = [(1, 56475, 2038, false, 0), (1, 48591, 4385, false, 0)]
+cc d79482e2598fa7a6386392c20c5072114a9869f4a310f66da109eee667d70060 # shrinks to raw = [(0, 0, 0, true, 0)]

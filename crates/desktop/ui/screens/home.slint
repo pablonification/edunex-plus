@@ -1,8 +1,27 @@
-// Beranda.
+// Beranda (src/app/screens/home.tsx): the greeting and the exam week, "Sekarang" (the card and its attendance
+// steps), "Hari ini" and tomorrow beside "Perlu perhatianmu" and "Yang berubah", then this term's courses with
+// their absences. Data from HomePage, set by src/screens/home.rs. Owner: the home screen child.
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
-import { DayData, NowData, NeedData, ChangeData, CourseRowData } from "../data.slint";
-import { Icon, Mid, FocusRing, Dot, Button, Separator, StatusLine } from "../widgets.slint";
+import { StatusData } from "../data.slint";
+import { Icon, Mid, FocusRing, Separator } from "../widgets.slint";
+import { Kit, Icons, KitButton, IconButton, LiveDot, CourseDot, Skeleton, Explained, Glyph } from "schedule/kit.slint";
+import { HomeStep, HomeNow, HomeDay, HomeMeta, HomeNeed, HomeChange, HomeCourse } from "home/data.slint";
+
+export { HomeStep, HomeNow, HomeDay, HomeMeta, HomeNeed, HomeChange, HomeCourse }
+
+// The icons only Beranda draws (src/app/ui/icons.tsx, 16 px).
+export global HomeIcons {
+    out property <image> snooze: @image-url("home/icons/snooze-16.svg");
+    out property <image> check-circle-fill: @image-url("home/icons/check-circle-16-fill.svg");
+    out property <image> calendar-clock: @image-url("home/icons/calendar-clock-16.svg");
+    out property <image> video: @image-url("home/icons/video-16.svg");
+    out property <image> video-20: @image-url("home/icons/video-20.svg");
+    out property <image> info: @image-url("home/icons/info-16.svg");
+    out property <image> map-pin: @image-url("home/icons/map-pin-16.svg");
+    out property <image> arrow-up-right: @image-url("home/icons/arrow-up-right-16.svg");
+    out property <image> clock: @image-url("home/icons/clock-16.svg");
+}
 
 export component SectionTitle inherits HorizontalLayout {
     in property <string> label;
@@ -25,21 +44,77 @@ export component SectionTitle inherits HorizontalLayout {
     }
 }
 
-// What's on now: the class, and the steps for its attendance.
+// A status line whose quiet words have a reason (a dotted underline), as `StatusLine` with `Explained`.
+component Statuses inherits HorizontalLayout {
+    in property <[StatusData]> statuses;
+    in property <[string]> whys;
+    in property <length> size: Theme.small;
+    spacing: 6px;
+    alignment: start;
+    for s[i] in statuses: HorizontalLayout {
+        spacing: 6px;
+        if i > 0: Separator { }
+        HorizontalLayout {
+            spacing: 4px;
+            if s.has-icon: Glyph {
+                source: s.icon;
+                size: 14px;
+                tint: Kit.tone(s.tone);
+            }
+            if s.explained: VerticalLayout {
+                alignment: center;
+                Explained {
+                    text: s.text;
+                    why: i < whys.length ? whys[i] : "";
+                    font-size: size;
+                    tint: Kit.tone(s.tone);
+                }
+            }
+            if !s.explained: Text {
+                text: s.text;
+                font-size: size;
+                color: Kit.tone(s.tone);
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+// The info button beside a row: its reason on hover and in its name (WhyButton).
+component Why inherits Rectangle {
+    in property <string> why;
+    width: 24px;
+    height: 24px;
+    accessible-role: button;
+    accessible-label: why;
+    focus := FocusScope { }
+    FocusRing {
+        on: focus.has-focus;
+        radius: Kit.r-item;
+    }
+    Glyph {
+        x: 4px;
+        y: 4px;
+        source: HomeIcons.info;
+        tint: Theme.faint;
+    }
+}
+
+// What's on now: the class, and the steps for its attendance (NowCard).
 export component NowCard inherits Rectangle {
-    in property <NowData> card;
+    in property <HomeNow> card;
     in property <string> now-label;
-    callback step-clicked(int);
+    callback pressed(string, int);
     border-radius: Theme.r-card;
     border-width: 1px;
     border-color: Theme.edge;
     background: Theme.raised;
     clip: true;
-    drop-shadow-blur: 12px;
+    drop-shadow-blur: card.raised ? 12px : 0px;
     drop-shadow-offset-y: 2px;
     drop-shadow-color: Theme.dark ? #00000040 : #0000000d;
     accessible-role: groupbox;
-    accessible-label: now-label + ": " + card.title;
+    accessible-label: now-label + ": " + card.said;
 
     VerticalLayout {
         HorizontalLayout {
@@ -47,7 +122,7 @@ export component NowCard inherits Rectangle {
             padding-top: 16px;
             padding-bottom: 16px;
             spacing: 16px;
-            VerticalLayout {
+            if card.has-time: VerticalLayout {
                 width: 72px - 16px;
                 alignment: start;
                 Text {
@@ -64,7 +139,7 @@ export component NowCard inherits Rectangle {
                     color: Theme.muted;
                 }
             }
-            Rectangle {
+            if card.has-time: Rectangle {
                 width: 1px;
                 background: Theme.line;
             }
@@ -74,28 +149,40 @@ export component NowCard inherits Rectangle {
                 HorizontalLayout {
                     spacing: 8px;
                     alignment: start;
-                    if card.live: Mid {
+                    if card.live && card.fresh: Mid {
+                        w: 8px;
+                        h: 8px;
+                        LiveDot { }
+                    }
+                    if card.live && !card.fresh: Mid {
                         w: 8px;
                         h: 8px;
                         Rectangle {
                             border-radius: 4px;
-                            background: Theme.live;
+                            background: Theme.faint;
                         }
                     }
                     Text {
                         text: card.eyebrow;
                         font-size: Theme.small;
                         font-weight: 600;
-                        color: card.live ? Theme.success-fg : Theme.muted;
+                        color: card.live && card.fresh ? Theme.success-fg : Theme.muted;
                     }
                 }
-                Text {
-                    text: card.title;
-                    font-size: Theme.heading;
-                    font-weight: 600;
-                    letter-spacing: -0.2px;
-                    color: Theme.fg;
-                    overflow: elide;
+                title-touch := TouchArea {
+                    height: title-text.preferred-height;
+                    mouse-cursor: pointer;
+                    clicked => { root.pressed("card", 0); }
+                    title-text := Text {
+                        x: 0;
+                        width: parent.width;
+                        text: card.title;
+                        font-size: Theme.heading;
+                        font-weight: 600;
+                        letter-spacing: -0.2px;
+                        color: Theme.fg;
+                        overflow: elide;
+                    }
                 }
                 HorizontalLayout {
                     spacing: 6px;
@@ -103,39 +190,90 @@ export component NowCard inherits Rectangle {
                     padding-top: 2px;
                     HorizontalLayout {
                         spacing: 6px;
-                        Dot {
-                            light: card.light;
-                            dark: card.dark;
+                        Mid {
+                            w: 8px;
+                            h: 8px;
+                            CourseDot {
+                                light: card.light;
+                                dark: card.dark;
+                                known: card.known;
+                            }
                         }
                         Text {
                             text: card.code;
                             font-size: Theme.body;
                             font-weight: 600;
                             color: Theme.fg;
+                            vertical-alignment: center;
                         }
                     }
                     if card.room != "": Separator { }
                     if card.room != "": HorizontalLayout {
                         spacing: 4px;
-                        Icon {
-                            source: @image-url("../../icons/map-pin.svg");
+                        Glyph {
+                            source: HomeIcons.map-pin;
                             size: 14px;
                         }
                         Text {
                             text: card.room;
                             font-size: Theme.body;
                             color: Theme.muted;
+                            vertical-alignment: center;
                         }
                     }
+                    if card.window-for != "": Separator { }
+                    if card.window-for != "": Text {
+                        text: card.window-for;
+                        font-size: Theme.body;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+                    if card.activity != "": Separator { }
+                    if card.activity != "": Text {
+                        text: card.activity;
+                        font-size: Theme.body;
+                        font-weight: 600;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+                    if card.meeting != "": Separator { }
+                    if card.meeting != "": Text {
+                        text: card.meeting;
+                        font-size: Theme.body;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
                     if card.statuses.length > 0: Separator { }
-                    StatusLine {
+                    Statuses {
                         statuses: card.statuses;
+                        whys: card.whys;
                         size: Theme.body;
+                    }
+                    if card.not-in-six != "": Separator { }
+                    if card.not-in-six != "": VerticalLayout {
+                        alignment: center;
+                        Explained {
+                            text: card.not-in-six;
+                            why: card.not-in-six-why;
+                            font-size: Theme.body;
+                            tint: Theme.muted;
+                        }
                     }
                 }
             }
+            if card.join != "": VerticalLayout {
+                alignment: center;
+                KitButton {
+                    text: card.join;
+                    said: card.join-said;
+                    variant: card.join-primary ? 1 : 0;
+                    has-icon: true;
+                    icon: HomeIcons.video;
+                    clicked => { root.pressed("join", 0); }
+                }
+            }
         }
-        // The steps, on a quieter strip under a hairline (NowZone).
+        // The steps, on a quieter strip under a hairline.
         if card.steps.length > 0: Rectangle {
             background: Theme.sunken;
             Rectangle {
@@ -150,63 +288,114 @@ export component NowCard inherits Rectangle {
                 padding-bottom: 12px;
                 spacing: 8px;
                 for step[i] in card.steps: Rectangle {
-                  min-height: 32px;
-                  accessible-role: text;
-                  accessible-label: step.label + ", " + step.status;
-                  HorizontalLayout {
-                    spacing: 8px;
-                    Mid {
-                        w: 16px;
-                        h: 16px;
-                        Image {
-                            source: step.six ? @image-url("../../images/six.png") : @image-url("../../images/edunex.png");
-                            width: 16px;
-                            height: 16px;
-                            accessible-role: none;
+                    min-height: 32px;
+                    step-touch := TouchArea { }
+                    accessible-role: text;
+                    accessible-label: step.label + (step.status != "" ? ", " + step.status : "");
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Mid {
+                            w: 16px;
+                            h: 16px;
+                            if step.icon <= 1: Image {
+                                source: step.icon == 0 ? @image-url("../../images/six.png") : @image-url("../../images/edunex.png");
+                                width: 16px;
+                                height: 16px;
+                                accessible-role: none;
+                            }
+                            if step.icon >= 2: Glyph {
+                                source: HomeIcons.check-circle-fill;
+                                tint: step.icon == 2 ? Theme.success-fg : Theme.faint;
+                            }
                         }
-                    }
-                    Text {
-                        text: step.label;
-                        font-size: Theme.body;
-                        font-weight: 600;
-                        color: Theme.fg;
-                        vertical-alignment: center;
-                    }
-                    Separator { }
-                    Text {
-                        text: step.status;
-                        font-size: Theme.body;
-                        color: Theme.muted;
-                        vertical-alignment: center;
-                    }
-                    if step.has-bar: Mid {
-                        w: 80px;
-                        h: 6px;
+                        Text {
+                            text: step.label;
+                            font-size: Theme.body;
+                            font-weight: 600;
+                            color: Theme.fg;
+                            vertical-alignment: center;
+                        }
+                        if step.status != "": Separator { }
+                        if step.status != "": Text {
+                            text: step.status;
+                            font-size: Theme.body;
+                            font-weight: step.status-strong ? 600 : 400;
+                            color: step.status-strong ? Theme.fg : Theme.muted;
+                            vertical-alignment: center;
+                        }
+                        if step.has-bar: Mid {
+                            w: 80px;
+                            h: 6px;
+                            accessible-role: progress-indicator;
+                            accessible-label: step.bar-said;
+                            Rectangle {
+                                border-radius: 3px;
+                                background: Theme.meter-track;
+                            }
+                            Rectangle {
+                                x: 0;
+                                width: 80px * step.left;
+                                border-radius: 3px;
+                                background: Theme.accent;
+                            }
+                        }
+                        if step.why != "": Mid {
+                            w: 24px;
+                            h: 24px;
+                            Why {
+                                why: step.why;
+                                opacity: step-touch.has-hover ? 1 : 0;
+                            }
+                        }
                         Rectangle {
-                            border-radius: 3px;
-                            background: Theme.meter-track;
+                            horizontal-stretch: 1;
                         }
-                        Rectangle {
-                            x: 0;
-                            width: 80px * step.left;
-                            border-radius: 3px;
-                            background: Theme.accent;
-                        }
-                    }
-                    Rectangle {
-                        horizontal-stretch: 1;
-                    }
-                    Button {
-                        text: step.button;
-                        said: step.button-said;
-                        primary: step.primary;
-                        has-icon: true;
-                        icon: @image-url("../../icons/arrow-up-right.svg");
-                        clicked => {
-                            step-clicked(i);
+                        if step.has-button: VerticalLayout {
+                            alignment: center;
+                            KitButton {
+                                text: step.button;
+                                said: step.button-said;
+                                variant: step.button-variant;
+                                has-icon: step.arrow;
+                                icon: HomeIcons.arrow-up-right;
+                                clicked => { root.pressed("step", i); }
+                            }
                         }
                     }
-                  }
+                }
+            }
+        }
+        if card.unread != "": Rectangle {
+            Rectangle {
+                height: 1px;
+                y: 0;
+                background: Theme.line;
+            }
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+                spacing: 8px;
+                Glyph {
+                    source: HomeIcons.info;
+                    size: 14px;
+                    tint: Theme.faint;
+                }
+                Text {
+                    text: card.unread;
+                    font-size: Theme.small;
+                    color: Theme.muted;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                KitButton {
+                    text: card.open-label;
+                    size: 1;
+                    variant: 2;
+                    has-trailing: true;
+                    trailing: HomeIcons.arrow-up-right;
+                    clicked => { root.pressed("unread", 0); }
                 }
             }
         }
@@ -215,32 +404,47 @@ export component NowCard inherits Rectangle {
 
 // One row of Hari ini: when on the left, then what, where, and its state.
 export component DayRow inherits Rectangle {
-    in property <DayData> data;
+    in property <HomeDay> data;
     in property <bool> first;
+    callback clicked;
+    callback snooze;
     accessible-role: list-item;
     accessible-label: data.said;
+    accessible-action-default => { clicked(); }
     if !first: Rectangle {
         y: 0;
         height: 1px;
         background: Theme.line;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    Rectangle {
+        x: -16px;
+        width: parent.width + 32px;
+        y: 1px;
+        height: parent.height - 1px;
+        border-radius: Kit.r-item;
+        background: touch.has-hover ? Theme.hover : transparent;
     }
     HorizontalLayout {
         padding-top: 14px;
         padding-bottom: 14px;
         spacing: 16px;
         VerticalLayout {
-            width: 44px;
+            width: 46px;
             alignment: start;
             Text {
                 text: data.start;
-                font-size: Theme.body;
-                font-weight: 600;
-                color: Theme.fg;
-            }
-            Text {
-                text: data.end;
                 font-size: Theme.small;
-                color: Theme.muted;
+                font-weight: 600;
+                color: data.past ? Theme.faint : Kit.tone(data.start-tone);
+            }
+            if data.end != "": Text {
+                text: data.end;
+                font-size: Theme.caption;
+                color: Theme.faint;
             }
         }
         VerticalLayout {
@@ -250,56 +454,195 @@ export component DayRow inherits Rectangle {
                 text: data.title;
                 font-size: Theme.body;
                 font-weight: 500;
+                color: data.past ? Theme.muted : Theme.fg;
+                overflow: elide;
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                if data.code != "": HorizontalLayout {
+                    spacing: 6px;
+                    Mid {
+                        w: 8px;
+                        h: 8px;
+                        CourseDot {
+                            light: data.light;
+                            dark: data.dark;
+                            known: data.known;
+                        }
+                    }
+                    Text {
+                        text: data.code;
+                        font-size: Theme.small;
+                        font-weight: 500;
+                        color: data.past ? Theme.faint : Theme.muted;
+                    }
+                }
+                if data.code != "" && data.meta != "": Separator { }
+                if data.meta != "": Text {
+                    text: data.meta;
+                    font-size: Theme.small;
+                    color: data.past ? Theme.faint : Theme.muted;
+                    overflow: elide;
+                }
+                if data.activity != "": Separator { }
+                if data.activity != "": Text {
+                    text: data.activity;
+                    font-size: Theme.small;
+                    font-weight: 600;
+                    color: data.past ? Theme.faint : Theme.muted;
+                }
+            }
+            if data.statuses.length > 0: HorizontalLayout {
+                alignment: start;
+                padding-top: 2px;
+                Statuses {
+                    statuses: data.statuses;
+                }
+            }
+        }
+        // The row's controls show on hover (and keep their place), as Electron's do.
+        if data.why != "": VerticalLayout {
+            alignment: center;
+            Why {
+                why: data.why;
+                opacity: touch.has-hover ? 1 : 0;
+            }
+        }
+        if data.trailing != "": HorizontalLayout {
+            spacing: 6px;
+            alignment: end;
+            if data.live-dot: Mid {
+                w: 8px;
+                h: 8px;
+                LiveDot { }
+            }
+            Text {
+                text: data.trailing;
+                font-size: Theme.caption;
+                font-weight: data.trailing-bold ? 600 : 400;
+                color: Kit.tone(data.trailing-tone);
+                vertical-alignment: center;
+            }
+        }
+        if data.video: VerticalLayout {
+            alignment: center;
+            Glyph {
+                source: HomeIcons.video;
+                tint: Theme.faint;
+            }
+        }
+        if data.snooze != "": VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: HomeIcons.snooze;
+                label: data.snooze;
+                size: 28px;
+                clicked => { root.snooze(); }
+            }
+        }
+    }
+}
+
+component NeedRow inherits Rectangle {
+    in property <HomeNeed> need;
+    in property <bool> first;
+    callback clicked;
+    callback snooze;
+    accessible-role: list-item;
+    accessible-label: need.said;
+    accessible-action-default => { clicked(); }
+    if !first: Rectangle {
+        y: 0;
+        height: 1px;
+        background: Theme.line;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    Rectangle {
+        x: -16px;
+        width: parent.width + 32px;
+        y: 1px;
+        height: parent.height - 1px;
+        border-radius: Kit.r-item;
+        background: touch.has-hover ? Theme.hover : transparent;
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text {
+                text: need.title;
+                font-size: Theme.body;
+                font-weight: 500;
                 color: Theme.fg;
                 overflow: elide;
             }
             HorizontalLayout {
                 spacing: 6px;
                 alignment: start;
-                Dot {
-                    light: data.light;
-                    dark: data.dark;
+                if need.code != "": HorizontalLayout {
+                    spacing: 6px;
+                    Mid {
+                        w: 8px;
+                        h: 8px;
+                        CourseDot {
+                            light: need.light;
+                            dark: need.dark;
+                            known: need.known;
+                        }
+                    }
+                    Text {
+                        text: need.code;
+                        font-size: Theme.small;
+                        font-weight: 500;
+                        color: Theme.muted;
+                    }
                 }
-                Text {
-                    text: data.code;
+                for m[i] in need.meta: HorizontalLayout {
+                    spacing: 6px;
+                    if i > 0 || need.code != "": Separator { }
+                    Text {
+                        text: m.text;
+                        font-size: Theme.small;
+                        color: m.tone == 0 ? Theme.muted : Kit.tone(m.tone);
+                    }
+                }
+                if need.note != "": Separator { }
+                if need.note != "": Text {
+                    text: need.note;
                     font-size: Theme.small;
-                    color: Theme.muted;
+                    font-weight: 500;
+                    color: Kit.tone(need.note-tone);
                 }
-                if data.room != "": Separator { }
-                if data.room != "": Text {
-                    text: data.room;
-                    font-size: Theme.small;
-                    color: Theme.muted;
-                }
-            }
-            if data.statuses.length > 0: HorizontalLayout {
-                alignment: start;
-                padding-top: 2px;
-                StatusLine {
-                    statuses: data.statuses;
-                }
-            }
-            if data.note != "": Text {
-                text: data.note;
-                font-size: Theme.small;
-                color: Theme.muted;
             }
         }
-        if data.join != "": Rectangle {
-            width: 32px;
-            height: 32px;
-            accessible-role: button;
-            accessible-label: data.join;
-            join-focus := FocusScope { }
-            FocusRing {
-                on: join-focus.has-focus;
-            }
-            Icon {
-                source: @image-url("../../icons/video.svg");
+        if need.when != "": Text {
+            text: need.when;
+            font-size: Theme.caption;
+            font-weight: 500;
+            color: Kit.tone(need.when-tone);
+            vertical-alignment: center;
+        }
+        if need.why != "": VerticalLayout {
+            alignment: center;
+            Why {
+                why: need.why;
             }
         }
-        if data.join != "": Rectangle {
-            width: 40px;
+        if need.snooze != "": VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: HomeIcons.snooze;
+                label: need.snooze;
+                size: 28px;
+                clicked => { root.snooze(); }
+            }
         }
     }
 }
@@ -308,22 +651,33 @@ export component Beranda inherits VerticalLayout {
     in property <string> greeting;
     in property <string> exam-week;
     in property <string> exam-week-said;
+    in property <string> page-note;
+    in property <bool> loading;
     in property <string> now-label;
-    in property <NowData> now;
+    in property <HomeNow> now;
     in property <string> today-title;
-    in property <[DayData]> today;
+    in property <string> no-six;
+    in property <string> no-six-action;
+    in property <[HomeDay]> today;
+    in property <string> today-empty;
     in property <string> tomorrow-title;
-    in property <[DayData]> tomorrow;
+    in property <[HomeDay]> tomorrow;
     in property <string> needs-title;
-    in property <[NeedData]> needs;
+    in property <bool> needs-loading;
+    in property <[HomeNeed]> needs;
+    in property <string> needs-empty;
+    in property <string> needs-empty-hint;
+    in property <bool> needs-clear;
     in property <string> changes-title;
     in property <string> changes-all;
-    in property <[ChangeData]> changes;
+    in property <[HomeChange]> changes;
     in property <string> changes-empty;
     in property <string> courses-title;
+    in property <string> courses-count;
     in property <string> budget-label;
-    in property <[CourseRowData]> courses;
-    callback step-clicked(int);
+    in property <[HomeCourse]> courses;
+    in property <string> courses-empty;
+    callback pressed(string, int);
     padding-left: 40px;
     padding-right: 40px;
     padding-top: 32px;
@@ -342,35 +696,122 @@ export component Beranda inherits VerticalLayout {
             accessible-role: text;
         }
         if exam-week != "": Rectangle {
-          accessible-role: button;
-          accessible-label: exam-week + ". " + exam-week-said;
-          HorizontalLayout {
-            spacing: 6px;
-            Icon {
-                source: @image-url("../../icons/calendar-clock.svg");
-                size: 14px;
-                tint: Theme.faint;
+            accessible-role: button;
+            accessible-label: exam-week-said != "" ? exam-week + ". " + exam-week-said : exam-week;
+            accessible-action-default => { root.pressed("exam-week", 0); }
+            exam-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.pressed("exam-week", 0); }
             }
-            Text {
-                text: exam-week;
-                font-size: Theme.small;
-                color: Theme.muted;
-                vertical-alignment: center;
+            HorizontalLayout {
+                spacing: 6px;
+                Glyph {
+                    source: HomeIcons.calendar-clock;
+                    size: 14px;
+                    tint: Theme.faint;
+                }
+                Text {
+                    text: exam-week;
+                    font-size: Theme.small;
+                    color: exam-touch.has-hover ? Theme.fg : Theme.muted;
+                    vertical-alignment: center;
+                }
             }
-          }
         }
     }
+    if page-note != "": Rectangle {
+        border-radius: Theme.r-card;
+        background: Theme.warning-bg;
+        HorizontalLayout {
+            padding: 12px;
+            padding-left: 16px;
+            Text {
+                text: page-note;
+                font-size: Theme.small;
+                color: Theme.warning-fg;
+                wrap: word-wrap;
+            }
+        }
+    }
+    if page-note != "": Rectangle {
+        height: 24px;
+    }
 
-    if now.shown: NowCard {
+    if loading: Rectangle {
+        height: 104px;
+        border-radius: Theme.r-card;
+        border-width: 1px;
+        border-color: Theme.edge;
+        background: Theme.raised;
+        accessible-role: groupbox;
+        accessible-label: now-label;
+        Skeleton {
+            x: 20px;
+            y: 20px;
+            width: 160px;
+            height: 12px;
+        }
+        Skeleton {
+            x: 20px;
+            y: 44px;
+            width: parent.width * 0.6;
+            height: 20px;
+        }
+        Skeleton {
+            x: 20px;
+            y: 76px;
+            width: parent.width * 0.45;
+            height: 12px;
+        }
+    }
+    if !loading && now.kind == 3: NowCard {
         card: now;
         now-label: now-label;
-        step-clicked(i) => {
-            step-clicked(i);
+        pressed(what, i) => { root.pressed(what, i); }
+    }
+    if !loading && (now.kind == 1 || now.kind == 2): Rectangle {
+        border-radius: Theme.r-card;
+        border-width: 1px;
+        border-color: Theme.edge;
+        background: Theme.sunken;
+        accessible-role: groupbox;
+        accessible-label: now-label + ": " + now.line;
+        HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: 16px;
+            padding-bottom: 16px;
+            spacing: 16px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Text {
+                    text: now.line;
+                    font-size: Theme.body;
+                    font-weight: now.kind == 2 ? 500 : 400;
+                    color: now.kind == 2 ? Theme.fg : Theme.muted;
+                }
+                if now.hint != "": Text {
+                    text: now.hint;
+                    font-size: Theme.small;
+                    color: Theme.muted;
+                }
+            }
+            if now.kind == 2: VerticalLayout {
+                alignment: center;
+                KitButton {
+                    text: now.open-label;
+                    size: 1;
+                    has-trailing: true;
+                    trailing: HomeIcons.arrow-up-right;
+                    clicked => { root.pressed("unread", 0); }
+                }
+            }
         }
     }
 
     HorizontalLayout {
-        padding-top: 40px;
+        padding-top: loading || now.kind != 0 ? 40px : 0px;
         spacing: 48px;
         // The day on the left; what needs you and what changed beside it.
         VerticalLayout {
@@ -378,6 +819,28 @@ export component Beranda inherits VerticalLayout {
             alignment: start;
             SectionTitle {
                 label: today-title;
+            }
+            if no-six != "": HorizontalLayout {
+                padding-top: 12px;
+                spacing: 16px;
+                Text {
+                    text: no-six;
+                    font-size: Theme.body;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                }
+                if no-six-action != "": KitButton {
+                    text: no-six-action;
+                    size: 1;
+                    clicked => { root.pressed("sign-in-six", 0); }
+                }
+            }
+            if today-empty != "": Text {
+                text: today-empty;
+                font-size: Theme.body;
+                color: Theme.muted;
             }
             Rectangle {
                 accessible-role: list;
@@ -387,11 +850,14 @@ export component Beranda inherits VerticalLayout {
                     for row[i] in today: DayRow {
                         data: row;
                         first: i == 0;
+                        clicked => { root.pressed("today", i); }
+                        snooze => { root.pressed("today-snooze", i); }
                     }
                 }
             }
             if tomorrow.length > 0: VerticalLayout {
-                padding-top: 24px;
+                padding-top: 20px;
+                padding-bottom: 4px;
                 Text {
                     text: tomorrow-title;
                     font-size: Theme.small;
@@ -400,9 +866,17 @@ export component Beranda inherits VerticalLayout {
                     accessible-role: text;
                 }
             }
-            for row[i] in tomorrow: DayRow {
-                data: row;
-                first: true;
+            Rectangle {
+                accessible-role: list;
+                accessible-label: tomorrow-title;
+                VerticalLayout {
+                    for row[i] in tomorrow: DayRow {
+                        data: row;
+                        first: i == 0;
+                        clicked => { root.pressed("tomorrow", i); }
+                        snooze => { root.pressed("tomorrow-snooze", i); }
+                    }
+                }
             }
         }
         VerticalLayout {
@@ -414,50 +888,64 @@ export component Beranda inherits VerticalLayout {
                 count: needs.length > 0 ? "\{needs.length}" : "";
             }
             VerticalLayout {
-                padding-top: 12px;
+                padding-top: 4px;
                 padding-bottom: 40px;
-                for need in needs: Rectangle {
-                  accessible-role: list-item;
-                  accessible-label: need.title + ", " + need.meta + ", " + need.when;
-                  HorizontalLayout {
+                if needs-loading: VerticalLayout {
+                    padding-top: 8px;
                     spacing: 12px;
-                    padding-top: 6px;
-                    padding-bottom: 6px;
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: 2px;
-                        Text {
-                            text: need.title;
-                            font-size: Theme.body;
-                            color: Theme.fg;
-                            overflow: elide;
+                    HorizontalLayout {
+                        alignment: start;
+                        Skeleton {
+                            height: 16px;
+                            width: 140px;
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        Skeleton {
+                            height: 12px;
+                            width: 280px;
+                        }
+                    }
+                }
+                if needs-empty != "": VerticalLayout {
+                    padding-top: 8px;
+                    spacing: 2px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        Glyph {
+                            source: needs-clear ? HomeIcons.check-circle-fill : HomeIcons.snooze;
+                            tint: needs-clear ? Theme.success-fg : Theme.faint;
                         }
                         Text {
-                            text: need.meta;
+                            text: needs-empty;
+                            font-size: Theme.body;
+                            font-weight: 500;
+                            color: Theme.fg;
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-left: 24px;
+                        Text {
+                            text: needs-empty-hint;
                             font-size: Theme.small;
                             color: Theme.muted;
+                            wrap: word-wrap;
                         }
                     }
-                    Text {
-                        text: need.when;
-                        font-size: Theme.caption;
-                        color: Theme.muted;
-                        vertical-alignment: center;
-                    }
-                    Rectangle {
-                        width: 32px;
-                        height: 32px;
-                        accessible-role: button;
-                        accessible-label: need.snooze;
-                        snooze-focus := FocusScope { }
-                        FocusRing {
-                            on: snooze-focus.has-focus;
-                        }
-                        Icon {
-                            source: @image-url("../../icons/alarm.svg");
+                }
+                Rectangle {
+                    accessible-role: list;
+                    accessible-label: needs-title;
+                    VerticalLayout {
+                        for need[i] in needs: NeedRow {
+                            need: need;
+                            first: i == 0;
+                            clicked => { root.pressed("need", i); }
+                            snooze => { root.pressed("need-snooze", i); }
                         }
                     }
-                  }
                 }
             }
             HorizontalLayout {
@@ -467,7 +955,7 @@ export component Beranda inherits VerticalLayout {
                 Rectangle {
                     horizontal-stretch: 1;
                 }
-                Text {
+                all-text := Text {
                     text: changes-all;
                     font-size: Theme.small;
                     font-weight: 500;
@@ -475,62 +963,73 @@ export component Beranda inherits VerticalLayout {
                     vertical-alignment: center;
                     accessible-role: button;
                     accessible-label: changes-all;
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.pressed("alerts", 0); }
+                    }
                 }
             }
             VerticalLayout {
-                padding-top: 12px;
+                padding-top: 4px;
                 if changes-empty != "": Text {
                     text: changes-empty;
                     font-size: Theme.body;
                     color: Theme.muted;
                 }
-                for change in changes: Rectangle {
-                  accessible-role: list-item;
-                  accessible-label: change.kind + " · " + change.code + ", " + change.when;
-                  HorizontalLayout {
-                    spacing: 12px;
-                    padding-top: 10px;
-                    padding-bottom: 10px;
+                for change[i] in changes: Rectangle {
+                    accessible-role: list-item;
+                    accessible-label: change.said;
+                    accessible-action-default => { root.pressed("change", i); }
+                    change-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.pressed("change", i); }
+                    }
                     Rectangle {
-                        width: 16px;
-                        height: 16px;
-                        Icon {
-                            source: @image-url("../../icons/file-text.svg");
-                            tint: Theme.faint;
-                        }
-                        Rectangle {
-                            x: 10px;
-                            y: 10px;
-                            width: 8px;
-                            height: 8px;
-                            border-radius: 2px;
-                            border-width: 2px;
-                            border-color: Theme.surface;
-                            background: Theme.dark ? change.dark : change.light;
-                        }
+                        x: -16px;
+                        width: parent.width + 32px;
+                        border-radius: Kit.r-item;
+                        background: change-touch.has-hover ? Theme.hover : transparent;
+                    }
+                    if i > 0: Rectangle {
+                        y: 0;
+                        height: 1px;
+                        background: Theme.line;
                     }
                     HorizontalLayout {
-                        spacing: 6px;
-                        alignment: start;
-                        horizontal-stretch: 1;
+                        spacing: 12px;
+                        padding-top: 10px;
+                        padding-bottom: 10px;
+                        Rectangle {
+                            width: 16px;
+                            height: 16px;
+                            Glyph {
+                                source: change.icon;
+                                tint: change.important ? Theme.warning-fg : Theme.faint;
+                            }
+                            if change.code != "": Rectangle {
+                                x: 10px;
+                                y: 10px;
+                                width: 8px;
+                                height: 8px;
+                                border-radius: 2px;
+                                border-width: 2px;
+                                border-color: Theme.surface;
+                                background: !change.known ? Theme.faint : Theme.dark ? change.dark : change.light;
+                            }
+                        }
                         Text {
-                            text: change.kind;
+                            text: change.title;
                             font-size: Theme.body;
                             color: Theme.fg;
+                            overflow: elide;
+                            horizontal-stretch: 1;
                         }
-                        Separator { }
                         Text {
-                            text: change.code;
-                            font-size: Theme.body;
-                            color: Theme.fg;
+                            text: change.when;
+                            font-size: Theme.caption;
+                            color: Theme.faint;
                         }
                     }
-                    Text {
-                        text: change.when;
-                        font-size: Theme.caption;
-                        color: Theme.faint;
-                    }
-                  }
                 }
             }
         }
@@ -542,7 +1041,7 @@ export component Beranda inherits VerticalLayout {
         padding-bottom: 12px;
         SectionTitle {
             label: courses-title;
-            count: "\{courses.length}";
+            count: courses-count;
         }
         Rectangle {
             horizontal-stretch: 1;
@@ -555,11 +1054,26 @@ export component Beranda inherits VerticalLayout {
             width: 230px;
         }
     }
+    if courses-empty != "": Text {
+        text: courses-empty;
+        font-size: Theme.body;
+        color: Theme.muted;
+    }
     VerticalLayout {
         for course[i] in courses: Rectangle {
             height: 41px;
             accessible-role: list-item;
-            accessible-label: course.code + " " + course.name + ". " + course.said;
+            accessible-label: course.code + " " + course.name + (course.said != "" ? ". " + course.said : "");
+            accessible-action-default => { root.pressed("course", i); }
+            course-touch := TouchArea {
+                mouse-cursor: course.opens ? pointer : default;
+                clicked => { if course.opens { root.pressed("course", i); } }
+            }
+            Rectangle {
+                x: -16px;
+                width: parent.width + 32px;
+                background: course.opens && course-touch.has-hover ? Theme.hover : transparent;
+            }
             if i > 0: Rectangle {
                 y: 0;
                 height: 1px;
@@ -567,9 +1081,14 @@ export component Beranda inherits VerticalLayout {
             }
             HorizontalLayout {
                 spacing: 8px;
-                Dot {
-                    light: course.light;
-                    dark: course.dark;
+                Mid {
+                    w: 8px;
+                    h: 8px;
+                    CourseDot {
+                        light: course.light;
+                        dark: course.dark;
+                        known: course.known;
+                    }
                 }
                 Text {
                     text: course.code;
@@ -586,6 +1105,19 @@ export component Beranda inherits VerticalLayout {
                     overflow: elide;
                     horizontal-stretch: 1;
                 }
+                if course.not-on-edunex != "": Text {
+                    text: course.not-on-edunex;
+                    font-size: Theme.caption;
+                    color: Theme.faint;
+                    vertical-alignment: center;
+                }
+                if course.quiet != "": Text {
+                    text: course.quiet;
+                    font-size: Theme.caption;
+                    color: Theme.faint;
+                    vertical-alignment: center;
+                    width: 230px;
+                }
                 // The absence bar: one segment per absence the target allows, then any past the limit.
                 HorizontalLayout {
                     spacing: 3px;
@@ -600,55 +1132,78 @@ export component Beranda inherits VerticalLayout {
                             }
                         }
                         Mid {
-                          w: course.pips.length > 2 ? 31px : 47px;
-                          h: 8px;
-                          Rectangle {
-                            border-radius: 2px;
-                            border-width: pip == 1 ? 1px : 0px;
-                            border-color: Theme.pip-ring;
-                            background: pip == 2 ? Theme.danger-fg : pip == 1 ? transparent : course.full ? Theme.meter-warning : Theme.muted;
-                          }
+                            w: course.pips.length > 2 ? 31px : 47px;
+                            h: 8px;
+                            Rectangle {
+                                border-radius: 2px;
+                                border-width: pip == 1 || pip == 3 ? 1px : 0px;
+                                border-color: Theme.pip-ring;
+                                background: pip == 2 ? Theme.danger-fg : pip == 1 || pip == 3 ? transparent : course.full ? Theme.meter-warning : Theme.muted;
+                            }
                         }
                     }
                 }
-                Text {
+                if course.word != "": Text {
                     text: course.word;
                     width: 120px;
                     font-size: Theme.small;
                     font-weight: 600;
-                    color: Theme.tone(course.tone);
+                    color: Kit.tone(course.tone);
                     vertical-alignment: center;
+                }
+                if course.external != "": Mid {
+                    w: 28px;
+                    h: 28px;
+                    opacity: course-touch.has-hover ? 1 : 0;
+                    IconButton {
+                        icon: HomeIcons.arrow-up-right;
+                        label: course.external + ": " + course.code;
+                        size: 28px;
+                        clicked => { root.pressed("course-external", i); }
+                    }
                 }
             }
         }
     }
 }
 
-// The data status panel: each source in words, and the bake-off's own two ways into a webview window.
-
 // Beranda's data, set by src/screens/home.rs.
 export global HomePage {
     in property <string> greeting;
     in property <string> exam-week;
     in property <string> exam-week-said;
+    in property <string> page-note;
+    in property <bool> loading;
     in property <string> now-label;
-    in property <NowData> now;
+    in property <HomeNow> now;
     in property <string> today-title;
-    in property <[DayData]> today;
+    in property <string> no-six;
+    in property <string> no-six-action;
+    in property <[HomeDay]> today;
+    in property <string> today-empty;
     in property <string> tomorrow-title;
-    in property <[DayData]> tomorrow;
+    in property <[HomeDay]> tomorrow;
     in property <string> needs-title;
-    in property <[NeedData]> needs;
+    in property <bool> needs-loading;
+    in property <[HomeNeed]> needs;
+    in property <string> needs-empty;
+    in property <string> needs-empty-hint;
+    in property <bool> needs-clear;
     in property <string> changes-title;
     in property <string> changes-all;
-    in property <[ChangeData]> changes;
+    in property <[HomeChange]> changes;
     in property <string> changes-empty;
     in property <string> courses-title;
+    in property <string> courses-count;
     in property <string> budget-label;
-    in property <[CourseRowData]> courses;
+    in property <[HomeCourse]> courses;
+    in property <string> courses-empty;
     // Instrumentation (BAKEOFF_SCROLL, the scripted run): how far down Beranda is, 0–1.
     in property <float> scroll-share;
+    // Kept for the shell's hook: a step's button (the steps now go through `pressed`).
     callback step-clicked(int);
+    // A row, card part or button: which list ("today", "need", "step", "join", …) and which row.
+    callback pressed(string, int);
 }
 
 export component HomeScreen inherits ScrollView {
@@ -662,23 +1217,34 @@ export component HomeScreen inherits ScrollView {
         greeting: HomePage.greeting;
         exam-week: HomePage.exam-week;
         exam-week-said: HomePage.exam-week-said;
+        page-note: HomePage.page-note;
+        loading: HomePage.loading;
         now-label: HomePage.now-label;
         now: HomePage.now;
         today-title: HomePage.today-title;
+        no-six: HomePage.no-six;
+        no-six-action: HomePage.no-six-action;
         today: HomePage.today;
+        today-empty: HomePage.today-empty;
         tomorrow-title: HomePage.tomorrow-title;
         tomorrow: HomePage.tomorrow;
         needs-title: HomePage.needs-title;
+        needs-loading: HomePage.needs-loading;
         needs: HomePage.needs;
+        needs-empty: HomePage.needs-empty;
+        needs-empty-hint: HomePage.needs-empty-hint;
+        needs-clear: HomePage.needs-clear;
         changes-title: HomePage.changes-title;
         changes-all: HomePage.changes-all;
         changes: HomePage.changes;
         changes-empty: HomePage.changes-empty;
         courses-title: HomePage.courses-title;
+        courses-count: HomePage.courses-count;
         budget-label: HomePage.budget-label;
         courses: HomePage.courses;
-        step-clicked(i) => {
-            HomePage.step-clicked(i);
+        courses-empty: HomePage.courses-empty;
+        pressed(what, i) => {
+            HomePage.pressed(what, i);
         }
     }
 }
