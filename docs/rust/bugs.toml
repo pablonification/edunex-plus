@@ -4,6 +4,9 @@
 # not-behavior (no behaviour changed, `reason` says why). `test` names the test once written; crates/ledger checks
 # that every fix has a row and every named test exists: `cargo test -p ledger`.
 # rust_test: a row held by a TS property today whose rule the Rust port still owes as a proptest (todo, then the fn name).
+# proof: how the property was shown to fail on the code before the fix. "mutation: <what>" (the bug put back in the
+# Rust code, the property run and seen failing, the change reverted) or "ts-parent" (the property run against the
+# TS engine at the fix's parent). Owed by every done engine or core row with a rule; the checker counts them.
 # Rows were classified from each commit's diff and test (2026-12-01); a wrong call is fixed here, by hand.
 
 [[bug]]
@@ -12,8 +15,9 @@ subject = "fix(files): write down in the phone's log why a file didn't open, so 
 area = "phone-host"
 broke = "a file that fails to download, open or share logs its step and cause, never its link or name"
 kind = "fast-check"
-test = ""
-status = "todo"
+test = "a file that fails to download, open or share logs its step and cause, never its link or name"
+status = "done"
+proof = "mutation: mobile/src/host/download-errors.ts reads the cause with the link left in; and copies Android's message into the line"
 
 [[bug]]
 sha = "80234f81c4"
@@ -21,8 +25,9 @@ subject = "fix(six): stop calling a SIX page that arrived empty or cut short on 
 area = "engine"
 broke = "a SIX page that arrived empty or cut short before </html> is offline, never 'SIX changed'"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "a_page_cut_short_never_yields_a_change"
+status = "done"
+proof = "mutation: a page with no </html> taken as whole (six/client.rs page)"
 
 [[bug]]
 sha = "fe5a4a599f"
@@ -30,8 +35,9 @@ subject = "fix(network): say 'No connection' when campus Wi-Fi's sign-in answers
 area = "engine"
 broke = "a page that sends the browser to the network's own sign-in is offline, never 'changed' or a sign-out"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_fe5a4a59_the_networks_sign_in_answering_for_any_site_is_no_connection"
+status = "done"
+proof = "mutation: Edunex's client takes the gate's page as Edunex changing (edunex/client.rs answer); and ITB's client ignores the gate (itb/client.rs fetch)"
 
 [[bug]]
 sha = "0fd904be58"
@@ -39,8 +45,9 @@ subject = "fix(edunex): take an answer cut short by a shaky connection as a drop
 area = "engine"
 broke = "an Edunex answer that came empty or stops partway is offline, never 'Edunex changed'"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_0fd904be_an_answer_cut_short_is_a_dropped_connection"
+status = "done"
+proof = "mutation: an answer that stops partway read as Edunex sending something other than data (edunex/client.rs read)"
 
 [[bug]]
 sha = "59a847a996"
@@ -48,8 +55,9 @@ subject = "fix(six): say 'No connection' when campus Wi-Fi's sign-in answers for
 area = "engine"
 broke = "a SIX page that only redirects to a network's own sign-in is offline, never 'SIX changed'"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_59a847a9_a_page_that_only_sends_six_to_a_networks_sign_in_is_no_connection"
+status = "done"
+proof = "mutation: SIX's client ignores a page that refreshes off SIX (six/client.rs page)"
 
 [[bug]]
 sha = "b2c8d231cc"
@@ -57,8 +65,9 @@ subject = "fix(six): show a study plan with no course picked yet, and read cours
 area = "engine"
 broke = "a KRS with no course picked yet is an empty plan, and codes like MB210Y read, never 'SIX changed'"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_b2c8d231_a_plan_with_no_course_picked_yet_is_empty_and_codes_like_mb210y_read"
+status = "done"
+proof = "mutation: a plan with no course table called changed (six/readers/krs.rs read_krs); and is_course_code without Y or Z (common.rs)"
 
 [[bug]]
 sha = "c780e77492"
@@ -75,8 +84,9 @@ subject = "fix(six): read courses whose code has an X within, like AE40X0, and k
 area = "engine"
 broke = "a course code with X for any of its last three digits, like AE40X0, reads as a course and its grades are scrubbed"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_e2bb3021_a_code_with_an_x_for_any_digit_after_the_year_reads_as_a_course"
+status = "done"
+proof = "mutation: is_course_code takes an X only as the last digit, or XYZ, as before the fix (six/readers/common.rs)"
 
 [[bug]]
 sha = "6f1a7e426a"
@@ -93,8 +103,9 @@ subject = "fix(six): show classes SIX lists without a link, and read curricula w
 area = "engine"
 broke = "a class SIX lists without a meeting link still shows on the timetable, with no check-in asked"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_ad5c8534_a_class_six_lists_without_a_link_still_shows_with_no_check_in"
+status = "done"
+proof = "mutation: a class without a link not read (six/timetable.rs read_month)"
 
 [[bug]]
 sha = "a25d9e2889"
@@ -102,8 +113,9 @@ subject = "fix(accounts): tell someone signed in with a lecturer account to use 
 area = "engine"
 broke = "a lecturer's account is asked to sign in as a student, never reported as Edunex or SIX changing"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_a25d9e28_a_lecturers_account_is_asked_to_sign_in_as_a_student"
+status = "done"
+proof = "mutation: a lecturer's /login/me read as Edunex changing (edunex/feeds.rs not_a_student); and a lecturer's SIX home as SIX changing (six/status.rs read_nim)"
 
 [[bug]]
 sha = "a4611fb3a2"
@@ -111,8 +123,9 @@ subject = "fix(six): show first-year and master's students their curriculum inst
 area = "engine"
 broke = "a SIX program with no curriculum listed or only unread scheme panels reads as none, never 'SIX changed'"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_a4611fb3_no_curriculum_listed_or_only_unread_scheme_panels_reads_as_none"
+status = "done"
+proof = "mutation: an empty list called changed (six/records.rs fetch_curriculum); and a scheme page of unread panels called changed (curriculum.rs read_schemes)"
 
 [[bug]]
 sha = "3189729653"
@@ -127,8 +140,8 @@ status = "done"
 [[bug]]
 sha = "2387231889"
 subject = "fix(updates): keep the download bar from showing a third done, then jumping back to the start (#309)"
-area = "app-ui"
-broke = "a download of unknown size never shows a fixed share done"
+area = "desktop"
+broke = "an update download whose total size is unknown shows an indeterminate bar, never a fixed share done that later jumps back"
 kind = "proptest"
 test = ""
 status = "todo"
@@ -138,18 +151,22 @@ sha = "19b8dfa6f4"
 subject = "fix(report): take a student's applicant number out of a report, as their student number already is (#303)"
 area = "engine"
 broke = "a report keeps no number from SIX's role menu, an applicant's number included"
-kind = "proptest"
-test = ""
-status = "todo"
+kind = "fast-check"
+test = "a report keeps no number from SIX's role menu, an applicant's number included"
+status = "done"
+rust_test = "todo"
+proof = "mutation: src/engine/report/scrub.ts studentNumbers reads no role-menu number (context= links, 'Calon Mahasiswa - …')"
 
 [[bug]]
 sha = "7aeb271b8d"
 subject = "fix(report): leave half a number out of a cut row, so a report still matches its page and shows the row (#301)"
 area = "engine"
 broke = "a report's cut row ends in '…' with no half word or number before it"
-kind = "proptest"
-test = ""
-status = "todo"
+kind = "fast-check"
+test = "a report's cut row ends in '…' with no half word or number before it"
+status = "done"
+rust_test = "todo"
+proof = "mutation: src/engine/report/report.ts keeps a cut row's half word or number"
 
 [[bug]]
 sha = "81c85c3ba7"
@@ -157,8 +174,9 @@ subject = "fix(six): keep a term's UKT bill when SIX shows how it's worked out u
 area = "engine"
 broke = "a UKT bill's amount is read from its own cell text, ignoring any breakdown table under it"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_81c85c3b_a_bill_reads_its_own_amount_not_the_breakdown_under_it"
+status = "done"
+proof = "mutation: the amount read from the whole cell, breakdown table included (six/readers/bills.rs read_bill)"
 
 [[bug]]
 sha = "5cd450421c"
@@ -166,8 +184,9 @@ subject = "fix(six): tell a first-year student their program has no curriculum i
 area = "engine"
 broke = "a program whose every curriculum is marked not in force has no curriculum, never 'SIX changed'"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_5cd45042_a_program_with_every_curriculum_out_of_force_has_none"
+status = "done"
+proof = "mutation: a list with every curriculum marked not in force called changed (six/records.rs fetch_curriculum)"
 
 [[bug]]
 sha = "35f8fddbae"
@@ -175,8 +194,9 @@ subject = "fix(six): show a first-year student's grades page, before anything is
 area = "engine"
 broke = "a grades page with nothing graded yet reads with blank figures, never 'SIX changed'"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_35f8fddb_a_grades_page_before_anything_is_graded_reads_with_blank_figures"
+status = "done"
+proof = "mutation: an empty IPK refused (common.rs index_value); and a stage heading without figures refused (progress.rs read_stage_heading)"
 
 [[bug]]
 sha = "891eb35a93"
@@ -184,8 +204,9 @@ subject = "fix(tasks): keep showing a course's Tasks when Edunex sends a Task's 
 area = "engine"
 broke = "a Task whose files Edunex sends as null reads as a Task with no files"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_891eb35a_task_files_null_read_as_none"
+status = "done"
+proof = "mutation: a Task's files read as a list only, null refused (task_records.rs schema)"
 
 [[bug]]
 sha = "a712a209fa"
@@ -221,8 +242,9 @@ subject = "fix(mobile): the demo's screens follow its day to 16:05, so a class o
 area = "phone-host"
 broke = "the demo build's screens read the demo clock's offset live, so a jump shows within a second"
 kind = "fast-check"
-test = ""
-status = "todo"
+test = "the demo build's screens read the demo clock's offset live, so a jump shows within a second"
+status = "done"
+proof = "mutation: mobile/src/shell/demo-clock.ts reads the demo's offset once, at boot"
 
 [[bug]]
 sha = "f27e244c02"
@@ -245,11 +267,12 @@ status = "todo"
 [[bug]]
 sha = "e390ee29e5"
 subject = "fix(course): a lecturer's material says when it was posted, and when it last changed"
-area = "phone-ui"
-broke = "a material shows when it was posted, and also when it last changed if that came later"
-kind = "fast-check"
-test = ""
-status = "todo"
+area = "engine"
+broke = "a material keeps when it was posted and when it last changed, each as Edunex wrote it, so its row can show both"
+kind = "proptest"
+test = "fix_e390ee29_a_material_keeps_when_it_was_posted_and_last_changed"
+status = "done"
+proof = "mutation: a material's updated_at dropped (course_page.rs fetch_materials)"
 
 [[bug]]
 sha = "dd96850aa7"
@@ -375,11 +398,12 @@ status = "todo"
 [[bug]]
 sha = "ae562364b3"
 subject = "fix(schedule): Jadwal opens on the now line and the class on now, with today in blue, not the error red"
-area = "phone-ui"
+area = "core"
 broke = "Jadwal opens today an hour before the app clock's now, not the phone's own time"
-kind = "fast-check"
-test = ""
-status = "todo"
+kind = "proptest"
+test = "jadwal_today_opens_by_the_apps_clock_with_the_now_line_and_the_class_on_now_in_view"
+status = "done"
+proof = "mutation: today opens at the next class alone, below the app clock's now-line (core schedule.rs open_at)"
 
 [[bug]]
 sha = "6abdb8ef2e"
@@ -579,11 +603,12 @@ status = "todo"
 [[bug]]
 sha = "7107603f7d"
 subject = "fix(schedule): merge a calm class sheet and Jadwal without SIX never cut off (mobile-r2-fix-jadwal-2)"
-area = "phone-ui"
+area = "core"
 broke = "Jadwal's day opens at a scroll place that never cuts a class block, and the no-SIX row never moves the day"
-kind = "fast-check"
-test = ""
-status = "todo"
+kind = "proptest"
+test = "jadwal_without_six_opens_twenty_minutes_above_a_meeting_never_cut"
+status = "done"
+proof = "mutation: another day opens at its first meeting's own minute, not 20 minutes above (core schedule.rs open_at)"
 
 [[bug]]
 sha = "b29d7b946b"
@@ -606,11 +631,12 @@ status = "todo"
 [[bug]]
 sha = "3172564d56"
 subject = "fix(schedule): Jadwal without SIX opens on the class whole, never cut at the top"
-area = "phone-ui"
+area = "core"
 broke = "Jadwal without SIX opens with the class whole in view, never cut at the top"
-kind = "fast-check"
-test = ""
-status = "todo"
+kind = "proptest"
+test = "jadwal_never_opens_inside_a_block"
+status = "done"
+proof = "mutation: open_at returns its first target even inside a block (core schedule.rs)"
 
 [[bug]]
 sha = "45aaa6336d"
@@ -682,8 +708,9 @@ subject = "fix(a11y): every button, link and field is big enough for a thumb (48
 area = "phone-ui"
 broke = "every button, link and field is at least 48 dp each way"
 kind = "fast-check"
-test = ""
-status = "todo"
+test = "every button, link and field is at least 48 dp each way"
+status = "done"
+proof = "mutation: mobile/src/ui/sizes.ts slop pads to 40 dp"
 
 [[bug]]
 sha = "420b6ada6c"
@@ -700,8 +727,9 @@ subject = "fix(home): merge the now card that holds still during the first read 
 area = "phone-ui"
 broke = "Beranda's now card holds its class still while the first read runs"
 kind = "fast-check"
-test = ""
-status = "todo"
+test = "Beranda's now card holds its class still while the first read runs"
+status = "done"
+proof = "mutation: mobile/src/screens/home/now-hold.ts lets the line go once the name is official, mid-read"
 
 [[bug]]
 sha = "a2eb355f6e"
@@ -719,8 +747,9 @@ subject = "fix(home): the class on now holds still during the first read, so its
 area = "phone-ui"
 broke = "during the first read the now card shows only an official course name and holds its line still"
 kind = "fast-check"
-test = ""
-status = "todo"
+test = "during the first read the now card shows only an official course name and holds its line still"
+status = "done"
+proof = "mutation: mobile/src/screens/home/now-hold.ts never holds the name back"
 
 [[bug]]
 sha = "b0fa7304da"
@@ -1231,8 +1260,9 @@ subject = "fix(mobile): a module's files open in the phone's own viewer, whateve
 area = "phone-host"
 broke = "a downloaded file gets its extension from its title, server name, Content-Type or first bytes"
 kind = "fast-check"
-test = ""
-status = "todo"
+test = "a downloaded file gets its extension from its title, server name, Content-Type or first bytes"
+status = "done"
+proof = "mutation: mobile/src/host/file-kind.ts downloadName never asks the Content-Type or the bytes"
 
 [[bug]]
 sha = "c79c07e1a3"
@@ -1240,8 +1270,9 @@ subject = "fix(mobile): tabs that run off the screen fade at that edge, and a da
 area = "phone-ui"
 broke = "a day and its time said in a sentence are held together and never split across lines"
 kind = "fast-check"
-test = ""
-status = "todo"
+test = "a day and its time said in a sentence are held together and never split across lines"
+status = "done"
+proof = "mutation: mobile/src/parts/day-word.ts dayAt lets the line break after the comma"
 
 [[bug]]
 sha = "1046577fc1"
@@ -1258,8 +1289,9 @@ subject = "fix(mobile): judge round 4: dates hold together, UKT's history says i
 area = "phone-ui"
 broke = "a date's words never split across two lines"
 kind = "fast-check"
-test = ""
-status = "todo"
+test = "a date's words never split across two lines"
+status = "done"
+proof = "mutation: mobile/src/parts/day-word.ts together leaves a date's spaces breakable"
 
 [[bug]]
 sha = "8fe4a1050b"
@@ -1691,8 +1723,9 @@ subject = "fix(mobile): adding to the phone's calendar after a reinstall updates
 area = "phone-host"
 broke = "adding to the phone's calendar reuses an unrecorded event with the same title and start, never copies it"
 kind = "fast-check"
-test = ""
-status = "todo"
+test = "adding to the phone's calendar reuses an unrecorded event with the same title and start, never copies it"
+status = "done"
+proof = "mutation: mobile/src/screens/schedule/phone-calendar.ts addToPhoneCalendar never claims an unrecorded event"
 
 [[bug]]
 sha = "1d652c40ac"
@@ -1709,8 +1742,9 @@ subject = "fix(mobile): a file whose Edunex link expired says so and offers Buka
 area = "phone-host"
 broke = "a download refused with 401, 403, 404 or 410 is a gone link, never a connection problem"
 kind = "fast-check"
-test = ""
-status = "todo"
+test = "a download refused with 401, 403, 404 or 410 is a gone link, never a connection problem"
+status = "done"
+proof = "mutation: mobile/src/host/download-errors.ts linkGone only for 404"
 
 [[bug]]
 sha = "892e163652"
@@ -1745,9 +1779,11 @@ sha = "e6a4bb891f"
 subject = "fix(mobile): Periksa pembaruan only offers a release the phone can install, not the desktop's installers"
 area = "engine"
 broke = "an update check offers only a release that carries the app's own installable file"
-kind = "proptest"
-test = ""
-status = "todo"
+kind = "fast-check"
+test = "an update check offers only a release that carries the app's own installable file"
+status = "done"
+rust_test = "todo"
+proof = "mutation: src/engine/updates.ts offers any release, whatever files it carries"
 
 [[bug]]
 sha = "8c833dca11"
@@ -1904,8 +1940,9 @@ subject = "fix(mobile): save each dataset whole on the phone, and line course co
 area = "phone-host"
 broke = "a dataset file on the phone is written whole before it replaces the old one"
 kind = "fast-check"
-test = ""
-status = "todo"
+test = "a dataset file on the phone is written whole before it replaces the old one"
+status = "done"
+proof = "mutation: mobile/src/host/storage.ts writes straight over the old file"
 
 [[bug]]
 sha = "037ba69077"
@@ -1954,6 +1991,7 @@ kind = "fast-check"
 test = "plural, relative-time and list words on the phone equal Intl's for both languages"
 status = "done"
 rust_test = "todo"
+proof = "mutation: src/core/intl.native.ts listOf puts the serial comma on the wrong language"
 
 [[bug]]
 sha = "b5d1ac4cdb"
@@ -1981,26 +2019,31 @@ subject = "fix(six): tell a student when SIX wants their personal details update
 area = "engine"
 broke = "a SIX page asking for personal details first is its own state, never 'SIX changed'"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_b99ecf62_six_asking_for_personal_details_first_is_its_own_state"
+status = "done"
+proof = "mutation: a redirect to SIX's private pages followed like any other (six/client.rs fetch)"
 
 [[bug]]
 sha = "8305611f82"
 subject = "fix(report): attach the Edunex page that actually failed, so a problem report can be turned into a fix (#276)"
 area = "engine"
 broke = "a problem report keeps the Edunex answer that failed its check, not the last answer read"
-kind = "proptest"
-test = ""
-status = "todo"
+kind = "fast-check"
+test = "a problem report keeps the Edunex answer that failed its check, not the last answer read"
+status = "done"
+rust_test = "todo"
+proof = "mutation: src/engine/report/kept-pages.ts pagesFor ignores the AnswerError's own answer"
 
 [[bug]]
 sha = "b254fbfb48"
 subject = "fix(report): keep a student's name out of the file links a problem report carries (#275)"
 area = "engine"
 broke = "a problem report never carries the student's name, even inside a file link"
-kind = "proptest"
-test = ""
-status = "todo"
+kind = "fast-check"
+test = "a problem report never carries the student's name, even inside a file link"
+status = "done"
+rust_test = "todo"
+proof = "mutation: src/engine/report/scrub.ts nameForms leaves out the name joined as file names join it"
 
 [[bug]]
 sha = "5c1d3e9bdf"
@@ -2008,8 +2051,9 @@ subject = "fix(tasks): keep showing Tasks when Edunex leaves out whether the lec
 area = "engine"
 broke = "an Edunex answer without verified_at reads as not yet checked, and Tasks still show"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_5c1d3e9b_an_answer_without_the_lecturers_check_reads_as_not_checked"
+status = "done"
+proof = "mutation: verified_at required, a missing one refused (task_records.rs check_time)"
 
 [[bug]]
 sha = "f9d17f5265"
@@ -2026,8 +2070,9 @@ subject = "fix(tasks): show a comment written on the website or another computer
 area = "engine"
 broke = "opening a Task page reads its comment thread, at most once every 30 s"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_a8b89125_the_task_page_reads_its_thread_at_once_but_not_twice_in_half_a_minute"
+status = "done"
+proof = "mutation: the thread read again on every open, the 30 s freshness dropped (task_threads.rs read_thread_now)"
 
 [[bug]]
 sha = "1ad6abd8b7"
@@ -2053,8 +2098,9 @@ subject = "fix(six): stop flagging the fees page when it lists an IPI row (#259)
 area = "engine"
 broke = "a one-off IPI or SPI row on SIX's fees page is no term's bill and never 'SIX changed'"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_208fce86_an_ipi_row_on_the_fees_page_is_no_terms_bill"
+status = "done"
+proof = "mutation: IPI left out of the one-off fees (six/readers/bills.rs ONE_OFF)"
 
 [[bug]]
 sha = "11e0ed6ca4"
@@ -2065,15 +2111,18 @@ kind = "fast-check"
 test = "a day with a class SIX shows but the app can't read is never called free"
 status = "done"
 rust_test = "todo"
+proof = "mutation: src/core/attendance.ts unreadDaysAhead keeps only today's unread day"
 
 [[bug]]
 sha = "38cf690712"
 subject = "fix(six): when SIX changes its course list, the rest of SIX keeps working and no course goes missing (#245)"
 area = "core"
 broke = "a SIX course list that changed or left a row out never drops this term's Edunex courses"
-kind = "proptest"
-test = ""
-status = "todo"
+kind = "fast-check"
+test = "a SIX course list that changed or left a row out never drops this term's Edunex courses"
+status = "done"
+rust_test = "todo"
+proof = "mutation: src/core/term-courses.ts drops the Edunex courses a list that lost a row doesn't name"
 
 [[bug]]
 sha = "7b50ec4757"
@@ -2081,8 +2130,9 @@ subject = "fix(six): keep your bills, grades and KRS when SIX writes a cell or c
 area = "engine"
 broke = "a SIX cell or column written another way blanks that detail and keeps the row, never drops the page"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_7b50ec47_a_cell_written_another_way_blanks_that_detail_and_keeps_the_row"
+status = "done"
+proof = "mutation: a detail SIX writes another way fails its row instead of blanking (six/readers/common.rs Details::of)"
 
 [[bug]]
 sha = "933041c426"
@@ -2090,14 +2140,15 @@ subject = "fix(six): keep a course when SIX writes its attendance another way, l
 area = "engine"
 broke = "a course whose attendance SIX writes another way, like sick days, is kept, never dropped"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "a_course_whose_detail_cant_be_read_is_kept"
+status = "done"
+proof = "mutation: attendance written another way fails the row instead of blanking it (six/status.rs)"
 
 [[bug]]
 sha = "800e181205"
 subject = "fix(welcome): the quiet button says Skip SIX, so it's clear what pressing it leaves out (#242)"
-area = "app-ui"
-broke = "the welcome's quiet button names the source it skips"
+area = "desktop"
+broke = "the welcome's quiet button names the source it leaves out (Skip SIX), never a bare 'Skip'"
 kind = "proptest"
 test = ""
 status = "todo"
@@ -2116,9 +2167,11 @@ sha = "05c3a57f2f"
 subject = "fix(six): when SIX changes one page, say so on its screens instead of over the whole app (#214)"
 area = "engine"
 broke = "one changed SIX page marks only its own datasets changed, never the whole of SIX"
-kind = "proptest"
-test = ""
-status = "todo"
+kind = "fast-check"
+test = "one changed SIX page marks only its own datasets changed, never the whole of SIX"
+status = "done"
+rust_test = "todo"
+proof = "mutation: src/engine/engine.ts calls SIX changed for any page that changed"
 
 [[bug]]
 sha = "064a4b704a"
@@ -2126,8 +2179,9 @@ subject = "fix(six): show the rest of a SIX page when one row isn't recognised, 
 area = "engine"
 broke = "one unrecognised row on a SIX page is skipped and named, and the rest of the page still shows"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_064a4b70_one_unrecognised_row_is_skipped_and_named_and_the_rest_shows"
+status = "done"
+proof = "mutation: one row the app can't read fails the whole page (sources/skipped.rs SkipList::item_with)"
 
 [[bug]]
 sha = "f961730f52"
@@ -2155,8 +2209,9 @@ subject = "fix(catalog): read a new program SIX hasn't filled in yet, instead of
 area = "engine"
 broke = "a catalog program with semesters but no courses yet reads as empty, never 'SIX changed'"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "a_new_program_six_hasnt_filled_in_is_read_never_a_changed_page"
+status = "done"
+proof = "mutation: a program page with no required course called changed again (catalog_pages.rs)"
 
 [[bug]]
 sha = "18d315d4cd"
@@ -2164,8 +2219,9 @@ subject = "fix(six): keep SIX connected when the fees page lists an SPI row (#21
 area = "engine"
 broke = "an SPI row on SIX's fees page is no term's bill and keeps SIX connected"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_18d315d4_an_spi_row_on_the_fees_page_is_no_terms_bill"
+status = "done"
+proof = "mutation: SPI left out of the one-off fees (six/readers/bills.rs ONE_OFF)"
 
 [[bug]]
 sha = "df72bdac52"
@@ -2190,8 +2246,8 @@ status = "done"
 [[bug]]
 sha = "7dfae85a8a"
 subject = "fix(files): open a file in one smooth motion, and the first one sooner (#201)"
-area = "app-ui"
-broke = "a file's viewer opens in one motion and draws its content only once the panel has stopped"
+area = "desktop"
+broke = "a file's viewer panel slides open in one motion, and its content is drawn only after the panel has stopped moving, never during"
 kind = "proptest"
 test = ""
 status = "todo"
@@ -2199,8 +2255,8 @@ status = "todo"
 [[bug]]
 sha = "47ff153d0b"
 subject = "fix(presence): show your attendance so far on each course, and keep red for what's lost (#202)"
-area = "app-ui"
-broke = "each course shows its attendance so far, and red only for absences already lost"
+area = "desktop"
+broke = "each course shows its attendance so far (SIX's percent, attended of held); only the absences past the course's limit are red, the allowance used up to it amber"
 kind = "proptest"
 test = ""
 status = "todo"
@@ -2220,9 +2276,11 @@ sha = "157c8f7700"
 subject = "fix(home): never call a day free when something is due that day, and let you pick how far Needs you looks (#200)"
 area = "core"
 broke = "a day with something due is never called free"
-kind = "proptest"
-test = ""
-status = "todo"
+kind = "fast-check"
+test = "a day with something due is never called free"
+status = "done"
+rust_test = "todo"
+proof = "mutation: src/core/needs.ts needsRange forgets the Tasks still to hand in"
 
 [[bug]]
 sha = "5e63012637"
@@ -2242,12 +2300,13 @@ kind = "fast-check"
 test = "a course keeps its colour unless the Student picks one, and no two courses of a term share one while colours last"
 status = "done"
 rust_test = "todo"
+proof = "mutation: src/core/course-colors.ts resolveCourseColors drops the Student's pick; and gives every new course the palette's first colour"
 
 [[bug]]
 sha = "c5cca536b8"
 subject = "fix(courses): go back to the module you came from, not the newest one (#189)"
-area = "app-ui"
-broke = "Back from a course returns to the module the Student came from, not the newest one"
+area = "desktop"
+broke = "Back from a course page returns to the module page the Student opened it from (its id kept in the route), never the course's newest module"
 kind = "proptest"
 test = ""
 status = "todo"
@@ -2255,8 +2314,8 @@ status = "todo"
 [[bug]]
 sha = "6255715e47"
 subject = "fix(ui): keep every screen readable, reachable by keyboard and usable zoomed in, and say what to do when something fails (#182)"
-area = "app-ui"
-broke = "every screen is readable, reachable by keyboard and usable zoomed in"
+area = "desktop"
+broke = "every screen still works zoomed to 200%, every control is reached by keyboard and keeps focus while busy, and a failure says what to do next"
 kind = "proptest"
 test = ""
 status = "todo"
@@ -2343,27 +2402,33 @@ sha = "6c71c526d7"
 subject = "fix(beranda): show \"remind me later\" on every row, today's deadlines too (#117)"
 area = "core"
 broke = "every Beranda row, today's deadlines too, can be put off, never past when it turns urgent"
-kind = "proptest"
-test = ""
-status = "todo"
+kind = "fast-check"
+test = "every Beranda row, today's deadlines too, can be put off, never past when it turns urgent"
+status = "done"
+rust_test = "todo"
+proof = "mutation: src/core/snooze.ts offers nothing for a Task already due today; and turnsUrgent ignored"
 
 [[bug]]
 sha = "49b1fb6547"
 subject = "fix(beranda): show an online class that's on now, even if only on Edunex (#106)"
 area = "core"
 broke = "an online class on now shows on Beranda's card even when only Edunex announced it"
-kind = "proptest"
-test = ""
-status = "todo"
+kind = "fast-check"
+test = "an online class on now shows on Beranda's card even when only Edunex announced it"
+status = "done"
+rust_test = "todo"
+proof = "mutation: src/core/needs.ts nowCard leaves out the meetings only Edunex announced"
 
 [[bug]]
 sha = "5a0480af61"
 subject = "fix(beranda): show today's class's Presence and the day it closes (#104)"
 area = "core"
 broke = "a Presence pairs with the class of its day it overlaps most, never a later class it stays open into"
-kind = "proptest"
-test = ""
-status = "todo"
+kind = "fast-check"
+test = "a Presence pairs with the class of its day it overlaps most, never a later class it stays open into"
+status = "done"
+rust_test = "todo"
+proof = "mutation: src/core/course-meetings.ts pairs a Presence by its day alone"
 
 [[bug]]
 sha = "882da31e4f"
@@ -2371,23 +2436,26 @@ subject = "fix(hand-in): upload and save answers the way Edunex's website does (
 area = "engine"
 broke = "a hand-in sends the same requests Edunex's own website sends"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_882da31e_uploads_go_where_the_website_puts_them"
+status = "done"
+proof = "mutation: the storage path keeps the file's extension, as the app's own path did, not the website's (hand_in.rs storage_path)"
 
 [[bug]]
 sha = "fa6de4ff0b"
 subject = "fix(exams): stop a take-home due later reading as a date conflict (#95)"
 area = "core"
 broke = "a take-home due on another day than the exam's sitting is a second part, never a date conflict"
-kind = "proptest"
-test = ""
-status = "todo"
+kind = "fast-check"
+test = "a take-home due on another day than the exam's sitting is a second part, never a date conflict"
+status = "done"
+rust_test = "todo"
+proof = "mutation: src/core/exams.ts mergeExams compares take-home deadlines with the sitting's day"
 
 [[bug]]
 sha = "7e703ad136"
 subject = "fix(ui): stop rows from starting or ending with a stray \"·\" (#93)"
-area = "app-ui"
-broke = "a line of facts never starts or ends with a stray '·'"
+area = "desktop"
+broke = "a line of facts joined with ' · ' never starts or ends with the separator, nor doubles it, whichever facts are empty"
 kind = "proptest"
 test = ""
 status = "todo"
@@ -2405,8 +2473,8 @@ status = "done"
 [[bug]]
 sha = "89e45cf20d"
 subject = "fix: what the real-data tour found"
-area = "app-ui"
-broke = "a screen that needs SIX offers a SIX sign-in while SIX is signed out"
+area = "desktop"
+broke = "a screen that needs SIX offers a SIX sign-in button while SIX is signed out, never an empty screen"
 kind = "proptest"
 test = ""
 status = "todo"
@@ -2420,6 +2488,7 @@ kind = "fast-check"
 test = "a changed page of SIX's public catalog is named as the catalog in the first scan, never ITB's calendar"
 status = "done"
 rust_test = "todo"
+proof = "mutation: src/core/first-scan.ts never names the catalog"
 
 [[bug]]
 sha = "9d2f5f2493"
@@ -2427,17 +2496,20 @@ subject = "fix: catalog pages that looked changed are read again at the next lau
 area = "engine"
 broke = "a catalog page flagged changed is read again once at the next launch"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_9d2f5f24_a_catalog_page_flagged_changed_is_read_again_once_at_the_next_launch"
+status = "done"
+proof = "mutation: a changed page waits out its day like any other (itb/catalog.rs run_catalog)"
 
 [[bug]]
 sha = "83f36e50fd"
 subject = "fix: signing out of everything lets the next Student get their own first-run scan"
 area = "engine"
 broke = "signing out of everything resets the first-run scan for the next Student"
-kind = "proptest"
-test = ""
-status = "todo"
+kind = "fast-check"
+test = "signing out of everything resets the first-run scan for the next Student"
+status = "done"
+rust_test = "todo"
+proof = "mutation: src/engine/engine.ts signOut() of everything keeps firstScanDone"
 
 [[bug]]
 sha = "dda6210912"
@@ -2445,8 +2517,9 @@ subject = "fix: read catalog codes with X, Y or Z in place of digits"
 area = "engine"
 broke = "a catalog code with X, Y or Z for a digit reads as a code, never a layout change"
 kind = "proptest"
-test = ""
-status = "todo"
+test = "fix_dda62109_a_catalog_code_with_x_y_or_z_for_a_digit_reads_as_a_code"
+status = "done"
+proof = "mutation: the catalog's code pattern back to digits with an X last (itb/catalog_pages.rs CODE)"
 
 [[bug]]
 sha = "a76f18fd35"
@@ -2466,6 +2539,7 @@ kind = "fast-check"
 test = "an Edunex upload typed by its extension downloads with that extension"
 status = "done"
 rust_test = "todo"
+proof = "mutation: src/core/course-materials.ts uploadExtension knows only pdf, doc and docx"
 
 [[bug]]
 sha = "754d2277a3"
@@ -2586,9 +2660,10 @@ sha = "2b03ca9777"
 subject = "fix: scope course feed to active enrollments"
 area = "engine"
 broke = "the course feed holds only courses that are both active and enrolled"
-kind = "proptest"
+kind = "not-behavior"
+reason = "a fix to the v1 engine (src/main/api), deleted since: the v2 engine and the port read the Student's courses from /course/presences/list, which lists only this period's enrolled classes, so the is_active/is_enrolled filter it added has no code left to hold"
 test = ""
-status = "todo"
+status = "done"
 
 [[bug]]
 sha = "e605386d38"
@@ -2611,8 +2686,8 @@ status = "todo"
 [[bug]]
 sha = "616e6023bf"
 subject = "fix: align brand row with nav in macOS fullscreen (#32)"
-area = "app-ui"
-broke = "in macOS fullscreen the brand row lines up with the nav"
+area = "desktop"
+broke = "in macOS fullscreen (no traffic lights) the sidebar's brand row sits at the same height as the nav, with no inset left for the window buttons"
 kind = "proptest"
 test = ""
 status = "todo"
@@ -2632,9 +2707,10 @@ subject = "Report from Edunex Plus 0.1.0-alpha.35"
 area = "phone-host"
 broke = "a file that won't open on the phone leaves why in the app's log, so a report says what went wrong"
 kind = "fast-check"
-test = ""
-status = "todo"
+test = "a file that won't open on the phone leaves why in the app's log, so a report says what went wrong"
+status = "done"
 fixed_by = "e62211b343"
+proof = "mutation: mobile/src/host/download-errors.ts codeOf logs Android's message"
 
 [[bug]]
 issue = 373
@@ -2701,10 +2777,12 @@ issue = 344
 subject = "Report from Edunex Plus 0.1.0-alpha.34"
 area = "core"
 broke = "in a program that needs a C, a D counts as not passed in Kurikulum and the plan"
-kind = "proptest"
-test = ""
-status = "todo"
+kind = "fast-check"
+test = "in a program that needs a C, a D counts as not passed in Kurikulum and the plan"
+status = "done"
+rust_test = "todo"
 fixed_by = "83c7d0eb71"
+proof = "mutation: src/core/curriculum-slots.ts failingGrade fails an E only, whatever the program needs"
 
 [[bug]]
 issue = 330

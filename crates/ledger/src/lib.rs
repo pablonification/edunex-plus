@@ -167,6 +167,7 @@ pub fn row_problems(row: &Row) -> Vec<String> {
         "status",
         "rust_test",
         "fixed_by",
+        "proof",
     ];
     for key in row.fields.keys() {
         if !known.contains(&key.as_str()) {
@@ -206,12 +207,44 @@ pub fn row_problems(row: &Row) -> Vec<String> {
             "{label}: a not-behavior row has no test and is done"
         ));
     }
+    let proof = row.get("proof");
+    if !proof.is_empty() {
+        if !is_proof(proof) {
+            problems.push(format!(
+                "{label}: `proof` is \"mutation: <what was put back>\" or \"ts-parent\", not `{proof}`"
+            ));
+        }
+        if row.get("test").is_empty() {
+            problems.push(format!(
+                "{label}: a `proof` is for a row whose test is written"
+            ));
+        }
+    }
+    if needs_proof(row) && row.get("status") == "done" && proof.is_empty() {
+        problems.push(format!(
+            "{label}: done, but no `proof` that its property fails on the code before the fix"
+        ));
+    }
     if !row.get("rust_test").is_empty() && row.get("kind") != "fast-check" {
         problems.push(format!(
             "{label}: `rust_test` is for a row a TS property holds until the port has its own"
         ));
     }
     problems
+}
+
+/// How a property was shown to fail on the code before its fix: a mutation put the bug back in the Rust code
+/// (`mutation: <what>`), or the property ran against the TS engine at the fix's parent (`ts-parent`).
+pub fn is_proof(proof: &str) -> bool {
+    proof == "ts-parent"
+        || proof
+            .strip_prefix("mutation: ")
+            .is_some_and(|what| !what.trim().is_empty())
+}
+
+/// An engine or core row with a rule to hold owes a proof that its property catches the bug.
+pub fn needs_proof(row: &Row) -> bool {
+    matches!(row.get("area"), "engine" | "core") && row.get("kind") != "not-behavior"
 }
 
 /// Counts for the summary line.
@@ -225,6 +258,9 @@ pub struct Counts {
     pub fast_check: usize,
     /// Rows a TS property holds whose Rust proptest is still owed (`rust_test = "todo"`).
     pub rust_owed: usize,
+    /// Engine and core rows with a rule to hold, and how many of them carry a `proof`.
+    pub engine_core: usize,
+    pub engine_core_proven: usize,
 }
 
 pub fn counts(rows: &[Row]) -> Counts {
@@ -241,6 +277,12 @@ pub fn counts(rows: &[Row]) -> Counts {
         }
         if row.get("rust_test") == "todo" {
             c.rust_owed += 1;
+        }
+        if needs_proof(row) {
+            c.engine_core += 1;
+            if !row.get("proof").is_empty() {
+                c.engine_core_proven += 1;
+            }
         }
         if row.get("kind") != "not-behavior" {
             match row.get("status") {
@@ -341,8 +383,52 @@ mod tests {
         row.fields.insert("kind".into(), "proptest".into());
         assert_eq!(
             row_problems(&row).len(),
-            2,
-            "a reason on a behaviour row, and done without a test"
+            3,
+            "a reason on a behaviour row, done without a test, and done without a proof"
         );
+    }
+
+    #[test]
+    fn a_done_engine_or_core_row_says_how_its_property_was_proven() {
+        let mut row = Row::default();
+        for (k, v) in [
+            ("sha", "abc1234"),
+            ("subject", "fix: x"),
+            ("area", "engine"),
+            ("broke", "a rule"),
+            ("kind", "proptest"),
+            ("test", "a_rule_holds"),
+            ("status", "done"),
+        ] {
+            row.fields.insert(k.into(), v.into());
+        }
+        assert_eq!(row_problems(&row).len(), 1, "done without a proof");
+        for good in ["ts-parent", "mutation: read a cut page as whole"] {
+            row.fields.insert("proof".into(), good.into());
+            assert!(row_problems(&row).is_empty(), "{good}");
+        }
+        for bad in ["mutation:", "mutation:  ", "ran it", "ts-parent "] {
+            row.fields.insert("proof".into(), bad.into());
+            assert_eq!(row_problems(&row).len(), 1, "{bad}");
+        }
+        // A desktop row's proof is welcome but not owed.
+        row.fields.insert("area".into(), "desktop".into());
+        row.fields.remove("proof");
+        assert!(row_problems(&row).is_empty());
+        // A proof with no test is a mistake.
+        row.fields.insert("proof".into(), "ts-parent".into());
+        row.fields.insert("test".into(), String::new());
+        row.fields.insert("status".into(), "todo".into());
+        assert_eq!(row_problems(&row).len(), 1);
+    }
+
+    #[test]
+    fn counts_engine_and_core_rows_and_their_proofs() {
+        let text = "[[bug]]\narea = \"engine\"\nkind = \"proptest\"\nproof = \"ts-parent\"\nstatus = \"done\"\n\
+            [[bug]]\narea = \"core\"\nkind = \"fast-check\"\nstatus = \"todo\"\n\
+            [[bug]]\narea = \"core\"\nkind = \"not-behavior\"\nstatus = \"done\"\n\
+            [[bug]]\narea = \"phone-ui\"\nkind = \"fast-check\"\nstatus = \"todo\"\n";
+        let c = counts(&parse(text).unwrap());
+        assert_eq!((c.engine_core, c.engine_core_proven), (2, 1));
     }
 }

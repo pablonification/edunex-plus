@@ -144,6 +144,14 @@ fn every_fix_has_a_row_and_every_named_test_exists() {
         "ledger: {} rows, {} done, {} todo, {} not-behavior ({} proptest, {} fast-check, {} Rust proptests owed for TS-held rows)",
         c.rows, c.done, c.todo, c.not_behavior, c.proptest, c.fast_check, c.rust_owed
     );
+    println!(
+        "ledger: {} of {} engine/core rows proven to fail before their fix ({}%)",
+        c.engine_core_proven,
+        c.engine_core,
+        (c.engine_core_proven * 100)
+            .checked_div(c.engine_core)
+            .unwrap_or(100)
+    );
     assert!(
         problems.is_empty(),
         "{} problems:\n{}",

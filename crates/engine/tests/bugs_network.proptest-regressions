@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 26a68ded6e4c61d4479e056976e71b336abd40dcaf455f5a600af2ece5ad6556 # shrinks to host = "wifi.itb.ac.id", how = 0, carry = 87, followed = false, link = false, six_page = 3, edunex_path = 0, itb_page = 0
