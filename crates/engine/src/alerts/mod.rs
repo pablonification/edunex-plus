@@ -29,6 +29,7 @@ pub use center::{AlertCenter, AlertNotice, Effects};
 pub use data::{DataSource, Datasets, MemoryData};
 pub use detectors::{DETECTORS, SIX_CLASS_START};
 pub use shared::time::LocalZone;
+pub use tasks::new_task_alert;
 
 use edunex_core::models::{AlertCheckIn, AlertKind, AlertText, AlertTextVarsValue, Route, Settings, SourceId};
 use serde::Serialize;
