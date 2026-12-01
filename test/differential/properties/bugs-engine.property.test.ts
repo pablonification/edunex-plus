@@ -3,7 +3,9 @@
 import { describe, expect, it } from "vitest";
 import type { UpdateNotice } from "../../../src/core/models";
 import type { Clock } from "../../../src/engine/clock";
+import { AnswerError, EngineError } from "../../../src/engine/errors";
 import type { Transport } from "../../../src/engine/http/transport";
+import { KeptPages } from "../../../src/engine/report/kept-pages";
 import { nameForms, Replacements, studentNumbers } from "../../../src/engine/report/scrub";
 import { createUpdateCheck } from "../../../src/engine/updates";
 import { MemoryStorage } from "../../pretend/memory";
@@ -113,6 +115,31 @@ describe("the Student's name in a report's file links (bugs.toml b254fbfb)", () 
       const sent = replacements.apply(decodeURI(link));
       // No form of the name is left in the link, however the file joined it.
       expect(sent.toLowerCase()).not.toContain(joined.toLowerCase());
+    });
+  });
+});
+
+describe("the answer a problem report keeps (bugs.toml 8305611f)", () => {
+  it("a problem report keeps the Edunex answer that failed its check, not the last answer read", async () => {
+    // The Tasks feed reads every course's list; one answer fails its check, and the read goes on past it.
+    const run = gen.tuple(gen.integer({ min: 1, max: 6 }), gen.integer({ min: 0, max: 5 }));
+    await holdsAsync("kept answer", run, async ([courses, at]) => {
+      const failed = Math.min(at, courses - 1);
+      const answers = Array.from({ length: courses }, (_, i) => ({
+        url: `https://api-edunex.cognisia.id/course/tasks?course_id=${9000 + i}`,
+        status: 200,
+        body: JSON.stringify({ data: [{ id: i, attributes: i === failed ? { name: null } : { name: `Tugas ${i}` } }] }),
+        check: () => undefined,
+      }));
+      const kept = new KeptPages();
+      await kept
+        .during({ feed: "edunex.tasks", shows: ["edunex.tasks"], now: () => 1, current: () => true }, async (notes) => {
+          for (const answer of answers) notes.saw(answer);
+          throw new AnswerError(new EngineError("VendorChanged", `/course/tasks: 0.name Expected string, received null`), answers[failed]!);
+        })
+        .catch(() => undefined);
+      // The one answer that failed, whatever came after it.
+      expect(kept.list()[0]?.pages.map((page) => page.url)).toEqual([answers[failed]!.url]);
     });
   });
 });
