@@ -203,9 +203,10 @@ impl Clock for StepClock {
         }
     }
 
-    /// Sleeps on the clock until `at` (the caller holds its own lock meanwhile, which only threads that
-    /// would wait for time anyway want), then says to look again at once: a thread that waits on its own
-    /// condition until a moment is woken by the clock, never by polling.
+    /// Sleeps on the clock until `at`, then says to look again at once: a thread that waits on its own
+    /// condition until a moment is woken by the clock, never by polling. The caller holds its own lock
+    /// meanwhile, so a thread that wants that lock waits for the moment too: where order matters, sleep on
+    /// the clock with the lock released instead (as a site's line does during its gap).
     fn real_wait(&self, at: Millis) -> Duration {
         self.sleep_until(at);
         Duration::ZERO

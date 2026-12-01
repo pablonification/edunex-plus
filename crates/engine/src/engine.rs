@@ -233,6 +233,9 @@ impl Book {
 struct Sessions {
     generations: HashMap<SourceId, u64>,
     sessions: HashMap<SourceId, Value>,
+    /// The context each source started its session with: its feeds hold it weakly, so it lives as long as
+    /// the session does (and its feeds' runs then land nowhere).
+    contexts: HashMap<SourceId, Arc<dyn SourceContext>>,
 }
 
 struct Inner {
@@ -645,6 +648,7 @@ impl Engine {
             let mut sessions = lock(&self.inner.sessions);
             *sessions.generations.entry(source).or_insert(0) += 1;
             sessions.sessions.remove(&source);
+            sessions.contexts.remove(&source);
         }
         self.inner.hooks.session_ended(source);
         let names: Vec<String> = {
@@ -791,10 +795,12 @@ impl Engine {
     }
 
     fn start_source(&self, source: &Arc<dyn Source>, session: Value, resumed: bool) {
-        lock(&self.inner.sessions)
-            .sessions
-            .insert(source.id(), session.clone());
         let context = self.context_for(source.id(), unnoted());
+        {
+            let mut sessions = lock(&self.inner.sessions);
+            sessions.sessions.insert(source.id(), session.clone());
+            sessions.contexts.insert(source.id(), context.clone());
+        }
         if let Err(error) = source.start(context, &session, resumed) {
             self.inner
                 .log
