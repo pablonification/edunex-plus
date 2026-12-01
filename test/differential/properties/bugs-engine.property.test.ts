@@ -4,9 +4,10 @@ import { describe, expect, it } from "vitest";
 import type { UpdateNotice } from "../../../src/core/models";
 import type { Clock } from "../../../src/engine/clock";
 import type { Transport } from "../../../src/engine/http/transport";
+import { studentNumbers } from "../../../src/engine/report/scrub";
 import { createUpdateCheck } from "../../../src/engine/updates";
 import { MemoryStorage } from "../../pretend/memory";
-import { type Arbitrary, gen, Random } from "./check";
+import { type Arbitrary, gen, holds, Random } from "./check";
 
 /** `holds` for a predicate that awaits: same seeds, same message. */
 async function holdsAsync<T>(name: string, arbitrary: Arbitrary<T>, predicate: (value: T) => Promise<unknown>, runs = 200): Promise<void> {
@@ -65,6 +66,28 @@ describe("the phone's update check (bugs.toml e6a4bb89)", () => {
         expect(offered).toBeDefined();
         expect(offered![2].some((name) => APK.test(name))).toBe(true);
       }
+    });
+  });
+});
+
+describe("SIX's role menu in a report (bugs.toml 19b8dfa6)", () => {
+  it("a report keeps no number from SIX's role menu, an applicant's number included", () => {
+    // SIX's role menu: each role a link with its own number, and its label with the number again.
+    const role = gen.tuple(
+      gen.constantFrom(["calonmhs", "Calon Mahasiswa"], ["mahasiswa", "Mahasiswa"], ["alumni", "Alumni"]),
+      gen.string({ chars: "0123456789", minLength: 6, maxLength: 12 }),
+      gen.string({ chars: " \n", minLength: 0, maxLength: 3 }),
+    );
+    holds("role menu numbers", gen.array(role, { minLength: 1, maxLength: 3 }), (roles) => {
+      const menu = roles
+        .map(
+          ([[context, label], n, space]) =>
+            `<li ><a href="/home?context=${context}:${n}"><span class="fa fa-user fa-fw"></span> ${label}${space}- ${n}${space}</a></li>`,
+        )
+        .join("");
+      const found = studentNumbers(`<ul class="dropdown-menu" role="menu">${menu}</ul>`);
+      // Every role's number is one to take out, whatever it's shaped like.
+      for (const [, n] of roles) expect(found).toContain(n);
     });
   });
 });
