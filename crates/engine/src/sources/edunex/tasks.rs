@@ -208,7 +208,7 @@ fn term_courses(
     current: &dyn Fn() -> bool,
 ) -> Result<Vec<Course>, EngineError> {
     if context.get::<ds::EdunexCourses>().is_none() {
-        context.run_now(Box::new(|feed| feed == "edunex.courses"));
+        context.run_now_and_wait(Box::new(|feed| feed == "edunex.courses"));
     }
     if let Some(courses) = context.get::<ds::EdunexCourses>() {
         return Ok(courses);

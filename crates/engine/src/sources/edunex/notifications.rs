@@ -139,7 +139,7 @@ pub fn run_notifications(
 ) -> Result<(), EngineError> {
     // The feed is per user id, which only /login/me gives: the account feed's read of it, once per session.
     if user.id.lock().expect("user").is_none() {
-        context.run_now(Box::new(|feed| feed == "edunex.account"));
+        context.run_now_and_wait(Box::new(|feed| feed == "edunex.account"));
     }
     let known_id = *user.id.lock().expect("user");
     let user_id = match known_id {
@@ -178,12 +178,12 @@ pub fn run_notifications(
             && !known.contains(item.key.as_str())
             && !tasks.contains(&item.object_id.to_bits())
     }) {
-        context.run_now(Box::new(|feed| feed.starts_with("edunex.tasks")));
+        context.run_now_and_wait(Box::new(|feed| feed.starts_with("edunex.tasks")));
     }
     if items.iter().any(|item| {
         item.r#type == EdunexNotificationType::Material && !known.contains(item.key.as_str())
     }) {
-        context.run_now(Box::new(|feed| feed == "edunex.materials"));
+        context.run_now_and_wait(Box::new(|feed| feed == "edunex.materials"));
     }
     Ok(())
 }
