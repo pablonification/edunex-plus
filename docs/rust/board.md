@@ -107,4 +107,5 @@ data from disk.
 
 | Time (WIB) | Commit | Hill 1 parity | Hill 2 size / RAM | Hill 3 speed | Hill 4 frames | Hill 5 lines | Hill 6 judges | Hill 7 update | Hill 8 bugs | What changed | Reverted |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Tue 13:10 | 23ac927f | Full differential, all 3 sources (66 run, 6 skipped): 7 match whole; the other 59 match every dataset but `app.alerts` (alerts not wired yet) and 3 (`edunex.exams`, `edunex.announcements`, `edunex.account`), with +1–3 requests (Edunex reads the course list itself when it asks a feed to run, because Rust's `run_now` doesn't wait as TS does) | — | SIX-only sync CPU: Rust 43–45 ms vs TS 123 ms (2.7–5×) | — | — | — | — | 60 done + 92 not-behavior / 291; 48/48 engine rows proven fail-before | engine runtime, alerts + report, ledger merged | — |
 | Tue 09:30 | (this commit) | SIX + Edunex: every harness scenario's datasets match TS | Slint slice 16.3 MB; 72 MiB idle | SIX parse+read 6–8× faster than TS | slice draw p95 2.3 ms | — | — | — | 96/291 done | bake-off: Slint picked; GPUI slice deleted | — |
