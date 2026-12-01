@@ -3,7 +3,9 @@
 //! Presence window, and what SIX's count did after a class. Copied until `crates/core` has them.
 
 use super::js::sort_by;
-use super::time::{DAY, HOUR, MINUTE, WIB, day_start, days_from_civil, wib_day, wib_minutes, wib_weekday};
+use super::time::{
+    DAY, HOUR, MINUTE, WIB, day_start, days_from_civil, wib_day, wib_minutes, wib_weekday,
+};
 use crate::alerts::data::Keyed;
 use edunex_core::models::{
     AcademicCalendar, CalendarKind, ClassSession, PresenceSession, Settings, SixClassResult,
@@ -17,7 +19,10 @@ use std::sync::LazyLock;
 pub const EDUNEX_WEB: &str = "https://edunex.itb.ac.id";
 
 pub fn edunex_course_url(course_id: f64) -> String {
-    format!("{EDUNEX_WEB}/courses/{}", edunex_core::json::number_to_string(course_id))
+    format!(
+        "{EDUNEX_WEB}/courses/{}",
+        edunex_core::json::number_to_string(course_id)
+    )
 }
 
 /// The course's own target when the Student set one, else the default. Percent.
@@ -38,13 +43,25 @@ pub enum CountedIn {
 }
 
 /// SIX's count is official, so wherever SIX has one, SIX counts; a course with Presence windows counts in both.
-pub fn counted_in(six: Option<&SixCourseAttendance>, presence: &[PresenceSession], now: f64) -> CountedIn {
+pub fn counted_in(
+    six: Option<&SixCourseAttendance>,
+    presence: &[PresenceSession],
+    now: f64,
+) -> CountedIn {
     let closed = presence.iter().any(|p| p.closes_at <= now);
     let six_counts = six.is_some_and(|s| s.held > 0.0);
     if !six_counts {
-        return if closed { CountedIn::Edunex } else { CountedIn::Unknown };
+        return if closed {
+            CountedIn::Edunex
+        } else {
+            CountedIn::Unknown
+        };
     }
-    if presence.is_empty() { CountedIn::Six } else { CountedIn::Both }
+    if presence.is_empty() {
+        CountedIn::Six
+    } else {
+        CountedIn::Both
+    }
 }
 
 static EXAM: LazyLock<Regex> =
@@ -115,7 +132,10 @@ pub fn usual_slots(sessions: &[&ClassSession]) -> Vec<Slot> {
     if recurring.is_empty() {
         return vec![slot_of(last)];
     }
-    let latest = recurring.iter().map(|e| e.2).fold(f64::NEG_INFINITY, f64::max);
+    let latest = recurring
+        .iter()
+        .map(|e| e.2)
+        .fold(f64::NEG_INFINITY, f64::max);
     recurring
         .into_iter()
         .filter(|e| latest - e.2 < 7.0 * DAY)
@@ -129,7 +149,11 @@ pub struct LecturePeriod {
     pub off_days: HashSet<String>,
 }
 
-pub fn lecture_period(calendar: Option<&AcademicCalendar>, term: Option<&str>, now: f64) -> Option<LecturePeriod> {
+pub fn lecture_period(
+    calendar: Option<&AcademicCalendar>,
+    term: Option<&str>,
+    now: f64,
+) -> Option<LecturePeriod> {
     let calendar = calendar?;
     let today = wib_day(now);
     let ends: Vec<_> = calendar
@@ -139,16 +163,28 @@ pub fn lecture_period(calendar: Option<&AcademicCalendar>, term: Option<&str>, n
         .collect();
     // An empty term is none, as `term ? … : …` reads it.
     let end = match term.filter(|t| !t.is_empty()) {
-        Some(term) => ends.iter().find(|e| e.term.as_deref() == Some(term)).copied(),
+        Some(term) => ends
+            .iter()
+            .find(|e| e.term.as_deref() == Some(term))
+            .copied(),
         None => {
-            let mut later: Vec<_> = ends.iter().filter(|e| e.last_day >= today).copied().collect();
-            sort_by(&mut later, &|a, b| a.start.partial_cmp(&b.start).unwrap_or(Ordering::Equal));
+            let mut later: Vec<_> = ends
+                .iter()
+                .filter(|e| e.last_day >= today)
+                .copied()
+                .collect();
+            sort_by(&mut later, &|a, b| {
+                a.start.partial_cmp(&b.start).unwrap_or(Ordering::Equal)
+            });
             later.first().copied()
         }
     }?;
     let mut off_days = HashSet::new();
     for event in &calendar.events {
-        if !matches!(event.kind, CalendarKind::Uts | CalendarKind::Uas | CalendarKind::Holiday) {
+        if !matches!(
+            event.kind,
+            CalendarKind::Uts | CalendarKind::Uas | CalendarKind::Holiday
+        ) {
             continue;
         }
         let mut t = day_start(&event.first_day);
@@ -196,7 +232,8 @@ pub fn meetings_left(
         .filter(|p| p.counts_by.iter().any(|l| l.kind == "assignment"))
         .map(|p| wib_day(p.opens_at))
         .collect();
-    let uncertain = |day: &str| period.is_some_and(|p| p.off_days.contains(day)) && !hand_in.contains(day);
+    let uncertain =
+        |day: &str| period.is_some_and(|p| p.off_days.contains(day)) && !hand_in.contains(day);
     let mut upcoming: Vec<Upcoming> = coming
         .iter()
         .map(|s| Upcoming {
@@ -207,12 +244,19 @@ pub fn meetings_left(
     if let Some(period) = period
         && !schedule.is_empty()
     {
-        let latest = schedule.iter().map(|s| s.start).fold(f64::NEG_INFINITY, f64::max);
+        let latest = schedule
+            .iter()
+            .map(|s| s.start)
+            .fold(f64::NEG_INFINITY, f64::max);
         let last_month = &wib_day(latest)[..7];
         let year: i64 = last_month[..4].parse().unwrap_or(1970);
         let month: i64 = last_month[5..].parse().unwrap_or(1);
         // Date.UTC(year, month, 1): the first of the next month.
-        let (y, m) = if month == 12 { (year + 1, 1) } else { (year, month + 1) };
+        let (y, m) = if month == 12 {
+            (year + 1, 1)
+        } else {
+            (year, month + 1)
+        };
         let covered = days_from_civil(y, m, 1) as f64 * DAY - WIB;
         let slots = usual_slots(&mine);
         let from = covered.max(now);
@@ -223,7 +267,10 @@ pub fn meetings_left(
                 for slot in &slots {
                     let at = day + slot.start * MINUTE;
                     if slot.weekday == wib_weekday(day) && at >= from && at > now {
-                        upcoming.push(Upcoming { start: at, uncertain: false });
+                        upcoming.push(Upcoming {
+                            start: at,
+                            uncertain: false,
+                        });
                     }
                 }
             }
@@ -291,7 +338,15 @@ pub struct HealthInput<'a> {
 
 /// `attendanceHealth`, for a Student signed in to SIX.
 pub fn attendance_health(input: HealthInput<'_>) -> Health {
-    let HealthInput { code, six, presence, schedule, period, target, now } = input;
+    let HealthInput {
+        code,
+        six,
+        presence,
+        schedule,
+        period,
+        target,
+        now,
+    } = input;
     let left = meetings_left(code, schedule, period, now, presence);
     let six = match six {
         Some(six) if six.held != 0.0 => six,
@@ -322,14 +377,22 @@ pub fn attendance_health(input: HealthInput<'_>) -> Health {
             attended: Some(attended),
             held: Some(held),
             best: Some(attended / held),
-            state: if last < 0.0 { AttendanceState::Missed } else { AttendanceState::Met },
+            state: if last < 0.0 {
+                AttendanceState::Missed
+            } else {
+                AttendanceState::Met
+            },
             target,
         };
     }
     let sure = left.count as f64;
     let all = left.upcoming.len() as f64;
     let at_best = allowed(all);
-    let absences_left = if at_best < 0.0 { at_best } else { allowed(sure).max(0.0) };
+    let absences_left = if at_best < 0.0 {
+        at_best
+    } else {
+        allowed(sure).max(0.0)
+    };
     let best = (attended + all) / (held + all);
     let below = attended / held < t - EPS;
     let state = if absences_left < 0.0 {
@@ -381,7 +444,10 @@ fn activity_of(kind: &str) -> Activity {
 }
 
 /// What counts in a Presence window, and the Task to hand in when the app knows it (`presenceAction`).
-pub fn presence_action<'t>(session: &PresenceSession, tasks: &'t [Task]) -> (Activity, Option<&'t Task>) {
+pub fn presence_action<'t>(
+    session: &PresenceSession,
+    tasks: &'t [Task],
+) -> (Activity, Option<&'t Task>) {
     let id_of = |t: &Task| edunex_core::json::number_to_string(t.id);
     let known = session
         .counts_by
@@ -390,7 +456,9 @@ pub fn presence_action<'t>(session: &PresenceSession, tasks: &'t [Task]) -> (Act
     let first = known.or(session.counts_by.first());
     let activity = first.map_or(Activity::Course, |l| activity_of(&l.kind));
     let task = if activity == Activity::Assignment {
-        tasks.iter().find(|t| Some(id_of(t).as_str()) == first.map(|l| l.id.as_str()))
+        tasks
+            .iter()
+            .find(|t| Some(id_of(t).as_str()) == first.map(|l| l.id.as_str()))
     } else {
         None
     };
@@ -432,7 +500,11 @@ pub fn judge_class(
     let before = counts.iter().rfind(|c| c.at <= session.start)?;
     let mut siblings: Vec<&ClassSession> = schedule
         .iter()
-        .filter(|s| s.course_code == session.course_code && s.id != session.id && !is_exam_activity(&s.activity))
+        .filter(|s| {
+            s.course_code == session.course_code
+                && s.id != session.id
+                && !is_exam_activity(&s.activity)
+        })
         .collect();
     sort_by(&mut siblings, &by_start);
     if let Some(prev) = siblings.iter().rfind(|s| s.start < session.start)

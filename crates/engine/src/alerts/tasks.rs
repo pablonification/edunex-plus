@@ -14,7 +14,10 @@ use std::collections::HashSet;
 const SHORT_WINDOW: f64 = 12.0 * HOUR;
 
 fn not_submitted(task: &Task) -> bool {
-    matches!(task.status, TaskStatus::NotStarted | TaskStatus::Draft | TaskStatus::Returned)
+    matches!(
+        task.status,
+        TaskStatus::NotStarted | TaskStatus::Draft | TaskStatus::Returned
+    )
 }
 
 /// `newTaskAlert`.
@@ -35,10 +38,16 @@ pub fn new_task_alert(zone: &LocalZone, task: &Task, now: f64) -> AlertDraft {
         && due - opens <= SHORT_WINDOW
     {
         return base(
-            text("alert.shortTask", vec![("course", (&task.course_code).into())]),
+            text(
+                "alert.shortTask",
+                vec![("course", (&task.course_code).into())],
+            ),
             text(
                 "alert.shortTask.body",
-                vec![("title", (&task.title).into()), ("time", clock_time(zone, due).into())],
+                vec![
+                    ("title", (&task.title).into()),
+                    ("time", clock_time(zone, due).into()),
+                ],
             ),
             Some(true),
         );
@@ -59,7 +68,14 @@ pub fn new_task_alert(zone: &LocalZone, task: &Task, now: f64) -> AlertDraft {
             )
         }
     };
-    base(text("alert.newTask", vec![("course", (&task.course_code).into())]), body, None)
+    base(
+        text(
+            "alert.newTask",
+            vec![("course", (&task.course_code).into())],
+        ),
+        body,
+        None,
+    )
 }
 
 pub fn new_tasks(change: &Change<'_>, ctx: &Context<'_>) -> Vec<AlertDraft> {

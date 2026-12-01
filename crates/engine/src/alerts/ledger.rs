@@ -62,7 +62,8 @@ impl SeenLedger {
             return Ok(());
         }
         if self.seen.len() > LIMIT {
-            let mut entries: Vec<(String, Value)> = std::mem::take(&mut self.seen).into_iter().collect();
+            let mut entries: Vec<(String, Value)> =
+                std::mem::take(&mut self.seen).into_iter().collect();
             entries.sort_by(|a, b| {
                 let (x, y) = (a.1.as_f64().unwrap_or(0.0), b.1.as_f64().unwrap_or(0.0));
                 y.partial_cmp(&x).unwrap_or(std::cmp::Ordering::Equal)

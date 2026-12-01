@@ -4,8 +4,8 @@
 
 use super::data::parse;
 use super::shared::attendance::{
-    AttendanceState, HealthInput, attendance_health, is_exam_activity, judge_class, lecture_period, percent,
-    result_gate, target_for,
+    AttendanceState, HealthInput, attendance_health, is_exam_activity, judge_class, lecture_period,
+    percent, result_gate, target_for,
 };
 use super::shared::time::wib_day;
 use super::{AlertDraft, Change, Context, PlannedAlert, text};
@@ -49,12 +49,19 @@ pub fn six_not_counting(ctx: &Context<'_>) -> Vec<PlannedAlert> {
                 kind: AlertKind::AttendanceRisk,
                 source: SourceId::Six,
                 title: text(
-                    if judged == SixClassResultResult::Absent { "alert.six.absent" } else { "alert.six.missing" },
+                    if judged == SixClassResultResult::Absent {
+                        "alert.six.absent"
+                    } else {
+                        "alert.six.missing"
+                    },
                     vec![("course", (&session.course_code).into())],
                 ),
                 body: Some(text(
                     "alert.six.body",
-                    vec![("attended", count.attended.into()), ("held", count.held.into())],
+                    vec![
+                        ("attended", count.attended.into()),
+                        ("held", count.held.into()),
+                    ],
                 )),
                 target: Route::Presence {},
                 check_in: None,
@@ -84,7 +91,11 @@ pub fn attendance_budget(change: &Change<'_>, ctx: &Context<'_>) -> Vec<AlertDra
         attendance_health(HealthInput {
             code,
             six: course.and_then(|c| c.attendance.as_ref()),
-            presence: ctx.data.presence().and_then(|p| p.get(code)).map_or(&[][..], Vec::as_slice),
+            presence: ctx
+                .data
+                .presence()
+                .and_then(|p| p.get(code))
+                .map_or(&[][..], Vec::as_slice),
             schedule,
             period: period.as_ref(),
             target: target_for(ctx.settings, code),
@@ -94,8 +105,13 @@ pub fn attendance_budget(change: &Change<'_>, ctx: &Context<'_>) -> Vec<AlertDra
     let mut drafts = Vec::new();
     for course in &next {
         let now = health(Some(course), &course.code);
-        let before = health(previous.iter().find(|c| c.code == course.code), &course.code);
-        if !matches!(now.state, AttendanceState::None | AttendanceState::Out) || now.state == before.state {
+        let before = health(
+            previous.iter().find(|c| c.code == course.code),
+            &course.code,
+        );
+        if !matches!(now.state, AttendanceState::None | AttendanceState::Out)
+            || now.state == before.state
+        {
             continue;
         }
         let none = now.state == AttendanceState::None;
@@ -120,8 +136,22 @@ pub fn attendance_budget(change: &Change<'_>, ctx: &Context<'_>) -> Vec<AlertDra
             ),
             kind: AlertKind::AttendanceRisk,
             source: SourceId::Six,
-            title: text(if none { "alert.attendance.none" } else { "alert.attendance.out" }, counts()),
-            body: Some(text(if none { "alert.attendance.none.body" } else { "alert.attendance.out.body" }, counts())),
+            title: text(
+                if none {
+                    "alert.attendance.none"
+                } else {
+                    "alert.attendance.out"
+                },
+                counts(),
+            ),
+            body: Some(text(
+                if none {
+                    "alert.attendance.none.body"
+                } else {
+                    "alert.attendance.out.body"
+                },
+                counts(),
+            )),
             target: Route::Presence {},
             check_in: None,
             urgent: None,

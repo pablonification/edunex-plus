@@ -12,7 +12,9 @@ use crate::errors::{EngineError, ErrorKind};
 use crate::http::pace::Line;
 use crate::http::transport::{FailReason, NetworkError, Request, Response, Transport};
 use crate::sources::edunex::schema::Schema;
-use crate::sources::edunex::{client as edunex_client, course_page, feeds as edunex_feeds, notifications};
+use crate::sources::edunex::{
+    client as edunex_client, course_page, feeds as edunex_feeds, notifications,
+};
 use crate::sources::edunex::{task_records, task_threads, tasks as edunex_tasks};
 use crate::sources::six::check_in::register_six_check_in_feed;
 use crate::sources::six::client::{Known, SixClient};
@@ -74,7 +76,10 @@ pub fn reproduces(input: &ReadAgainInput<'_>, real: &Reading, scrubbed: &Reading
 
 /// A page change, as the engine counts one: not a session or a connection.
 pub fn is_change(error: &EngineError) -> bool {
-    matches!(error.kind, ErrorKind::VendorChanged | ErrorKind::Failed | ErrorKind::Rejected)
+    matches!(
+        error.kind,
+        ErrorKind::VendorChanged | ErrorKind::Failed | ErrorKind::Rejected
+    )
 }
 
 /// The feed's read on `reading`'s pages: how it ended, or None when it can't run on them.
@@ -124,7 +129,9 @@ pub fn edunex_check(feed: &str, path: &str) -> Option<&'static Schema> {
         "/course/presences" => &course_page::PRESENCES,
         _ if numbered("/notifications/") => &notifications::NOTIFICATION_FEED,
         _ if numbered("/course/announcements/course/") => &course_page::ANNOUNCEMENTS,
-        _ if numbered("/course/courses/") && feed == "edunex.materials" => &course_page::COURSE_DETAIL,
+        _ if numbered("/course/courses/") && feed == "edunex.materials" => {
+            &course_page::COURSE_DETAIL
+        }
         _ if numbered("/course/courses/") => &edunex_tasks::COURSE_OUTLINE,
         _ => return None,
     })
@@ -133,7 +140,9 @@ pub fn edunex_check(feed: &str, path: &str) -> Option<&'static Schema> {
 /// An Edunex answer, checked again the way its call checked it.
 fn check_again(feed: &str, reading: &Reading) -> Option<Outcome> {
     for page in &reading.pages {
-        let Some(schema) = edunex_check(feed, &page.path) else { continue };
+        let Some(schema) = edunex_check(feed, &page.path) else {
+            continue;
+        };
         let path = pathname(&page.path);
         return match edunex_client::read(&path, page.status, &page.body, schema) {
             Ok(_) => Some(Outcome {
@@ -156,7 +165,13 @@ const SIX_ORIGIN: &str = "https://six.itb.ac.id";
 fn normal(path: &str) -> String {
     url::Url::parse(SIX_ORIGIN)
         .and_then(|base| base.join(path))
-        .map(|u| format!("{}{}", u.path(), u.query().map(|q| format!("?{q}")).unwrap_or_default()))
+        .map(|u| {
+            format!(
+                "{}{}",
+                u.path(),
+                u.query().map(|q| format!("?{q}")).unwrap_or_default()
+            )
+        })
         .unwrap_or_else(|_| path.to_string())
 }
 
@@ -205,7 +220,9 @@ struct KeptSix {
 
 impl SixPages for KeptSix {
     fn who(&self) -> Result<SixIdentity, EngineError> {
-        self.who.clone().ok_or_else(|| not_kept("who the Student is"))
+        self.who
+            .clone()
+            .ok_or_else(|| not_kept("who the Student is"))
     }
     fn page(&self, path: &str, popup: bool) -> Result<String, EngineError> {
         self.client.page(path, popup)
@@ -213,10 +230,13 @@ impl SixPages for KeptSix {
 }
 
 /// A context that stores nothing: what a feed would store, its rows left out noted.
+/// What the app holds now, by dataset name.
+type Lookup = Box<dyn Fn(&str) -> Option<Value> + Send + Sync>;
+
 struct RereadContext {
     transport: Arc<dyn Transport>,
     clock: Arc<dyn Clock>,
-    get: Box<dyn Fn(&str) -> Option<Value> + Send + Sync>,
+    get: Lookup,
     rows: Arc<Mutex<Vec<SkippedRow>>>,
     feeds: Mutex<Vec<Feed>>,
 }
@@ -234,7 +254,12 @@ impl SourceContext for RereadContext {
     fn get_value(&self, name: &str) -> Option<Value> {
         (self.get)(name)
     }
-    fn set_value(&self, _name: &str, _value: Value, skipped: &[SkippedRow]) -> Result<bool, EngineError> {
+    fn set_value(
+        &self,
+        _name: &str,
+        _value: Value,
+        skipped: &[SkippedRow],
+    ) -> Result<bool, EngineError> {
         self.rows.lock().expect("rows").extend_from_slice(skipped);
         Ok(false)
     }
@@ -268,7 +293,11 @@ fn read_six_again(
     reading: &Reading,
     rows: &Arc<Mutex<Vec<SkippedRow>>>,
 ) -> Result<(), EngineError> {
-    let kept: BTreeMap<String, PageAgain> = reading.pages.iter().map(|p| (normal(&p.path), p.clone())).collect();
+    let kept: BTreeMap<String, PageAgain> = reading
+        .pages
+        .iter()
+        .map(|p| (normal(&p.path), p.clone()))
+        .collect();
     let home = kept.get("/home").map(|p| p.body.clone());
     let transport: Arc<dyn Transport> = Arc::new(KeptSite(kept));
     let at = input.at as Millis;
@@ -295,7 +324,9 @@ fn read_six_again(
             (None, None) => six.who()?.nim,
         };
         let page = six.page(&format!("/app/mahasiswa:{nim}/statusmhs"), false)?;
-        rows.lock().expect("rows").extend(read_status_page(&page, &nim)?.skipped);
+        rows.lock()
+            .expect("rows")
+            .extend(read_status_page(&page, &nim)?.skipped);
         return Ok(());
     }
     if input.feed == "six.schedule" {
@@ -347,7 +378,10 @@ fn read_six_again(
 fn same_outcome(a: &Outcome, b: &Outcome) -> bool {
     a.check == b.check
         && a.rows.len() == b.rows.len()
-        && a.rows.iter().zip(&b.rows).all(|(x, y)| same_text(&x.row, &y.row) && x.why == y.why)
+        && a.rows
+            .iter()
+            .zip(&b.rows)
+            .all(|(x, y)| same_text(&x.row, &y.row) && x.why == y.why)
 }
 
 /// As much of a cut row as must match: half of what a reader keeps.

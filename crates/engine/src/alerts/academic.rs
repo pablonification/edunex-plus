@@ -4,26 +4,45 @@
 //! Short-semester windows don't alert: that semester is optional.
 
 use super::data::parse;
-use super::shared::records::{KrsChange, day_vars, krs_changes, rupiah, step_done, term_vars, wib_morning};
+use super::shared::records::{
+    KrsChange, day_vars, krs_changes, rupiah, step_done, term_vars, wib_morning,
+};
 use super::shared::time::{DAY, wib_day};
 use super::{AlertDraft, Change, Context, PlannedAlert, V, bare, text};
 use edunex_core::json::{number_to_string, stringify};
 use edunex_core::models::{
-    AlertKind, AlertText, Bill, BillStatus, CalendarKind, KrsPlan, KrsState, KrsStepsUndatedItem, Route, SourceId,
+    AlertKind, AlertText, Bill, BillStatus, CalendarKind, KrsPlan, KrsState, KrsStepsUndatedItem,
+    Route, SourceId,
 };
 use serde_json::{Map, Value};
 
 fn krs_target() -> Route {
-    Route::Plan { tab: Some("krs".into()) }
+    Route::Plan {
+        tab: Some("krs".into()),
+    }
 }
 
 /// A course's change in words, with its vars in the order TS writes them (the id carries their JSON).
-fn course_text(change: &KrsChange, before: &KrsPlan) -> Option<(String, Vec<(&'static str, Value)>)> {
+fn course_text(
+    change: &KrsChange,
+    before: &KrsPlan,
+) -> Option<(String, Vec<(&'static str, Value)>)> {
     let s = |v: &str| Value::String(v.to_string());
     match change {
-        KrsChange::Added { code } => Some(("alert.krs.added".into(), vec![("code", s(code)), ("course", s(code))])),
-        KrsChange::Removed { code } => Some(("alert.krs.removed".into(), vec![("code", s(code)), ("course", s(code))])),
-        KrsChange::Changed { code, class_no, sks, approved } => {
+        KrsChange::Added { code } => Some((
+            "alert.krs.added".into(),
+            vec![("code", s(code)), ("course", s(code))],
+        )),
+        KrsChange::Removed { code } => Some((
+            "alert.krs.removed".into(),
+            vec![("code", s(code)), ("course", s(code))],
+        )),
+        KrsChange::Changed {
+            code,
+            class_no,
+            sks,
+            approved,
+        } => {
             let was = before.courses.iter().find(|c| c.code == *code);
             let vars = vec![
                 ("code", s(code)),
@@ -31,12 +50,18 @@ fn course_text(change: &KrsChange, before: &KrsPlan) -> Option<(String, Vec<(&'s
                 ("classNo", s(class_no.as_deref().unwrap_or("-"))),
                 (
                     "sks",
-                    sks.map_or(s("-"), |n| serde_json::Number::from_f64(n).map_or(Value::Null, Value::Number)),
+                    sks.map_or(s("-"), |n| {
+                        serde_json::Number::from_f64(n).map_or(Value::Null, Value::Number)
+                    }),
                 ),
             ];
             // Said by what changed between two reads: a detail SIX wrote another way either time isn't one.
             let key = match was {
-                Some(w) if w.class_no.is_some() && class_no.is_some() && w.class_no != *class_no => "alert.krs.class",
+                Some(w)
+                    if w.class_no.is_some() && class_no.is_some() && w.class_no != *class_no =>
+                {
+                    "alert.krs.class"
+                }
                 Some(w) if w.sks.is_some() && sks.is_some() && w.sks != *sks => "alert.krs.sks",
                 _ if *approved == Some(true) => "alert.krs.courseApproved",
                 _ => "alert.krs.unapproved",
@@ -67,15 +92,32 @@ pub fn krs_changed(change: &Change<'_>, _ctx: &Context<'_>) -> Vec<AlertDraft> {
     if change.name != "six.krs" {
         return Vec::new();
     }
-    let (Some(before), Some(plan)) = (change.previous.and_then(parse::<KrsPlan>), parse::<KrsPlan>(change.next)) else {
+    let (Some(before), Some(plan)) = (
+        change.previous.and_then(parse::<KrsPlan>),
+        parse::<KrsPlan>(change.next),
+    ) else {
         return Vec::new();
     };
     let changes = krs_changes(Some(&before), &plan);
     let body = match plan.sks {
-        None => text("alert.krs.bodyCourses", vec![("count", plan.courses.len().into())]),
-        Some(sks) => text("alert.krs.body", vec![("count", plan.courses.len().into()), ("sks", sks.into())]),
+        None => text(
+            "alert.krs.bodyCourses",
+            vec![("count", plan.courses.len().into())],
+        ),
+        Some(sks) => text(
+            "alert.krs.body",
+            vec![("count", plan.courses.len().into()), ("sks", sks.into())],
+        ),
     };
-    let stepped = changes.iter().any(|c| matches!(c, KrsChange::Step { kind: "approved", .. }));
+    let stepped = changes.iter().any(|c| {
+        matches!(
+            c,
+            KrsChange::Step {
+                kind: "approved",
+                ..
+            }
+        )
+    });
     let mut drafts = Vec::new();
     let draft = |id: String, title: AlertText, body: AlertText| AlertDraft {
         id,
@@ -97,25 +139,50 @@ pub fn krs_changed(change: &Change<'_>, _ctx: &Context<'_>) -> Vec<AlertDraft> {
                     _ => "alert.krs.changeOfficial",
                 };
                 let at = at.map_or("null".to_string(), number_to_string);
-                drafts.push(draft(format!("krs.{kind}:{}:{round}:{at}", plan.term), bare(key), body.clone()));
+                drafts.push(draft(
+                    format!("krs.{kind}:{}:{round}:{at}", plan.term),
+                    bare(key),
+                    body.clone(),
+                ));
             }
             continue;
         }
         // The advisor approving the plan approves its courses too: said once, by the step.
-        if let KrsChange::Changed { code, class_no, approved: Some(true), .. } = c
+        if let KrsChange::Changed {
+            code,
+            class_no,
+            approved: Some(true),
+            ..
+        } = c
             && stepped
-            && before.courses.iter().find(|x| x.code == *code).map(|x| &x.class_no) == Some(class_no)
+            && before
+                .courses
+                .iter()
+                .find(|x| x.code == *code)
+                .map(|x| &x.class_no)
+                == Some(class_no)
         {
             continue;
         }
-        let Some((key, vars)) = course_text(c, &before) else { continue };
-        let json: Map<String, Value> = vars.iter().map(|(k, v)| (k.to_string(), v.clone())).collect();
+        let Some((key, vars)) = course_text(c, &before) else {
+            continue;
+        };
+        let json: Map<String, Value> = vars
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.clone()))
+            .collect();
         let code = match c {
-            KrsChange::Added { code } | KrsChange::Removed { code } | KrsChange::Changed { code, .. } => code.clone(),
+            KrsChange::Added { code }
+            | KrsChange::Removed { code }
+            | KrsChange::Changed { code, .. } => code.clone(),
             KrsChange::Step { .. } => String::new(),
         };
         drafts.push(draft(
-            format!("krs.course:{}:{key}:{}", plan.term, stringify(&Value::Object(json))),
+            format!(
+                "krs.course:{}:{key}:{}",
+                plan.term,
+                stringify(&Value::Object(json))
+            ),
             text("alert.krs.changed", vec![("course", code.into())]),
             to_text(&key, &vars),
         ));
@@ -126,7 +193,9 @@ pub fn krs_changed(change: &Change<'_>, _ctx: &Context<'_>) -> Vec<AlertDraft> {
 // ------------------------------------------------------------ bills
 
 fn bill_target() -> Route {
-    Route::Plan { tab: Some("bills".into()) }
+    Route::Plan {
+        tab: Some("bills".into()),
+    }
 }
 
 fn owed(bill: &Bill) -> bool {
@@ -141,14 +210,18 @@ pub fn new_bill(change: &Change<'_>, _ctx: &Context<'_>) -> Vec<AlertDraft> {
     if change.name != "six.bills" {
         return Vec::new();
     }
-    let (Some(previous), Some(next)) = (change.previous.and_then(parse::<Vec<Bill>>), parse::<Vec<Bill>>(change.next))
-    else {
+    let (Some(previous), Some(next)) = (
+        change.previous.and_then(parse::<Vec<Bill>>),
+        parse::<Vec<Bill>>(change.next),
+    ) else {
         return Vec::new();
     };
     // A Map by term: the last bill of a term listed twice.
     let was = |term: &str| previous.iter().rfind(|b| b.term == term);
     next.iter()
-        .filter(|bill| owed(bill) && was(&bill.term).is_none_or(|w| w.status == BillStatus::NotBilled))
+        .filter(|bill| {
+            owed(bill) && was(&bill.term).is_none_or(|w| w.status == BillStatus::NotBilled)
+        })
         .map(|bill| {
             let amount = bill.amount.map_or("null".to_string(), number_to_string);
             AlertDraft {
@@ -162,7 +235,10 @@ pub fn new_bill(change: &Change<'_>, _ctx: &Context<'_>) -> Vec<AlertDraft> {
                         vars.extend(day_vars(&wib_day(due)));
                         text("alert.bill.newBody", vars)
                     }
-                    None => text("alert.bill.newNoDate", vec![("amount", left_text(bill).into())]),
+                    None => text(
+                        "alert.bill.newNoDate",
+                        vec![("amount", left_text(bill).into())],
+                    ),
                 }),
                 target: bill_target(),
                 check_in: None,
@@ -199,9 +275,24 @@ pub fn bill_reminders(ctx: &Context<'_>) -> Vec<PlannedAlert> {
             at,
             until,
         };
-        planned.push(one("bill.due7", "alert.bill.week", wib_morning(&day, -7.0), wib_morning(&day, -1.0)));
-        planned.push(one("bill.due1", "alert.bill.day", wib_morning(&day, -1.0), due));
-        planned.push(one("bill.overdue", "alert.bill.overdue", due + 1.0, due + 7.0 * DAY));
+        planned.push(one(
+            "bill.due7",
+            "alert.bill.week",
+            wib_morning(&day, -7.0),
+            wib_morning(&day, -1.0),
+        ));
+        planned.push(one(
+            "bill.due1",
+            "alert.bill.day",
+            wib_morning(&day, -1.0),
+            due,
+        ));
+        planned.push(one(
+            "bill.overdue",
+            "alert.bill.overdue",
+            due + 1.0,
+            due + 7.0 * DAY,
+        ));
     }
     planned
 }
@@ -214,11 +305,20 @@ pub fn academic_calendar(ctx: &Context<'_>) -> Vec<PlannedAlert> {
     let bills = ctx.data.bills();
     let mut planned = Vec::new();
     for event in ctx.data.calendar().map_or(&[][..], |c| c.events.as_slice()) {
-        let Some(term) = event.term.as_deref().filter(|t| !t.is_empty() && !t.ends_with("-3")) else {
+        let Some(term) = event
+            .term
+            .as_deref()
+            .filter(|t| !t.is_empty() && !t.ends_with("-3"))
+        else {
             continue;
         };
         let plan = krs.filter(|k| k.term == term);
-        let id = |what: &str| format!("academic.{what}:{}:{}:{}", event.id, event.first_day, event.last_day);
+        let id = |what: &str| {
+            format!(
+                "academic.{what}:{}:{}:{}",
+                event.id, event.first_day, event.last_day
+            )
+        };
         let one = |what: &str, title: &str, body: &str, at: f64| PlannedAlert {
             draft: AlertDraft {
                 id: id(what),
@@ -226,7 +326,9 @@ pub fn academic_calendar(ctx: &Context<'_>) -> Vec<PlannedAlert> {
                 source: SourceId::Itb,
                 title: bare(title),
                 body: Some(text(body, day_vars(&event.last_day))),
-                target: Route::Plan { tab: Some("deadlines".into()) },
+                target: Route::Plan {
+                    tab: Some("deadlines".into()),
+                },
                 check_in: None,
                 urgent: None,
             },
@@ -236,13 +338,22 @@ pub fn academic_calendar(ctx: &Context<'_>) -> Vec<PlannedAlert> {
         let mut window = |open: &str, closes: &str, body: &str| {
             planned.push(one("open", open, body, wib_morning(&event.first_day, 0.0)));
             if event.last_day > event.first_day {
-                planned.push(one("closes", closes, body, wib_morning(&event.last_day, -1.0)));
+                planned.push(one(
+                    "closes",
+                    closes,
+                    body,
+                    wib_morning(&event.last_day, -1.0),
+                ));
             }
         };
         match event.kind {
             CalendarKind::Drs => {
                 if plan.is_none_or(|p| p.state == KrsState::NotSent) {
-                    window("alert.academic.drsOpen", "alert.academic.drsCloses", "alert.academic.drsBody");
+                    window(
+                        "alert.academic.drsOpen",
+                        "alert.academic.drsCloses",
+                        "alert.academic.drsBody",
+                    );
                 }
             }
             CalendarKind::Urs => {
@@ -250,7 +361,11 @@ pub fn academic_calendar(ctx: &Context<'_>) -> Vec<PlannedAlert> {
                     .and_then(|p| p.change.as_ref())
                     .is_some_and(|c| step_done(c, KrsStepsUndatedItem::SentAt));
                 if !sent {
-                    window("alert.academic.ursOpen", "alert.academic.ursCloses", "alert.academic.ursBody");
+                    window(
+                        "alert.academic.ursOpen",
+                        "alert.academic.ursCloses",
+                        "alert.academic.ursBody",
+                    );
                 }
             }
             CalendarKind::UktDeadline => {

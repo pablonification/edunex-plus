@@ -2,7 +2,9 @@
 //! and each behavioural fix in the report's history holds (`fix_<sha>_<rule>`: each fails with that fix
 //! taken back out).
 
-use edunex_core::models::{LogEntry, LogLevel, ProblemReport, ReportAbout, SkippedRow, SourceId, SourceState, SourceStatus};
+use edunex_core::models::{
+    LogEntry, LogLevel, ProblemReport, ReportAbout, SkippedRow, SourceId, SourceState, SourceStatus,
+};
 use edunex_engine::alerts::MemoryData;
 use edunex_engine::errors::{EngineError, ErrorKind};
 use edunex_engine::report::kept::{Kept, KeptKind, pages_for};
@@ -13,10 +15,20 @@ use serde_json::json;
 use std::path::Path;
 
 fn fixture(name: &str) -> String {
-    std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/fixtures/six").join(name)).unwrap()
+    std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test/fixtures/six")
+            .join(name),
+    )
+    .unwrap()
 }
 
-fn build(kept: Vec<Kept>, data: &MemoryData, log: Vec<LogEntry>, statuses: Vec<SourceStatus>) -> ProblemReport {
+fn build(
+    kept: Vec<Kept>,
+    data: &MemoryData,
+    log: Vec<LogEntry>,
+    statuses: Vec<SourceStatus>,
+) -> ProblemReport {
     build_report(&ReportInput {
         kept: &kept,
         about: &ReportAbout {
@@ -32,7 +44,13 @@ fn build(kept: Vec<Kept>, data: &MemoryData, log: Vec<LogEntry>, statuses: Vec<S
     })
 }
 
-fn kept(feed: &str, kind: KeptKind, check: &str, rows: Vec<SkippedRow>, pages: Vec<KeptPage>) -> Kept {
+fn kept(
+    feed: &str,
+    kind: KeptKind,
+    check: &str,
+    rows: Vec<SkippedRow>,
+    pages: Vec<KeptPage>,
+) -> Kept {
     Kept {
         feed: feed.into(),
         kind,
@@ -70,7 +88,14 @@ fn text_of(report: &ProblemReport) -> String {
 
 /// A name part no page or fake person uses: capitalised, four letters or more.
 fn name_part() -> impl Strategy<Value = String> {
-    ("[BCDFGHJKLMNPRSTVWZ]", "[aeiou]", "[bcdfghjklmnprstvwz]", "[aeiou]", "[bcdfghjklmnprstvwz]{1,2}", "(ah|ul|an|ir)")
+    (
+        "[BCDFGHJKLMNPRSTVWZ]",
+        "[aeiou]",
+        "[bcdfghjklmnprstvwz]",
+        "[aeiou]",
+        "[bcdfghjklmnprstvwz]{1,2}",
+        "(ah|ul|an|ir)",
+    )
         .prop_map(|(a, b, c, d, e, f)| format!("{a}{b}{c}{d}{e}{f}"))
 }
 
@@ -114,17 +139,25 @@ fn student() -> impl Strategy<Value = Student> {
         "20[3-9][0-9]{7}",
         ("[a-z]{4,8}", "[a-z]{3,6}"),
         "08[1-9][0-9]{8}",
-        ("[A-Za-z0-9_]{10,20}", "[A-Za-z0-9_]{10,20}", "[A-Za-z0-9_]{8,16}"),
+        (
+            "[A-Za-z0-9_]{10,20}",
+            "[A-Za-z0-9_]{10,20}",
+            "[A-Za-z0-9_]{8,16}",
+        ),
     )
-        .prop_filter("not a made-up one", |(_, (p, y, r), ..)| format!("{p}{y}{r}") != "18223901")
-        .prop_map(|(parts, (program, year, rest), six_id, (local, domain), phone, (a, b, c))| Student {
-            parts,
-            nim: format!("{program}{year}{rest}"),
-            six_id,
-            email: format!("{local}.{}@{domain}.co.id", "x"),
-            phone,
-            token: format!("eyJ{a}.eyJ{b}.{c}"),
+        .prop_filter("not a made-up one", |(_, (p, y, r), ..)| {
+            format!("{p}{y}{r}") != "18223901"
         })
+        .prop_map(
+            |(parts, (program, year, rest), six_id, (local, domain), phone, (a, b, c))| Student {
+                parts,
+                nim: format!("{program}{year}{rest}"),
+                six_id,
+                email: format!("{local}.{}@{domain}.co.id", "x"),
+                phone,
+                token: format!("eyJ{a}.eyJ{b}.{c}"),
+            },
+        )
 }
 
 /// The recorded status page with this Student put in, and each secret planted where `spots` says.
@@ -138,7 +171,11 @@ fn status_page(s: &Student, spots: &[usize]) -> String {
         format!("<p>Hubungi {} atau {}</p>", s.email, s.phone),
         format!("<script>var session = \"{}\";</script>", s.token),
         format!("<td>{}</td>", s.name().to_uppercase()),
-        format!("<a href=\"/files/Laporan-{}-{}.pdf\">berkas</a>", s.parts.join("-"), s.nim),
+        format!(
+            "<a href=\"/files/Laporan-{}-{}.pdf\">berkas</a>",
+            s.parts.join("-"),
+            s.nim
+        ),
         format!("<span>{}</span>", s.parts.join("_").to_lowercase()),
     ];
     for &spot in spots {
@@ -287,9 +324,20 @@ proptest! {
 fn a_change_that_isnt_a_pages_keeps_nothing_of_another_course() {
     // An Edunex error that names no answer the app holds: the last answer from the call it names.
     let pages = vec![
-        KeptPage { url: "https://api-edunex.cognisia.id/login/me".into(), status: 200, body: "{}".into() },
-        KeptPage { url: "https://api-edunex.cognisia.id/course/tasks?x=1".into(), status: 200, body: "{\"data\":[]}".into() },
+        KeptPage {
+            url: "https://api-edunex.cognisia.id/login/me".into(),
+            status: 200,
+            body: "{}".into(),
+        },
+        KeptPage {
+            url: "https://api-edunex.cognisia.id/course/tasks?x=1".into(),
+            status: 200,
+            body: "{\"data\":[]}".into(),
+        },
     ];
     let error = EngineError::new(ErrorKind::Failed, "/course/tasks: 3 of 5 Tasks didn't read");
-    assert_eq!(pages_for("edunex.tasks", &error, pages.clone()), vec![pages[1].clone()]);
+    assert_eq!(
+        pages_for("edunex.tasks", &error, pages.clone()),
+        vec![pages[1].clone()]
+    );
 }

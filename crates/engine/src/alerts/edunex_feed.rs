@@ -8,16 +8,18 @@ use super::data::parse;
 use super::tasks::new_task_alert;
 use super::{AlertDraft, Change, Context, text};
 use edunex_core::json::number_to_string;
-use edunex_core::models::{AlertKind, Course, EdunexNotification, EdunexNotificationType, Route, SourceId};
+use edunex_core::models::{
+    AlertKind, Course, EdunexNotification, EdunexNotificationType, Route, SourceId,
+};
 use std::collections::HashSet;
 
 /// Older items showing up (Edunex backfilling its list) are history, not news.
 const FRESH: f64 = 3.0 * 86_400_000.0;
 
 fn course_of(courses: &[Course], course_id: f64) -> Option<&Course> {
-    courses
-        .iter()
-        .find(|c| c.edunex.course_id == course_id || c.edunex.related_course_ids.contains(&course_id))
+    courses.iter().find(|c| {
+        c.edunex.course_id == course_id || c.edunex.related_course_ids.contains(&course_id)
+    })
 }
 
 pub fn edunex_notifications(change: &Change<'_>, ctx: &Context<'_>) -> Vec<AlertDraft> {
@@ -51,7 +53,12 @@ pub fn edunex_notifications(change: &Change<'_>, ctx: &Context<'_>) -> Vec<Alert
         let course = course_of(courses, item.object_id);
         if let Some(course) = course
             && ctx.data.materials().is_some()
-            && !classes_today(ctx.data.schedule().map(Vec::as_slice), &course.code, ctx.now).is_empty()
+            && !classes_today(
+                ctx.data.schedule().map(Vec::as_slice),
+                &course.code,
+                ctx.now,
+            )
+            .is_empty()
         {
             continue;
         }
@@ -81,7 +88,9 @@ pub fn edunex_notifications(change: &Change<'_>, ctx: &Context<'_>) -> Vec<Alert
 }
 
 fn task_from_feed(item: &EdunexNotification, courses: &[Course]) -> AlertDraft {
-    let course = courses.iter().find(|c| Some(&c.name) == item.course_name.as_ref());
+    let course = courses
+        .iter()
+        .find(|c| Some(&c.name) == item.course_name.as_ref());
     let name = course
         .map(|c| c.code.clone())
         .or_else(|| item.course_name.clone())
@@ -92,7 +101,9 @@ fn task_from_feed(item: &EdunexNotification, courses: &[Course]) -> AlertDraft {
         source: SourceId::Edunex,
         title: text("alert.newTask", vec![("course", name.into())]),
         body: Some(text("alert.plain", vec![("title", (&item.title).into())])),
-        target: Route::Task { task_id: item.object_id },
+        target: Route::Task {
+            task_id: item.object_id,
+        },
         check_in: None,
         urgent: None,
     }

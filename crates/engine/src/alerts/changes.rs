@@ -6,11 +6,14 @@
 use super::data::{Keyed, parse};
 use super::shared::js::sort_by;
 use super::shared::records::{
-    edited_after_submit, intro_module, material_posted_id, newest_edit, task_edited_id, task_edited_text,
+    edited_after_submit, intro_module, material_posted_id, newest_edit, task_edited_id,
+    task_edited_text,
 };
 use super::shared::time::{DAY, clock_time, wib_day};
 use super::{AlertDraft, Change, Context, text};
-use edunex_core::models::{AlertKind, ClassSession, Material, Route, SourceId, Task, TaskChange, TaskEdit};
+use edunex_core::models::{
+    AlertKind, ClassSession, Material, Route, SourceId, Task, TaskChange, TaskEdit,
+};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
@@ -18,8 +21,10 @@ pub fn task_edits(change: &Change<'_>, ctx: &Context<'_>) -> Vec<AlertDraft> {
     if change.name != "edunex.tasks" {
         return Vec::new();
     }
-    let (Some(previous), Some(next)) = (change.previous.and_then(parse::<Vec<Task>>), parse::<Vec<Task>>(change.next))
-    else {
+    let (Some(previous), Some(next)) = (
+        change.previous.and_then(parse::<Vec<Task>>),
+        parse::<Vec<Task>>(change.next),
+    ) else {
         return Vec::new();
     };
     let before: HashMap<u64, &Task> = previous.iter().map(|t| (t.id.to_bits(), t)).collect();
@@ -54,12 +59,20 @@ pub fn task_edits(change: &Change<'_>, ctx: &Context<'_>) -> Vec<AlertDraft> {
 
 /// The deadline pulled in to within three days: worth hearing at once.
 fn moved_earlier_soon(edit: Option<&TaskEdit>, now: f64) -> bool {
-    let moved = edit.and_then(|e| e.changes.iter().find(|c| matches!(c, TaskChange::Deadline { .. })));
+    let moved = edit.and_then(|e| {
+        e.changes
+            .iter()
+            .find(|c| matches!(c, TaskChange::Deadline { .. }))
+    });
     matches!(moved, Some(TaskChange::Deadline { from: Some(from), to: Some(to) }) if to < from && to - now <= 3.0 * DAY)
 }
 
 /// SIX's meetings of a course on the day `now` falls in (WIB).
-pub fn classes_today<'a>(schedule: Option<&'a [ClassSession]>, code: &str, now: f64) -> Vec<&'a ClassSession> {
+pub fn classes_today<'a>(
+    schedule: Option<&'a [ClassSession]>,
+    code: &str,
+    now: f64,
+) -> Vec<&'a ClassSession> {
     let day = wib_day(now);
     let mut today: Vec<&ClassSession> = schedule
         .unwrap_or(&[])
@@ -67,7 +80,9 @@ pub fn classes_today<'a>(schedule: Option<&'a [ClassSession]>, code: &str, now: 
         .filter(|s| s.course_code == code && wib_day(s.start) == day)
         .collect();
     sort_by(&mut today, &|a: &&ClassSession, b: &&ClassSession| {
-        (a.start - b.start).partial_cmp(&0.0).unwrap_or(Ordering::Equal)
+        (a.start - b.start)
+            .partial_cmp(&0.0)
+            .unwrap_or(Ordering::Equal)
     });
     today
 }
@@ -106,13 +121,20 @@ pub fn material_for_today(change: &Change<'_>, ctx: &Context<'_>) -> Vec<AlertDr
                     "alert.materialToday.body",
                     vec![
                         ("title", (&material.title).into()),
-                        ("time", clock_time(ctx.zone, coming.unwrap_or(first).start).into()),
+                        (
+                            "time",
+                            clock_time(ctx.zone, coming.unwrap_or(first).start).into(),
+                        ),
                     ],
                 )),
                 target: Route::Course {
                     code: code.clone(),
                     tab: Some("modules".into()),
-                    module: Some(material.module_id.unwrap_or_else(|| intro_module(material.course_id))),
+                    module: Some(
+                        material
+                            .module_id
+                            .unwrap_or_else(|| intro_module(material.course_id)),
+                    ),
                 },
                 check_in: None,
                 urgent: Some(coming.is_some()),

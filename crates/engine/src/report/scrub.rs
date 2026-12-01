@@ -36,12 +36,31 @@ macro_rules! pattern {
 }
 
 const FIRST: [&str; 26] = [
-    "Andi", "Budi", "Citra", "Dewi", "Eko", "Fajar", "Gita", "Hadi", "Indra", "Joko", "Kartika", "Laras", "Maya", "Nanda",
-    "Oki", "Putri", "Rizki", "Sari", "Tegar", "Utami", "Wahyu", "Yudi", "Bayu", "Nisa", "Reza", "Tari",
+    "Andi", "Budi", "Citra", "Dewi", "Eko", "Fajar", "Gita", "Hadi", "Indra", "Joko", "Kartika",
+    "Laras", "Maya", "Nanda", "Oki", "Putri", "Rizki", "Sari", "Tegar", "Utami", "Wahyu", "Yudi",
+    "Bayu", "Nisa", "Reza", "Tari",
 ];
 const LAST: [&str; 20] = [
-    "Wijaya", "Santoso", "Kusuma", "Hidayat", "Saputra", "Lestari", "Nugroho", "Rahman", "Setiadi", "Halim", "Gunawan",
-    "Firmansyah", "Permana", "Siregar", "Wibowo", "Yuliana", "Hartono", "Purnama", "Susanto", "Utomo",
+    "Wijaya",
+    "Santoso",
+    "Kusuma",
+    "Hidayat",
+    "Saputra",
+    "Lestari",
+    "Nugroho",
+    "Rahman",
+    "Setiadi",
+    "Halim",
+    "Gunawan",
+    "Firmansyah",
+    "Permana",
+    "Siregar",
+    "Wibowo",
+    "Yuliana",
+    "Hartono",
+    "Purnama",
+    "Susanto",
+    "Utomo",
 ];
 
 /// Made-up people for everyone a page names besides the Student, each a different one.
@@ -56,7 +75,11 @@ impl FakePeople {
     pub fn next(&mut self) -> String {
         let i = self.count;
         self.count += 1;
-        let mut fake = format!("{} {}", FIRST[i % FIRST.len()], LAST[(i * 7 + i / FIRST.len()) % LAST.len()]);
+        let mut fake = format!(
+            "{} {}",
+            FIRST[i % FIRST.len()],
+            LAST[(i * 7 + i / FIRST.len()) % LAST.len()]
+        );
         while self.used.contains(&fake) {
             fake.push_str(" Jr");
         }
@@ -120,7 +143,12 @@ pub type Apart = fn(Option<char>, Option<char>, bool, bool) -> bool;
 
 /// `text` with every place `word` stands whole replaced by `fake`, left to right, never overlapping, by plain
 /// search: nothing from a page ever becomes a pattern (`replaceWhole`).
-pub fn replace_whole(text: &str, word: &str, fake: &str, apart: impl Fn(Option<char>, Option<char>) -> bool) -> String {
+pub fn replace_whole(
+    text: &str,
+    word: &str,
+    fake: &str,
+    apart: impl Fn(Option<char>, Option<char>) -> bool,
+) -> String {
     if word.is_empty() {
         return text.to_string();
     }
@@ -185,7 +213,9 @@ impl Replacements {
             } else {
                 let first = is_alphanumeric(real.chars().next());
                 let last = is_alphanumeric(real.chars().next_back());
-                out = replace_whole(&out, real, fake, |b, a| !(first && is_alphanumeric(b)) && !(last && is_alphanumeric(a)));
+                out = replace_whole(&out, real, fake, |b, a| {
+                    !(first && is_alphanumeric(b)) && !(last && is_alphanumeric(a))
+                });
             }
         }
         out
@@ -194,14 +224,24 @@ impl Replacements {
 
 /// Every match of `pattern` in `text` that `keep` accepts, the way JavaScript's lookarounds would find them:
 /// a match `keep` refuses is tried again one character on (`keep` sees the text and the match).
-fn matches_where<'t>(pattern: &Regex, text: &'t str, keep: impl Fn(&str, &Captures<'t>) -> bool) -> Vec<Captures<'t>> {
+fn matches_where<'t>(
+    pattern: &Regex,
+    text: &'t str,
+    keep: impl Fn(&str, &Captures<'t>) -> bool,
+) -> Vec<Captures<'t>> {
     let mut out = Vec::new();
     let mut at = 0;
     while at <= text.len() {
-        let Some(caps) = pattern.captures_at(text, at) else { break };
+        let Some(caps) = pattern.captures_at(text, at) else {
+            break;
+        };
         let whole = caps.get(0).expect("a match");
         if keep(text, &caps) {
-            at = if whole.end() > whole.start() { whole.end() } else { next_boundary(text, whole.end()) };
+            at = if whole.end() > whole.start() {
+                whole.end()
+            } else {
+                next_boundary(text, whole.end())
+            };
             out.push(caps);
         } else {
             at = next_boundary(text, whole.start());
@@ -258,14 +298,19 @@ fn push_unique(out: &mut Vec<String>, value: &str) {
 /// `(?<!\d)(1\d{2}(?:1[5-9]|2\d)\d{3})(?!\d)`, which only a whole run of eight digits can meet.
 fn nim_shaped(run: &str) -> bool {
     let b = run.as_bytes();
-    b.len() == 8 && b[0] == b'1' && ((b[3] == b'1' && (b'5'..=b'9').contains(&b[4])) || b[3] == b'2')
+    b.len() == 8
+        && b[0] == b'1'
+        && ((b[3] == b'1' && (b'5'..=b'9').contains(&b[4])) || b[3] == b'2')
 }
 
 /// The student numbers in `text` (`studentNumbers`).
 pub fn student_numbers(text: &str) -> Vec<String> {
     pattern!(MAHASISWA, r"mahasiswa:([0-9]{6,12})");
     pattern!(CONTEXT, r"context=[a-z]+:([0-9]{6,12})");
-    pattern!(ROLE, r"(?-u:\b)(?:Calon Mahasiswa|Mahasiswa|Alumni)\s*-\s*([0-9]{6,12})");
+    pattern!(
+        ROLE,
+        r"(?-u:\b)(?:Calon Mahasiswa|Mahasiswa|Alumni)\s*-\s*([0-9]{6,12})"
+    );
     pattern!(NIM_ROW, r"<th>NIM</th>\s*<td>\s*([0-9]{6,12})\s*</td>");
     let mut out = Vec::new();
     for (start, end) in digit_runs(text) {
@@ -293,7 +338,8 @@ pub fn six_student_ids(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     // `(?=[/?&"'#\s]|$)`
     let ends = |t: &str, c: &Captures| {
-        char_at(t, c.get(0).unwrap().end()).is_none_or(|n| matches!(n, '/' | '?' | '&' | '"' | '\'' | '#') || is_space(n))
+        char_at(t, c.get(0).unwrap().end())
+            .is_none_or(|n| matches!(n, '/' | '?' | '&' | '"' | '\'' | '#') || is_space(n))
     };
     for caps in matches_where(&ID, text, ends) {
         push_unique(&mut out, &caps[1]);
@@ -308,7 +354,10 @@ pub fn six_student_ids(text: &str) -> Vec<String> {
 
 /// "Prof. Dr. Ir. Nama Lengkap, M.T." → "Nama Lengkap"
 pub fn core_name(full: &str) -> String {
-    pattern!(TITLES, r"(?-u:\b)(Prof|Dr|Ir|Drs|Dra|Hj|H|Eng|Dr\.Eng)\.\s*");
+    pattern!(
+        TITLES,
+        r"(?-u:\b)(Prof|Dr|Ir|Drs|Dra|Hj|H|Eng|Dr\.Eng)\.\s*"
+    );
     let first = full.split(',').next().unwrap_or("");
     trim(&collapse_spaces(&TITLES.replace_all(first, ""))).to_string()
 }
@@ -354,7 +403,11 @@ pub fn name_forms(real: &str, fake: &str) -> Vec<(String, String)> {
         if i > 0 && js_len(part) < 4 {
             continue;
         }
-        let stand = if i == 0 { fakes[0] } else { fakes[fakes.len() - 1] };
+        let stand = if i == 0 {
+            fakes[0]
+        } else {
+            fakes[fakes.len() - 1]
+        };
         let mut chars = part.chars();
         let capitalised = match chars.next() {
             Some(first) => format!("{}{}", first.to_uppercase(), chars.as_str().to_lowercase()),
@@ -391,9 +444,16 @@ fn titled(text: &str) -> Vec<String> {
 
 /// Edunex objects that are a person: they carry a person's own fields.
 pub fn is_person_object(o: &Map<String, Value>) -> bool {
-    ["user_id", "nidn", "front_degree", "back_degree", "last_online", "place_of_birth"]
-        .iter()
-        .any(|k| o.contains_key(*k))
+    [
+        "user_id",
+        "nidn",
+        "front_degree",
+        "back_degree",
+        "last_online",
+        "place_of_birth",
+    ]
+    .iter()
+    .any(|k| o.contains_key(*k))
 }
 
 /// Calls `visit` on every object inside `value`, the outer ones first.
@@ -419,7 +479,13 @@ fn walk_mut(value: &mut Value, visit: &mut impl FnMut(&mut Map<String, Value>)) 
     }
 }
 
-const PERSON_FIELDS: [&str; 5] = ["lecturer", "created_by", "updated_by", "sent_by", "verified_by"];
+const PERSON_FIELDS: [&str; 5] = [
+    "lecturer",
+    "created_by",
+    "updated_by",
+    "sent_by",
+    "verified_by",
+];
 
 /// People an Edunex response names, as core names (`peopleInEdunex`).
 pub fn people_in_edunex(value: &Value) -> Vec<String> {
@@ -450,7 +516,10 @@ pub fn people_in_edunex(value: &Value) -> Vec<String> {
             }
         }
     });
-    out.iter().map(|n| core_name(n)).filter(|n| looks_like_name(n)).collect()
+    out.iter()
+        .map(|n| core_name(n))
+        .filter(|n| looks_like_name(n))
+        .collect()
 }
 
 /// People a SIX page names, as core names (`peopleOnSixPage`).
@@ -473,7 +542,10 @@ pub fn people_on_six_page(html: &str, path: &str) -> Vec<String> {
     for text in TAG.split(html) {
         out.extend(titled(text));
     }
-    out.iter().map(|n| core_name(n)).filter(|n| looks_like_name(n)).collect()
+    out.iter()
+        .map(|n| core_name(n))
+        .filter(|n| looks_like_name(n))
+        .collect()
 }
 
 /// Who a SIX page is about: the name in its student details or its top bar (`studentNameOnSixPage`).
@@ -503,31 +575,61 @@ pub struct Shapes {
 
 /// Already made up (zeros, the fake phone, SIX's fake ids), or a moment in milliseconds.
 fn not_personal_number(digits: &str) -> bool {
-    pattern!(NOT_PERSONAL, r"^(?:0+[0-9]{0,3}|080000000000|20210000[0-9][0-9]|1[5-9][0-9]{11}|20[0-9]{11})$");
+    pattern!(
+        NOT_PERSONAL,
+        r"^(?:0+[0-9]{0,3}|080000000000|20210000[0-9][0-9]|1[5-9][0-9]{11}|20[0-9]{11})$"
+    );
     NOT_PERSONAL.is_match(digits)
 }
 
 /// Meeting links and their ids and passcodes, signed file links, course join tokens, session tokens, form
 /// tokens, phone numbers, emails, and any other number of nine digits or more, by their shape (`scrubPatterns`).
 pub fn scrub_patterns(text: &str, shapes: &mut Shapes) -> String {
-    pattern!(TEAMS, r#"https://teams\.(?:microsoft|live)\.com/[^"'\s<>\\)]+"#);
+    pattern!(
+        TEAMS,
+        r#"https://teams\.(?:microsoft|live)\.com/[^"'\s<>\\)]+"#
+    );
     pattern!(ZOOM, r#"https://[A-Za-z0-9_.\-]*zoom\.us/[^"'\s<>\\)]+"#);
-    pattern!(BLOB, r#"https://[a-z0-9]+\.blob\.core\.windows\.net/[^"'\s<>\\)]+"#);
+    pattern!(
+        BLOB,
+        r#"https://[a-z0-9]+\.blob\.core\.windows\.net/[^"'\s<>\\)]+"#
+    );
     pattern!(COURSE_TOKEN, r"(?i)(Course Tokens?\s*:\s*)[A-Z0-9]{4,}");
-    pattern!(MEETING_ID, r"(?i)((?:Meeting|Rapat) ID\s*:?\s*)[0-9 ]{6,}[0-9]");
-    pattern!(PASSCODE, r#"(?i)((?:Passcode|Kode sandi|Password)\s*:?\s*)[^\s<"\\]+"#);
-    pattern!(JWT, r"eyJ[A-Za-z0-9_\-]{8,}\.eyJ[A-Za-z0-9_\-]{8,}(?:\.[A-Za-z0-9_\-]*)?");
-    pattern!(SIGNED, r#"(?i)([?&](?:sig|signature|token|access_token)=)[^&"'\s<>\\]+"#);
+    pattern!(
+        MEETING_ID,
+        r"(?i)((?:Meeting|Rapat) ID\s*:?\s*)[0-9 ]{6,}[0-9]"
+    );
+    pattern!(
+        PASSCODE,
+        r#"(?i)((?:Passcode|Kode sandi|Password)\s*:?\s*)[^\s<"\\]+"#
+    );
+    pattern!(
+        JWT,
+        r"eyJ[A-Za-z0-9_\-]{8,}\.eyJ[A-Za-z0-9_\-]{8,}(?:\.[A-Za-z0-9_\-]*)?"
+    );
+    pattern!(
+        SIGNED,
+        r#"(?i)([?&](?:sig|signature|token|access_token)=)[^&"'\s<>\\]+"#
+    );
     pattern!(CALENDAR, r#"(?i)/pub\\*/calm\\*/[^"'\s<]+"#);
     pattern!(HEX, r"(?i)[0-9a-f]{32,}");
-    pattern!(CSRF, r#"(?i)(<meta(?-u:\b)[^>]*(?-u:\b)name=["']csrf-token["'][^>]*(?-u:\b)content=["'])[^"']*"#);
+    pattern!(
+        CSRF,
+        r#"(?i)(<meta(?-u:\b)[^>]*(?-u:\b)name=["']csrf-token["'][^>]*(?-u:\b)content=["'])[^"']*"#
+    );
     pattern!(INPUT, r"(?i)<input(?-u:\b)[^>]*>");
     pattern!(HIDDEN, r#"(?i)(?-u:\b)type=["']?hidden(?-u:\b)"#);
     pattern!(VALUE, r#"(?i)((?-u:\b)value=["'])[^"']*"#);
     pattern!(PHONE, r"(?:\+62|62|0)8[0-9]{7,11}");
-    pattern!(EMAIL, r"[A-Za-z0-9_.+\-]+@([A-Za-z0-9_\-]+(?:\.[A-Za-z0-9_\-]+)+)");
+    pattern!(
+        EMAIL,
+        r"[A-Za-z0-9_.+\-]+@([A-Za-z0-9_\-]+(?:\.[A-Za-z0-9_\-]+)+)"
+    );
 
-    let text = TEAMS.replace_all(text, "https://teams.microsoft.com/meet/000000000000?p=fixture");
+    let text = TEAMS.replace_all(
+        text,
+        "https://teams.microsoft.com/meet/000000000000?p=fixture",
+    );
     let text = ZOOM.replace_all(&text, "https://zoom.us/j/0000000000");
     let text = BLOB.replace_all(&text, |c: &Captures| {
         let next = shapes.file_links.len() + 1;
@@ -539,11 +641,17 @@ pub fn scrub_patterns(text: &str, shapes: &mut Shapes) -> String {
     let text = PASSCODE.replace_all(&text, "${1}fixture");
     let text = JWT.replace_all(&text, "fixture-token");
     let text = SIGNED.replace_all(&text, "${1}fixture");
-    let text = CALENDAR.replace_all(&text, |c: &Captures| HEX.replace_all(&c[0], "fixture").into_owned());
+    let text = CALENDAR.replace_all(&text, |c: &Captures| {
+        HEX.replace_all(&c[0], "fixture").into_owned()
+    });
     let text = CSRF.replace_all(&text, "${1}fixture");
     let text = INPUT.replace_all(&text, |c: &Captures| {
         let tag = &c[0];
-        if HIDDEN.is_match(tag) { VALUE.replacen(tag, 1, "${1}fixture").into_owned() } else { tag.to_string() }
+        if HIDDEN.is_match(tag) {
+            VALUE.replacen(tag, 1, "${1}fixture").into_owned()
+        } else {
+            tag.to_string()
+        }
     });
     // `(?<!\d)(?:\+62|62|0)8\d{7,11}(?!\d)`: no digit on either side of the whole number.
     let text = replace_where(
@@ -560,7 +668,13 @@ pub fn scrub_patterns(text: &str, shapes: &mut Shapes) -> String {
         &EMAIL,
         &text,
         |_, c| !c[1].starts_with("example.com"),
-        |c| if &c[0] == FAKE_EMAIL { c[0].to_string() } else { "someone@example.com".to_string() },
+        |c| {
+            if &c[0] == FAKE_EMAIL {
+                c[0].to_string()
+            } else {
+                "someone@example.com".to_string()
+            }
+        },
     );
     // `(?<![A-Za-z0-9.,])\d{9,}(?![A-Za-z0-9])`: only a whole run of digits can meet it.
     let mut out = String::with_capacity(text.len());
@@ -631,7 +745,9 @@ fn id_text(o: &Map<String, Value>) -> String {
     match o.get("id") {
         None | Some(Value::Null) => String::new(),
         Some(Value::String(s)) => s.clone(),
-        Some(Value::Number(n)) => edunex_core::json::number_to_string(n.as_f64().unwrap_or(f64::NAN)),
+        Some(Value::Number(n)) => {
+            edunex_core::json::number_to_string(n.as_f64().unwrap_or(f64::NAN))
+        }
         Some(Value::Bool(b)) => b.to_string(),
         Some(Value::Array(_)) | Some(Value::Object(_)) => "[object Object]".to_string(),
     }
@@ -643,18 +759,32 @@ pub fn scrub_edunex_fields(value: &mut Value, made_up: Option<&dyn MadeUp>) {
     pattern!(STAFF, r"^[0-9]{15,}$");
     walk_mut(value, &mut |o| {
         if is_person_object(o) {
-            for k in ["address", "place_of_birth", "phone_number", "religion", "ms_account", "zoom_email", "notification_email"] {
+            for k in [
+                "address",
+                "place_of_birth",
+                "phone_number",
+                "religion",
+                "ms_account",
+                "zoom_email",
+                "notification_email",
+            ] {
                 if o.get(k).is_some_and(truthy) {
                     o.insert(k.into(), Value::String("-".into()));
                 }
             }
             if o.get("date_of_birth").is_some_and(truthy) {
-                o.insert("date_of_birth".into(), Value::String("2000-01-01T00:00:00.000Z".into()));
+                o.insert(
+                    "date_of_birth".into(),
+                    Value::String("2000-01-01T00:00:00.000Z".into()),
+                );
             }
             if o.get("nidn").is_some_and(truthy) {
                 o.insert("nidn".into(), Value::String("0000000000".into()));
             }
-            if o.get("thumbnail").and_then(Value::as_str).is_some_and(|s| !s.is_empty()) {
+            if o.get("thumbnail")
+                .and_then(Value::as_str)
+                .is_some_and(|s| !s.is_empty())
+            {
                 o.insert("thumbnail".into(), Value::Null);
             }
         }
@@ -666,19 +796,32 @@ pub fn scrub_edunex_fields(value: &mut Value, made_up: Option<&dyn MadeUp>) {
         }
         // The Student's own work and lecturers' feedback on it.
         if o.contains_key("is_sent") && o.contains_key("task_id") {
-            if o.get("answer").and_then(Value::as_str).is_some_and(|s| !s.is_empty()) {
+            if o.get("answer")
+                .and_then(Value::as_str)
+                .is_some_and(|s| !s.is_empty())
+            {
                 o.insert("answer".into(), Value::String("<p>Jawaban.</p>".into()));
             }
-            if o.get("comment").and_then(Value::as_str).is_some_and(|s| !s.is_empty()) {
+            if o.get("comment")
+                .and_then(Value::as_str)
+                .is_some_and(|s| !s.is_empty())
+            {
                 o.insert("comment".into(), Value::String("Komentar.".into()));
             }
         }
         // What the Student and their lecturers wrote to each other under an answer.
-        if o.contains_key("commentable_type") && o.get("comment").and_then(Value::as_str).is_some_and(|s| !s.is_empty()) {
+        if o.contains_key("commentable_type")
+            && o.get("comment")
+                .and_then(Value::as_str)
+                .is_some_and(|s| !s.is_empty())
+        {
             o.insert("comment".into(), Value::String("<p>Komentar.</p>".into()));
         }
         // Lecturer staff numbers sit in "email" on lecturer objects.
-        if o.get("email").and_then(Value::as_str).is_some_and(|s| STAFF.is_match(s)) {
+        if o.get("email")
+            .and_then(Value::as_str)
+            .is_some_and(|s| STAFF.is_match(s))
+        {
             o.insert("email".into(), Value::String("000000000000000000".into()));
         }
         let Some(made_up) = made_up else { return };
@@ -694,7 +837,10 @@ pub fn scrub_edunex_fields(value: &mut Value, made_up: Option<&dyn MadeUp>) {
             }
         }
         for k in ["index", "letter", "grade"] {
-            if o.get(k).and_then(Value::as_str).is_some_and(is_letter_grade) {
+            if o.get(k)
+                .and_then(Value::as_str)
+                .is_some_and(is_letter_grade)
+            {
                 let fake = made_up.grade(&format!("{k}:{id}"));
                 o.insert(k.into(), Value::String(fake));
             }
@@ -727,7 +873,10 @@ pub trait RecordRules {
 
 /// The text between tags (style sheets and comments left alone), each run through `change` (`mapText`).
 pub fn map_text(html: &str, change: impl Fn(&str) -> String) -> String {
-    pattern!(PARTS, r"(?i)<style(?-u:\b)[^>]*>[\s\S]*?</style>|<!--[\s\S]*?-->|<[^>]*>");
+    pattern!(
+        PARTS,
+        r"(?i)<style(?-u:\b)[^>]*>[\s\S]*?</style>|<!--[\s\S]*?-->|<[^>]*>"
+    );
     let mut out = String::with_capacity(html.len());
     let mut last = 0;
     for m in PARTS.find_iter(html) {
@@ -767,9 +916,11 @@ fn grade_at(inner: &str, grade: &str) -> Option<usize> {
 /// `(<td\b[^>]*>\s*([A-Z]{2}\d[\dXYZ]{3})(?![\dA-Za-z])`: the code SIX's readers read in a row.
 fn row_code(row: &str) -> Option<String> {
     pattern!(CODE, r"<td(?-u:\b)[^>]*>\s*([A-Z]{2}[0-9][0-9XYZ]{3})");
-    matches_where(&CODE, row, |t, c| !is_alphanumeric(char_at(t, c.get(0).unwrap().end())))
-        .first()
-        .map(|c| c[1].to_string())
+    matches_where(&CODE, row, |t, c| {
+        !is_alphanumeric(char_at(t, c.get(0).unwrap().end()))
+    })
+    .first()
+    .map(|c| c[1].to_string())
 }
 
 /// In a row with a course code, any cell that holds just a letter grade gets that course's made-up one.
@@ -779,7 +930,9 @@ fn grades_in_rows(html: &str, rules: &dyn RecordRules) -> String {
     pattern!(NESTED, r"(?i)<t[dr](?-u:\b)");
     ROW.replace_all(html, |row: &Captures| {
         let row = &row[0];
-        let Some(code) = row_code(row) else { return row.to_string() };
+        let Some(code) = row_code(row) else {
+            return row.to_string();
+        };
         CELL.replace_all(row, |cell: &Captures| {
             let (open, inner, close) = (&cell[1], &cell[2], &cell[3]);
             let text = strip_tags(inner);
@@ -879,7 +1032,8 @@ fn amounts(text: &str, factor: f64) -> String {
             out.push_str(&text[start..end]);
         } else {
             let digits: String = n.chars().filter(char::is_ascii_digit).collect();
-            let value = ((digits.parse::<f64>().unwrap_or(0.0) * factor / 1000.0) + 0.5).floor() * 1000.0;
+            let value =
+                ((digits.parse::<f64>().unwrap_or(0.0) * factor / 1000.0) + 0.5).floor() * 1000.0;
             let plain = edunex_core::json::number_to_string(value);
             out.push_str(rp);
             out.push_str(&group_thousands(&plain, separator as char));
@@ -899,7 +1053,7 @@ fn group_thousands(plain: &str, separator: char) -> String {
     }
     let mut out = String::new();
     for (i, c) in plain.chars().enumerate() {
-        if i > 0 && (digits - i) % 3 == 0 {
+        if i > 0 && (digits - i).is_multiple_of(3) {
             out.push(separator);
         }
         out.push(c);
@@ -944,15 +1098,26 @@ fn indexes(text: &str, rules: &dyn RecordRules) -> String {
 
 /// The messages between the Student and their academic advisor: each "Pesan.", who and when kept.
 fn advisor_chat(html: &str) -> String {
-    pattern!(START, r#"Percakapan dengan Dosen Wali|id=["']pesanwali["']"#);
+    pattern!(
+        START,
+        r#"Percakapan dengan Dosen Wali|id=["']pesanwali["']"#
+    );
     pattern!(TEXT, r">([^<]+)<");
     pattern!(
         CHAT_TIME,
         r"^\s*(?:&mdash;|—)?(?:&nbsp;|\s)*[0-9]{1,2}(?:&nbsp;|\s)+[A-Za-z]{3,}\.?(?:&nbsp;|\s)+[0-9]{4}(?:&nbsp;|\s)+[0-9]{1,2}[.:][0-9]{2}(?:[.:][0-9]{2})?\s*$"
     );
-    pattern!(CHAT_WHO, r"(?i)^\s*(?:Mahasiswa|Dosen Wali|Student|Academic advisor)\s*$");
-    let Some(start) = START.find(html).map(|m| m.start()) else { return html.to_string() };
-    let Some(end) = ["</ul>", "</form>"].iter().filter_map(|tag| html[start..].find(tag).map(|e| start + e)).min()
+    pattern!(
+        CHAT_WHO,
+        r"(?i)^\s*(?:Mahasiswa|Dosen Wali|Student|Academic advisor)\s*$"
+    );
+    let Some(start) = START.find(html).map(|m| m.start()) else {
+        return html.to_string();
+    };
+    let Some(end) = ["</ul>", "</form>"]
+        .iter()
+        .filter_map(|tag| html[start..].find(tag).map(|e| start + e))
+        .min()
     else {
         return html.to_string();
     };
@@ -969,14 +1134,21 @@ fn advisor_chat(html: &str) -> String {
 
 /// The Student's records on a SIX page: their sex and age, grades, amounts, the advisor's chat, IP and IPK.
 pub fn scrub_six_records(html: &str, rules: &dyn RecordRules) -> String {
-    pattern!(AGE, r"(?i)(?-u:\b)(?:Laki-laki|Perempuan|Male|Female),\s*[0-9]{1,3}\s*(?:tahun|years? old)");
+    pattern!(
+        AGE,
+        r"(?i)(?-u:\b)(?:Laki-laki|Perempuan|Male|Female),\s*[0-9]{1,3}\s*(?:tahun|years? old)"
+    );
     pattern!(FEMALE, r"(?-u:\b)fa-female(?-u:\b)");
     let out = AGE.replace_all(html, "Laki-laki, 20 tahun");
     let out = FEMALE.replace_all(&out, "fa-male");
     let out = grades_in_rows(&out, rules);
     let out = amounts(&out, rules.amount_factor());
     let out = advisor_chat(&out);
-    if rules.makes_up_indexes() { map_text(&out, |text| indexes(text, rules)) } else { out }
+    if rules.makes_up_indexes() {
+        map_text(&out, |text| indexes(text, rules))
+    } else {
+        out
+    }
 }
 
 /// A row or a check's words, as a reader writes them from a page: the same made-up grades, amounts and IPs
@@ -986,18 +1158,31 @@ pub fn scrub_record_text(text: &str, rules: &dyn RecordRules) -> String {
     let parts: Vec<&str> = text.split(" · ").collect();
     let code = parts
         .iter()
-        .find(|part| CODE.find(part).is_some_and(|m| !is_alphanumeric(char_at(part, m.end()))))
+        .find(|part| {
+            CODE.find(part)
+                .is_some_and(|m| !is_alphanumeric(char_at(part, m.end())))
+        })
         .map(|part| part[..6].to_string());
     let out = match code {
         Some(code) => parts
             .iter()
-            .map(|part| if is_letter_grade(part) { rules.grade(&code, part) } else { part.to_string() })
+            .map(|part| {
+                if is_letter_grade(part) {
+                    rules.grade(&code, part)
+                } else {
+                    part.to_string()
+                }
+            })
             .collect::<Vec<_>>()
             .join(" · "),
         None => text.to_string(),
     };
     let out = amounts(&out, rules.amount_factor());
-    if rules.makes_up_indexes() { indexes(&out, rules) } else { out }
+    if rules.makes_up_indexes() {
+        indexes(&out, rules)
+    } else {
+        out
+    }
 }
 
 /// A made-up IP or IPK in place of `real` ("3.26" → "2.71"), from `roll` (`index` in report.ts).

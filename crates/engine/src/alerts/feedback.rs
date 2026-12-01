@@ -22,14 +22,18 @@ pub fn handed_back(change: &Change<'_>, _ctx: &Context<'_>) -> Vec<AlertDraft> {
     if change.name != "edunex.tasks" {
         return Vec::new();
     }
-    let (Some(previous), Some(next)) = (change.previous.and_then(parse::<Vec<Task>>), parse::<Vec<Task>>(change.next))
-    else {
+    let (Some(previous), Some(next)) = (
+        change.previous.and_then(parse::<Vec<Task>>),
+        parse::<Vec<Task>>(change.next),
+    ) else {
         return Vec::new();
     };
     let before: HashMap<u64, &Task> = previous.iter().map(|t| (t.id.to_bits(), t)).collect();
     let mut alerts = Vec::new();
     for task in &next {
-        let Some(at) = handed_back_at(task) else { continue };
+        let Some(at) = handed_back_at(task) else {
+            continue;
+        };
         // A Task new to the list is the new-Task alert's.
         let Some(previous) = before.get(&task.id.to_bits()) else {
             continue;
@@ -38,11 +42,21 @@ pub fn handed_back(change: &Change<'_>, _ctx: &Context<'_>) -> Vec<AlertDraft> {
             continue;
         }
         alerts.push(AlertDraft {
-            id: format!("task.handedBack:{}:{}", number_to_string(task.id), number_to_string(at)),
+            id: format!(
+                "task.handedBack:{}:{}",
+                number_to_string(task.id),
+                number_to_string(at)
+            ),
             kind: AlertKind::TaskHandedBack,
             source: SourceId::Edunex,
-            title: text("alert.handedBack", vec![("course", (&task.course_code).into())]),
-            body: Some(text("alert.handedBack.body", vec![("title", (&task.title).into())])),
+            title: text(
+                "alert.handedBack",
+                vec![("course", (&task.course_code).into())],
+            ),
+            body: Some(text(
+                "alert.handedBack.body",
+                vec![("title", (&task.title).into())],
+            )),
             target: Route::Task { task_id: task.id },
             check_in: None,
             urgent: Some(true),
@@ -55,7 +69,10 @@ pub fn handed_back(change: &Change<'_>, _ctx: &Context<'_>) -> Vec<AlertDraft> {
 fn quote(html: &str) -> String {
     let text = trim(&collapse_spaces(&html_text(html))).to_string();
     if js_len(&text) > QUOTE {
-        format!("{}…", js_slice_to(&text, QUOTE - 1).trim_end_matches(is_space))
+        format!(
+            "{}…",
+            js_slice_to(&text, QUOTE - 1).trim_end_matches(is_space)
+        )
     } else {
         text
     }
@@ -96,7 +113,9 @@ pub fn lecturer_messages(change: &Change<'_>, ctx: &Context<'_>) -> Vec<AlertDra
             .and_then(|a| a.handed_back.clone().flatten())
             .map(|h| h.at);
         for message in &thread.messages {
-            if message.from != TaskMessageFrom::Lecturer || seen.is_some_and(|s| s.contains(&message.id.to_bits())) {
+            if message.from != TaskMessageFrom::Lecturer
+                || seen.is_some_and(|s| s.contains(&message.id.to_bits()))
+            {
                 continue;
             }
             if seen.is_none() && message.at.is_none_or(|at| ctx.now - at > FRESH) {
@@ -111,10 +130,16 @@ pub fn lecturer_messages(change: &Change<'_>, ctx: &Context<'_>) -> Vec<AlertDra
                 id: format!("task.comment:{}", number_to_string(message.id)),
                 kind: AlertKind::TaskComment,
                 source: SourceId::Edunex,
-                title: text("alert.taskComment", vec![("course", (&task.course_code).into())]),
+                title: text(
+                    "alert.taskComment",
+                    vec![("course", (&task.course_code).into())],
+                ),
                 body: Some(text(
                     "alert.taskComment.body",
-                    vec![("title", (&task.title).into()), ("text", quote(&message.html).into())],
+                    vec![
+                        ("title", (&task.title).into()),
+                        ("text", quote(&message.html).into()),
+                    ],
                 )),
                 target: Route::Task { task_id: task.id },
                 check_in: None,

@@ -8,10 +8,13 @@ use super::shared::attendance::is_exam_activity;
 use super::shared::exams::{ExamKind, merge_exams};
 use super::shared::meetings::{OutsideMeeting, meetings_outside_six};
 use super::shared::schedule::{
-    EXAM_TODAY_ALERT, EXAM_TOMORROW_ALERT, EXAM_WEEK_ALERT, OVERLAP_ALERT, hand_in_copies, hand_in_meetings, overlaps,
-    pair_key, session_changes, slot_marks, task_windows,
+    EXAM_TODAY_ALERT, EXAM_TOMORROW_ALERT, EXAM_WEEK_ALERT, OVERLAP_ALERT, hand_in_copies,
+    hand_in_meetings, overlaps, pair_key, session_changes, slot_marks, task_windows,
 };
-use super::shared::time::{DAY, HOUR, LocalZone, MINUTE, clock_time, date_vars, day_start, same_local_day, week_start, wib_day};
+use super::shared::time::{
+    DAY, HOUR, LocalZone, MINUTE, clock_time, date_vars, day_start, same_local_day, week_start,
+    wib_day,
+};
 use super::{AlertDraft, Change, Context, PlannedAlert, V, bare, text};
 use edunex_core::json::number_to_string;
 use edunex_core::models::{AlertKind, AlertText, ClassSession, Route, SourceId};
@@ -24,9 +27,21 @@ const CLASS_LEAD: f64 = 15.0 * MINUTE;
 const EARLY: f64 = 6.0 * HOUR;
 
 /// "Kam, 15 Okt, 10:00–11:30 · 9009" in each language; just the time and room on `same_day_as`'s day.
-fn when(zone: &LocalZone, start: f64, end: f64, room: Option<&str>, same_day_as: Option<f64>) -> (String, String) {
-    let room = room.filter(|r| !r.is_empty()).map_or(String::new(), |r| format!(" · {r}"));
-    let time = format!("{}–{}{room}", clock_time(zone, start), clock_time(zone, end));
+fn when(
+    zone: &LocalZone,
+    start: f64,
+    end: f64,
+    room: Option<&str>,
+    same_day_as: Option<f64>,
+) -> (String, String) {
+    let room = room
+        .filter(|r| !r.is_empty())
+        .map_or(String::new(), |r| format!(" · {r}"));
+    let time = format!(
+        "{}–{}{room}",
+        clock_time(zone, start),
+        clock_time(zone, end)
+    );
     if same_day_as.is_some_and(|other| same_local_day(zone, start, other)) {
         return (time.clone(), time);
     }
@@ -38,7 +53,12 @@ fn when_of(zone: &LocalZone, s: &ClassSession, same_day_as: Option<f64>) -> (Str
     when(zone, s.start, s.end, s.room.as_deref(), same_day_as)
 }
 
-fn moved_draft(zone: &LocalZone, session: &ClassSession, old: (String, String), old_start: f64) -> AlertDraft {
+fn moved_draft(
+    zone: &LocalZone,
+    session: &ClassSession,
+    old: (String, String),
+    old_start: f64,
+) -> AlertDraft {
     let next = when_of(zone, session, Some(old_start));
     AlertDraft {
         id: format!(
@@ -50,7 +70,10 @@ fn moved_draft(zone: &LocalZone, session: &ClassSession, old: (String, String), 
         ),
         kind: AlertKind::ScheduleChanged,
         source: SourceId::Six,
-        title: text("alert.moved", vec![("course", (&session.course_code).into())]),
+        title: text(
+            "alert.moved",
+            vec![("course", (&session.course_code).into())],
+        ),
         body: Some(text(
             "alert.moved.body",
             vec![
@@ -83,11 +106,18 @@ pub fn schedule_moves(change: &Change<'_>, ctx: &Context<'_>) -> Vec<AlertDraft>
     let tasks = ctx.data.tasks().map_or(&[][..], Vec::as_slice);
     let hand_in = hand_in_copies(&task_windows(ctx.data.presence(), &previous, tasks));
     for change in session_changes(&previous, &next) {
-        if hand_in.contains(&change.before.id) && change.after.room.as_deref().is_none_or(str::is_empty) {
+        if hand_in.contains(&change.before.id)
+            && change.after.room.as_deref().is_none_or(str::is_empty)
+        {
             continue;
         }
         if change.after.end > now {
-            drafts.push(moved_draft(zone, change.after, when_of(zone, change.before, None), change.before.start));
+            drafts.push(moved_draft(
+                zone,
+                change.after,
+                when_of(zone, change.before, None),
+                change.before.start,
+            ));
         }
     }
     // A meeting SIX lists for the first time, off the course's usual slot: standing in, or extra.
@@ -100,7 +130,13 @@ pub fn schedule_moves(change: &Change<'_>, ctx: &Context<'_>) -> Vec<AlertDraft>
         if let Some(usual) = marks.moved.get(&session.id) {
             let day = day_start(&week_start(&wib_day(session.start))) + usual.weekday as f64 * DAY;
             let usual_start = day + usual.start * MINUTE;
-            let old = when(zone, usual_start, day + usual.end * MINUTE, usual.room.as_deref(), None);
+            let old = when(
+                zone,
+                usual_start,
+                day + usual.end * MINUTE,
+                usual.room.as_deref(),
+                None,
+            );
             drafts.push(moved_draft(zone, session, old, usual_start));
         } else if marks.extra.contains(&session.id) {
             let at = when_of(zone, session, None);
@@ -114,8 +150,14 @@ pub fn schedule_moves(change: &Change<'_>, ctx: &Context<'_>) -> Vec<AlertDraft>
                 ),
                 kind: AlertKind::ScheduleChanged,
                 source: SourceId::Six,
-                title: text("alert.extra", vec![("course", (&session.course_code).into())]),
-                body: Some(text("alert.extra.body", vec![("whenId", at.0.into()), ("whenEn", at.1.into())])),
+                title: text(
+                    "alert.extra",
+                    vec![("course", (&session.course_code).into())],
+                ),
+                body: Some(text(
+                    "alert.extra.body",
+                    vec![("whenId", at.0.into()), ("whenEn", at.1.into())],
+                )),
                 target: Route::Schedule {},
                 check_in: None,
                 urgent: None,
@@ -129,7 +171,10 @@ pub fn schedule_overlaps(ctx: &Context<'_>) -> Vec<PlannedAlert> {
     let schedule = ctx.data.schedule().map_or(&[][..], Vec::as_slice);
     let tasks = ctx.data.tasks().map_or(&[][..], Vec::as_slice);
     let hand_in = hand_in_copies(&task_windows(ctx.data.presence(), schedule, tasks));
-    let classes: Vec<&ClassSession> = schedule.iter().filter(|s| !hand_in.contains(&s.id)).collect();
+    let classes: Vec<&ClassSession> = schedule
+        .iter()
+        .filter(|s| !hand_in.contains(&s.id))
+        .collect();
     struct Week {
         key: String,
         codes: Vec<String>,
@@ -159,7 +204,10 @@ pub fn schedule_overlaps(ctx: &Context<'_>) -> Vec<PlannedAlert> {
     weeks
         .into_iter()
         .map(|w| {
-            let (a, b) = (w.codes[0].clone(), w.codes.get(1).cloned().unwrap_or_default());
+            let (a, b) = (
+                w.codes[0].clone(),
+                w.codes.get(1).cloned().unwrap_or_default(),
+            );
             let monday = w.key.split(':').nth(1).unwrap_or("");
             let (date_id, date_en) = date_vars(ctx.zone, w.from);
             PlannedAlert {
@@ -169,7 +217,11 @@ pub fn schedule_overlaps(ctx: &Context<'_>) -> Vec<PlannedAlert> {
                     source: SourceId::Six,
                     title: text(
                         "alert.overlap",
-                        vec![("a", (&a).into()), ("b", (&b).into()), ("course", format!("{a} · {b}").into())],
+                        vec![
+                            ("a", (&a).into()),
+                            ("b", (&b).into()),
+                            ("course", format!("{a} · {b}").into()),
+                        ],
                     ),
                     body: Some(text(
                         "alert.overlap.body",
@@ -197,7 +249,11 @@ fn outside_six(ctx: &Context<'_>) -> Vec<OutsideMeeting> {
     let materials = ctx.data.materials();
     let announcements = ctx.data.announcements();
     let mut codes: Vec<String> = Vec::new();
-    for code in materials.into_iter().flat_map(|m| m.keys()).chain(announcements.into_iter().flat_map(|a| a.keys())) {
+    for code in materials
+        .into_iter()
+        .flat_map(|m| m.keys())
+        .chain(announcements.into_iter().flat_map(|a| a.keys()))
+    {
         if !codes.contains(code) {
             codes.push(code.clone());
         }
@@ -232,7 +288,15 @@ pub fn meetings_outside(_change: &Change<'_>, ctx: &Context<'_>) -> Vec<AlertDra
                         ("n", m.number.into()),
                         ("dateId", date_id.into()),
                         ("dateEn", date_en.into()),
-                        ("time", format!("{}–{}", clock_time(ctx.zone, m.start), clock_time(ctx.zone, m.end)).into()),
+                        (
+                            "time",
+                            format!(
+                                "{}–{}",
+                                clock_time(ctx.zone, m.start),
+                                clock_time(ctx.zone, m.end)
+                            )
+                            .into(),
+                        ),
                     ],
                 )),
                 target: Route::Schedule {},
@@ -340,7 +404,14 @@ pub fn exam_scheduled(change: &Change<'_>, ctx: &Context<'_>) -> Vec<AlertDraft>
     dated_exams(ctx)
         .iter()
         .filter(|e| e.start > ctx.now)
-        .map(|e| exam_draft(ctx, e, format!("exam.scheduled:{}", e.key), "alert.examScheduled"))
+        .map(|e| {
+            exam_draft(
+                ctx,
+                e,
+                format!("exam.scheduled:{}", e.key),
+                "alert.examScheduled",
+            )
+        })
         .collect()
 }
 
@@ -352,7 +423,12 @@ pub fn exam_reminders(ctx: &Context<'_>) -> Vec<PlannedAlert> {
         let mut reminders = vec![
             // The morning a week before, and only that day.
             PlannedAlert {
-                draft: exam_draft(ctx, &exam, format!("{EXAM_WEEK_ALERT}{}:{at_start}", exam.key), "alert.examWeek"),
+                draft: exam_draft(
+                    ctx,
+                    &exam,
+                    format!("{EXAM_WEEK_ALERT}{}:{at_start}", exam.key),
+                    "alert.examWeek",
+                ),
                 at: day - 7.0 * DAY + MORNING,
                 until: day - 6.0 * DAY,
             },
@@ -372,7 +448,12 @@ pub fn exam_reminders(ctx: &Context<'_>) -> Vec<PlannedAlert> {
         let morning = (day + MORNING).min(exam.start - HOUR);
         if morning >= day {
             reminders.push(PlannedAlert {
-                draft: exam_draft(ctx, &exam, format!("{EXAM_TODAY_ALERT}{}:{at_start}", exam.key), "alert.examToday"),
+                draft: exam_draft(
+                    ctx,
+                    &exam,
+                    format!("{EXAM_TODAY_ALERT}{}:{at_start}", exam.key),
+                    "alert.examToday",
+                ),
                 at: morning,
                 until: exam.start,
             });
@@ -401,9 +482,17 @@ fn reminded_sittings(exams: Vec<DatedExam>, now: f64) -> Vec<(DatedExam, f64)> {
     }
     for id in order {
         let mut list = by_six.remove(&id).unwrap_or_default();
-        list.sort_by(|a, b| a.start.partial_cmp(&b.start).unwrap_or(std::cmp::Ordering::Equal));
+        list.sort_by(|a, b| {
+            a.start
+                .partial_cmp(&b.start)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         if let Some(next) = list.iter().position(|e| e.end > now) {
-            let after = if next > 0 { list[next - 1].end } else { f64::NEG_INFINITY };
+            let after = if next > 0 {
+                list[next - 1].end
+            } else {
+                f64::NEG_INFINITY
+            };
             out.push((list.swap_remove(next), after));
         }
     }
@@ -443,9 +532,15 @@ pub fn class_soon(ctx: &Context<'_>) -> Vec<PlannedAlert> {
                     body: Some(match room {
                         Some(room) => text(
                             "alert.classSoon.room",
-                            vec![("time", span(zone, s.start, s.end).into()), ("room", room.into())],
+                            vec![
+                                ("time", span(zone, s.start, s.end).into()),
+                                ("room", room.into()),
+                            ],
                         ),
-                        None => text("alert.classSoon.time", vec![("time", span(zone, s.start, s.end).into())]),
+                        None => text(
+                            "alert.classSoon.time",
+                            vec![("time", span(zone, s.start, s.end).into())],
+                        ),
                     }),
                     target: Route::Schedule {},
                     check_in: None,
@@ -459,12 +554,20 @@ pub fn class_soon(ctx: &Context<'_>) -> Vec<PlannedAlert> {
     for m in outside_six(ctx) {
         planned.push(PlannedAlert {
             draft: AlertDraft {
-                id: format!("class.soon:meeting:{}:{}", m.code, number_to_string(m.start)),
+                id: format!(
+                    "class.soon:meeting:{}:{}",
+                    m.code,
+                    number_to_string(m.start)
+                ),
                 kind: AlertKind::ClassSoon,
                 source: SourceId::Edunex,
                 title: text("alert.classSoon", vec![("course", (&m.code).into())]),
                 body: Some(text(
-                    if m.online { "alert.classSoon.online" } else { "alert.classSoon.time" },
+                    if m.online {
+                        "alert.classSoon.online"
+                    } else {
+                        "alert.classSoon.time"
+                    },
                     vec![("time", span(zone, m.start, m.end).into())],
                 )),
                 target: Route::Schedule {},

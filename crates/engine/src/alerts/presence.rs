@@ -31,7 +31,11 @@ fn presence_body(zone: &LocalZone, session: &PresenceSession, tasks: &[Task]) ->
     // Without the Task in hand, the lecturer's note says it best.
     let note = session.note.as_deref().filter(|n| !n.is_empty());
     let key = if activity == Activity::Assignment && task.is_none() {
-        if note.is_some() { "alert.presence.note" } else { "alert.presence.assignmentUnknown" }
+        if note.is_some() {
+            "alert.presence.note"
+        } else {
+            "alert.presence.assignmentUnknown"
+        }
     } else {
         body_key(activity)
     };
@@ -39,7 +43,10 @@ fn presence_body(zone: &LocalZone, session: &PresenceSession, tasks: &[Task]) ->
         key,
         vec![
             ("time", clock_time(zone, session.closes_at).into()),
-            ("task", task.map_or(String::new(), |t| t.title.clone()).into()),
+            (
+                "task",
+                task.map_or(String::new(), |t| t.title.clone()).into(),
+            ),
             ("note", session.note.clone().unwrap_or_default().into()),
         ],
     )
@@ -98,7 +105,11 @@ pub fn presence_opening(ctx: &Context<'_>) -> Vec<PlannedAlert> {
                 ctx,
                 code,
                 s,
-                format!("presence.open:{}:{}", number_to_string(s.id), number_to_string(s.opens_at)),
+                format!(
+                    "presence.open:{}:{}",
+                    number_to_string(s.id),
+                    number_to_string(s.opens_at)
+                ),
                 AlertKind::PresenceOpen,
                 "alert.presenceOpen",
                 s.opens_at,
@@ -116,7 +127,11 @@ pub fn presence_closing(ctx: &Context<'_>) -> Vec<PlannedAlert> {
                 ctx,
                 code,
                 s,
-                format!("presence.closing:{}:{}", number_to_string(s.id), number_to_string(s.closes_at)),
+                format!(
+                    "presence.closing:{}:{}",
+                    number_to_string(s.id),
+                    number_to_string(s.closes_at)
+                ),
                 AlertKind::PresenceClosing,
                 "alert.presenceClosing",
                 s.closes_at - CLOSING_LEAD,

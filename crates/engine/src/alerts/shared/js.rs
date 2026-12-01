@@ -129,7 +129,6 @@ pub fn locale_compare(a: &str, b: &str) -> Ordering {
         .then_with(|| level(|w| w.tertiary))
 }
 
-
 /// JavaScript's `\s`: what `trim` and `\s+` take.
 pub fn is_space(c: char) -> bool {
     matches!(
@@ -200,7 +199,11 @@ pub fn to_fixed(x: f64, digits: usize) -> String {
     // places write its value exactly once it's past 2^-8; smaller values round to 0 anyway at 2 places.
     let exact = format!("{:.80}", x.abs());
     let (whole, fraction) = exact.split_once('.').unwrap_or((&exact, ""));
-    let mut digits_out: Vec<u8> = whole.bytes().chain(fraction.bytes().take(digits)).map(|b| b - b'0').collect();
+    let mut digits_out: Vec<u8> = whole
+        .bytes()
+        .chain(fraction.bytes().take(digits))
+        .map(|b| b - b'0')
+        .collect();
     let rest = &fraction.as_bytes()[digits.min(fraction.len())..];
     // Half or more of the next place rounds up (n/10^f − x as close to 0 as can be; on a tie, the larger n).
     if rest.first().is_some_and(|d| *d >= b'5') {

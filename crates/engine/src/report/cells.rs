@@ -23,12 +23,18 @@ const ROW_LENGTH: usize = 120;
 pub fn shape_of(text: &str) -> String {
     static WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\p{L}\p{M}]+").unwrap());
     static NUMBER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\p{Nd}+").unwrap());
-    NUMBER.replace_all(&WORD.replace_all(text, "a"), "9").into_owned()
+    NUMBER
+        .replace_all(&WORD.replace_all(text, "a"), "9")
+        .into_owned()
 }
 
 /// `text` cut to `max` characters (UTF-16 units), "…" last.
 fn clip(text: &str, max: usize) -> String {
-    if js_len(text) > max { format!("{}…", js_slice_to(text, max - 1)) } else { text.to_string() }
+    if js_len(text) > max {
+        format!("{}…", js_slice_to(text, max - 1))
+    } else {
+        text.to_string()
+    }
 }
 
 /// Each row left out (`real`, with `scrubbed` its words in the report), found in the scrubbed pages.
@@ -71,7 +77,11 @@ fn table_rows(body: &str) -> Vec<FoundRow> {
     let doc = html::parse(body);
     let spans = tr_spans(body);
     let rows: Vec<Node<'_>> = doc.root().find("tr").to_vec();
-    let source = |index: usize| spans.get(index).map_or(String::new(), |(s, e)| body[*s..(*e + 1).min(body.len())].to_string());
+    let source = |index: usize| {
+        spans.get(index).map_or(String::new(), |(s, e)| {
+            body[*s..(*e + 1).min(body.len())].to_string()
+        })
+    };
     let index_of = |node: &Node<'_>| rows.iter().position(|r| r.id() == node.id());
     rows.iter()
         .enumerate()
@@ -94,7 +104,9 @@ fn table_rows(body: &str) -> Vec<FoundRow> {
             FoundRow {
                 text: clip(&text, ROW_LENGTH),
                 html: source(i),
-                header: header.and_then(|h| index_of(&h)).map_or(String::new(), source),
+                header: header
+                    .and_then(|h| index_of(&h))
+                    .map_or(String::new(), source),
             }
         })
         .collect()
@@ -102,7 +114,9 @@ fn table_rows(body: &str) -> Vec<FoundRow> {
 
 /// What opening a tag closes first (htmlparser2's `openImpliesClose`).
 fn implies_close(name: &str) -> &'static [&'static str] {
-    const FORM: &[&str] = &["input", "option", "optgroup", "select", "button", "datalist", "textarea"];
+    const FORM: &[&str] = &[
+        "input", "option", "optgroup", "select", "button", "datalist", "textarea",
+    ];
     const P: &[&str] = &["p"];
     match name {
         "tr" => &["tr", "th", "td"],
@@ -116,9 +130,10 @@ fn implies_close(name: &str) -> &'static [&'static str] {
         "dd" | "dt" => &["dd", "dt"],
         "rt" | "rp" => &["rt", "rp"],
         "tbody" | "tfoot" => &["thead", "tbody"],
-        "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "address" | "article" | "aside" | "blockquote" | "details"
-        | "div" | "dl" | "fieldset" | "figcaption" | "figure" | "footer" | "form" | "header" | "hr" | "main" | "nav"
-        | "ol" | "pre" | "section" | "table" | "ul" => P,
+        "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "address" | "article" | "aside"
+        | "blockquote" | "details" | "div" | "dl" | "fieldset" | "figcaption" | "figure"
+        | "footer" | "form" | "header" | "hr" | "main" | "nav" | "ol" | "pre" | "section"
+        | "table" | "ul" => P,
         _ => &[],
     }
 }
@@ -126,8 +141,25 @@ fn implies_close(name: &str) -> &'static [&'static str] {
 fn is_void(name: &str) -> bool {
     matches!(
         name,
-        "area" | "base" | "basefont" | "br" | "col" | "command" | "embed" | "frame" | "hr" | "img" | "input"
-            | "isindex" | "keygen" | "link" | "meta" | "param" | "source" | "track" | "wbr"
+        "area"
+            | "base"
+            | "basefont"
+            | "br"
+            | "col"
+            | "command"
+            | "embed"
+            | "frame"
+            | "hr"
+            | "img"
+            | "input"
+            | "isindex"
+            | "keygen"
+            | "link"
+            | "meta"
+            | "param"
+            | "source"
+            | "track"
+            | "wbr"
     )
 }
 
@@ -167,7 +199,9 @@ pub fn tr_spans(body: &str) -> Vec<(usize, usize)> {
             continue;
         }
         let mut name_end = name_start;
-        while name_end < b.len() && !(b[name_end].is_ascii_whitespace() || b[name_end] == b'/' || b[name_end] == b'>') {
+        while name_end < b.len()
+            && !(b[name_end].is_ascii_whitespace() || b[name_end] == b'/' || b[name_end] == b'>')
+        {
             name_end += 1;
         }
         let name = body[name_start..name_end].to_ascii_lowercase();
@@ -177,7 +211,9 @@ pub fn tr_spans(body: &str) -> Vec<(usize, usize)> {
         while j < b.len() {
             match (quote, b[j]) {
                 (Some(q), c) if c == q => quote = None,
-                (None, b'"' | b'\'') if j > name_end && matches!(b[j - 1], b'=' | b' ' | b'\t' | b'\n' | b'\r') => {
+                (None, b'"' | b'\'')
+                    if j > name_end && matches!(b[j - 1], b'=' | b' ' | b'\t' | b'\n' | b'\r') =>
+                {
                     quote = Some(b[j]);
                 }
                 (None, b'>') => break,
@@ -197,7 +233,10 @@ pub fn tr_spans(body: &str) -> Vec<(usize, usize)> {
             continue;
         }
         // htmlparser2 pops while the top is any of what the tag implies closed.
-        while stack.last().is_some_and(|(n, _)| implies_close(&name).contains(&n.as_str())) {
+        while stack
+            .last()
+            .is_some_and(|(n, _)| implies_close(&name).contains(&n.as_str()))
+        {
             let entry = stack.pop().expect("the top");
             close(entry, name_end, &mut spans);
         }

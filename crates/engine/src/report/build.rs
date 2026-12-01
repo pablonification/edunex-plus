@@ -11,17 +11,18 @@ use super::json_shape::{check_path, item_shape};
 use super::kept::{Kept, KeptKind};
 use super::reread::{Outcome, PageAgain, ReadAgainInput, Reading, reproduces};
 use super::scrub::{
-    FAKE_EDUNEX_ID, FAKE_NAME, FAKE_NIM, FAKE_SIX_ID, FakePeople, MadeUp, RecordRules, Replacements, Shapes, fake_index,
-    is_person_object, name_forms, people_in_edunex, people_on_six_page, scrub_edunex_fields, scrub_patterns,
-    scrub_record_text, scrub_six_records, six_student_ids, stable_hash, student_name_on_six_page, student_numbers,
-    walk,
+    FAKE_EDUNEX_ID, FAKE_NAME, FAKE_NIM, FAKE_SIX_ID, FakePeople, MadeUp, RecordRules,
+    Replacements, Shapes, fake_index, is_person_object, name_forms, people_in_edunex,
+    people_on_six_page, scrub_edunex_fields, scrub_patterns, scrub_record_text, scrub_six_records,
+    six_student_ids, stable_hash, student_name_on_six_page, student_numbers, walk,
 };
 use crate::alerts::data::DataSource;
 use crate::sources::six::pages::SixIdentity;
 use edunex_core::json::number_to_string;
 use edunex_core::models::{
-    LogEntry, ProblemReport, ProblemReportSourcesItem, ReportAbout, ReportImpact, ReportPage, ReportPageSystem,
-    ReportProblem, ReportProblemItem, ReportProblemKind, ReportStudent, SixStudent, SkippedRow, SourceId, SourceStatus,
+    LogEntry, ProblemReport, ProblemReportSourcesItem, ReportAbout, ReportImpact, ReportPage,
+    ReportPageSystem, ReportProblem, ReportProblemItem, ReportProblemKind, ReportStudent,
+    SixStudent, SkippedRow, SourceId, SourceStatus,
 };
 use regex::{Captures, Regex};
 use serde_json::Value;
@@ -49,7 +50,11 @@ pub struct ReportInput<'a> {
 const GRADES: [&str; 10] = ["A", "A", "A", "AB", "AB", "AB", "B", "B", "BC", "C"];
 
 fn system_of(feed: &str) -> ReportPageSystem {
-    if feed.starts_with("six.") { ReportPageSystem::Six } else { ReportPageSystem::Edunex }
+    if feed.starts_with("six.") {
+        ReportPageSystem::Six
+    } else {
+        ReportPageSystem::Edunex
+    }
 }
 
 fn source_of(about: &ReportAbout) -> Option<&'static str> {
@@ -85,7 +90,10 @@ pub fn build_report(input: &ReportInput<'_>) -> ProblemReport {
             detail: s.detail.as_ref().map(|d| scrub.text(d)),
         })
         .collect();
-    let problems = chosen.iter().map(|kept| problem(input, &scrub, kept)).collect();
+    let problems = chosen
+        .iter()
+        .map(|kept| problem(input, &scrub, kept))
+        .collect();
     let log = input
         .log
         .iter()
@@ -106,25 +114,42 @@ pub fn build_report(input: &ReportInput<'_>) -> ProblemReport {
 }
 
 fn six_student(input: &ReportInput<'_>) -> Option<SixStudent> {
-    input.data.value("six.student").and_then(|v| serde_json::from_value(v).ok())
+    input
+        .data
+        .value("six.student")
+        .and_then(|v| serde_json::from_value(v).ok())
 }
 
 /// Who sent it, coarsely: what SIX's pages already say. Nothing before SIX's status page first read.
 fn student_of(input: &ReportInput<'_>) -> Option<ReportStudent> {
-    static NIM_YEAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9]{3}([0-9]{2})[0-9]{3}$").unwrap());
+    static NIM_YEAR: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^[0-9]{3}([0-9]{2})[0-9]{3}$").unwrap());
     let student = six_student(input)?;
     let entry = input
         .data
         .value("six.progress")
-        .and_then(|p| p.get("entryTerm").and_then(Value::as_str).map(str::to_string))
+        .and_then(|p| {
+            p.get("entryTerm")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        })
         .filter(|e| !e.is_empty());
-    let from_nim = NIM_YEAR.captures(&student.nim).map(|c| c[1].parse::<f64>().unwrap_or(0.0));
+    let from_nim = NIM_YEAR
+        .captures(&student.nim)
+        .map(|c| c[1].parse::<f64>().unwrap_or(0.0));
     let entry_year = match (&entry, from_nim) {
-        (Some(entry), _) => Some(entry.get(..4).and_then(|y| y.parse().ok()).unwrap_or(f64::NAN)),
+        (Some(entry), _) => Some(
+            entry
+                .get(..4)
+                .and_then(|y| y.parse().ok())
+                .unwrap_or(f64::NAN),
+        ),
         (None, Some(year)) => Some(2000.0 + year),
         (None, None) => None,
     };
-    let entry_term = entry.clone().or_else(|| entry_year.map(|y| format!("{}-1", number_to_string(y))));
+    let entry_term = entry
+        .clone()
+        .or_else(|| entry_year.map(|y| format!("{}-1", number_to_string(y))));
     Some(ReportStudent {
         program_code: student.program_code.clone(),
         program: student.program.clone(),
@@ -138,8 +163,12 @@ fn student_of(input: &ReportInput<'_>) -> Option<ReportStudent> {
 fn semester_of(entry: Option<&str>, term: &str) -> Option<f64> {
     static TERM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([0-9]{4})-([123])$").unwrap());
     let parse = |code: &str| {
-        TERM.captures(code)
-            .map(|c| (c[1].parse::<f64>().unwrap_or(0.0), c[2].parse::<f64>().unwrap_or(0.0).min(2.0)))
+        TERM.captures(code).map(|c| {
+            (
+                c[1].parse::<f64>().unwrap_or(0.0),
+                c[2].parse::<f64>().unwrap_or(0.0).min(2.0),
+            )
+        })
     };
     let (from, now) = (parse(entry?)?, parse(term)?);
     let semester = (now.0 - from.0) * 2.0 + (now.1 - from.1) + 1.0;
@@ -148,7 +177,13 @@ fn semester_of(entry: Option<&str>, term: &str) -> Option<f64> {
 
 fn path_of(url: &str) -> String {
     url::Url::parse(url)
-        .map(|u| format!("{}{}", u.path(), u.query().map(|q| format!("?{q}")).unwrap_or_default()))
+        .map(|u| {
+            format!(
+                "{}{}",
+                u.path(),
+                u.query().map(|q| format!("?{q}")).unwrap_or_default()
+            )
+        })
         .unwrap_or_default()
 }
 
@@ -162,7 +197,11 @@ fn edunex_pathname(path: &str) -> String {
 /// A row cut to its length ends in half a word or number (#301): it goes, the "…" stays.
 fn whole_words(row: &str) -> String {
     static CUT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[^\s·]*…$").unwrap());
-    if row.ends_with('…') { CUT.replace(row, "…").into_owned() } else { row.to_string() }
+    if row.ends_with('…') {
+        CUT.replace(row, "…").into_owned()
+    } else {
+        row.to_string()
+    }
 }
 
 fn six_identity(student: Option<&SixStudent>) -> Option<SixIdentity> {
@@ -184,7 +223,11 @@ fn problem(input: &ReportInput<'_>, scrub: &ReportScrubber, kept: &Kept) -> Repo
             blank: None,
         })
         .collect();
-    let pages: Vec<ReportPage> = kept.pages.iter().map(|page| scrub.page(&kept.feed, page)).collect();
+    let pages: Vec<ReportPage> = kept
+        .pages
+        .iter()
+        .map(|page| scrub.page(&kept.feed, page))
+        .collect();
     let changed = kept.kind == KeptKind::Changed;
     let who = six_identity(six_student(input).as_ref());
     let scrubbed_who = who.as_ref().map(|w| SixIdentity {
@@ -231,13 +274,22 @@ fn problem(input: &ReportInput<'_>, scrub: &ReportScrubber, kept: &Kept) -> Repo
             },
         },
     );
-    let pairs: Vec<(SkippedRow, SkippedRow)> = kept.rows.iter().cloned().zip(rows.iter().cloned()).collect();
+    let pairs: Vec<(SkippedRow, SkippedRow)> = kept
+        .rows
+        .iter()
+        .cloned()
+        .zip(rows.iter().cloned())
+        .collect();
     let cells = find_cells(&pairs, &pages);
     let item = item_of(kept, &check, &pages);
     ReportProblem {
         feed: kept.feed.clone(),
         datasets: kept.datasets.clone(),
-        kind: if changed { ReportProblemKind::Changed } else { ReportProblemKind::Skipped },
+        kind: if changed {
+            ReportProblemKind::Changed
+        } else {
+            ReportProblemKind::Skipped
+        },
         check,
         rows,
         at: kept.at,
@@ -256,7 +308,8 @@ fn item_of(kept: &Kept, check: &str, pages: &[ReportPage]) -> Option<ReportProbl
     }
     let path = check_path(check)?;
     let page = pages.iter().find(|one| {
-        one.system == ReportPageSystem::Edunex && check.starts_with(&format!("{}:", edunex_pathname(&one.path)))
+        one.system == ReportPageSystem::Edunex
+            && check.starts_with(&format!("{}:", edunex_pathname(&one.path)))
     })?;
     let (at, shape) = item_shape(&page.body, &path)?;
     Some(ReportProblemItem { at, shape })
@@ -264,7 +317,11 @@ fn item_of(kept: &Kept, check: &str, pages: &[ReportPage]) -> Option<ReportProbl
 
 /// What it cost the Student. A page whose layout changed keeps the data from the last read that stored it.
 fn impact_of(input: &ReportInput<'_>, kept: &Kept) -> ReportImpact {
-    let stored: Vec<f64> = kept.affects.iter().filter_map(|name| input.data.fetched_at(name)).collect();
+    let stored: Vec<f64> = kept
+        .affects
+        .iter()
+        .filter_map(|name| input.data.fetched_at(name))
+        .collect();
     let blank = kept.rows.iter().filter(|r| r.blank == Some(true)).count();
     let last = (kept.kind == KeptKind::Changed && !stored.is_empty())
         .then(|| stored.iter().copied().fold(f64::NEG_INFINITY, f64::max));
@@ -328,13 +385,16 @@ impl ReportScrubber {
     }
 
     fn made_up_grade(&self, key: &str) -> String {
-        GRADES[(self.roll(&format!("grade:{key}")) * GRADES.len() as f64).floor() as usize].to_string()
+        GRADES[(self.roll(&format!("grade:{key}")) * GRADES.len() as f64).floor() as usize]
+            .to_string()
     }
 
     /// Who the pages are about and whom they name, each with their made-up stand-in.
     fn learn(&mut self, input: &ReportInput<'_>, kept: &[&Kept]) {
-        let pages: Vec<(&str, &crate::sources::source::KeptPage)> =
-            kept.iter().flat_map(|k| k.pages.iter().map(move |p| (k.feed.as_str(), p))).collect();
+        let pages: Vec<(&str, &crate::sources::source::KeptPage)> = kept
+            .iter()
+            .flat_map(|k| k.pages.iter().map(move |p| (k.feed.as_str(), p)))
+            .collect();
         let six: Vec<&crate::sources::source::KeptPage> = pages
             .iter()
             .filter(|(feed, _)| system_of(feed) == ReportPageSystem::Six)
@@ -349,20 +409,30 @@ impl ReportScrubber {
         let words: Vec<String> = kept
             .iter()
             .flat_map(|k| {
-                std::iter::once(k.check.clone()).chain(k.rows.iter().flat_map(|r| [r.row.clone(), r.why.clone()]))
+                std::iter::once(k.check.clone())
+                    .chain(k.rows.iter().flat_map(|r| [r.row.clone(), r.why.clone()]))
             })
             .chain(input.log.iter().map(|e| e.message.clone()))
             .collect();
         let words = words.join("\n");
         let student = six_student(input);
         let account = input.data.value("edunex.account");
-        let account_field = |field: &str| account.as_ref().and_then(|a| a.get(field)).and_then(Value::as_str).map(str::to_string);
+        let account_field = |field: &str| {
+            account
+                .as_ref()
+                .and_then(|a| a.get(field))
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        };
 
         let mut names: Vec<String> = Vec::new();
-        for name in [student.as_ref().map(|s| s.name.clone()), account_field("name")]
-            .into_iter()
-            .flatten()
-            .chain(six.iter().filter_map(|p| student_name_on_six_page(&p.body)))
+        for name in [
+            student.as_ref().map(|s| s.name.clone()),
+            account_field("name"),
+        ]
+        .into_iter()
+        .flatten()
+        .chain(six.iter().filter_map(|p| student_name_on_six_page(&p.body)))
         {
             push_unique(&mut names, name);
         }
@@ -375,10 +445,13 @@ impl ReportScrubber {
 
         // The Student's own number first (theirs is in each SIX address), then anyone else's.
         let mut nims: Vec<String> = Vec::new();
-        for nim in [student.as_ref().map(|s| s.nim.clone()), account_field("nim")]
-            .into_iter()
-            .flatten()
-            .chain(pages.iter().flat_map(|(_, p)| student_numbers(&p.url)))
+        for nim in [
+            student.as_ref().map(|s| s.nim.clone()),
+            account_field("nim"),
+        ]
+        .into_iter()
+        .flatten()
+        .chain(pages.iter().flat_map(|(_, p)| student_numbers(&p.url)))
         {
             push_unique(&mut nims, nim);
         }
@@ -400,7 +473,10 @@ impl ReportScrubber {
             .as_ref()
             .map(|s| s.student_id.clone())
             .into_iter()
-            .chain(six.iter().flat_map(|p| six_student_ids(&format!("{}\n{}", p.url, p.body))))
+            .chain(
+                six.iter()
+                    .flat_map(|p| six_student_ids(&format!("{}\n{}", p.url, p.body))),
+            )
         {
             push_unique(&mut six_ids, id);
         }
@@ -409,13 +485,19 @@ impl ReportScrubber {
         }
 
         // Edunex's ids for the Student, on the records that are theirs, and in their notifications' address.
-        static NOTIFICATIONS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"/notifications/([0-9]+)").unwrap());
+        static NOTIFICATIONS: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"/notifications/([0-9]+)").unwrap());
         let mut edunex_ids: Vec<String> = Vec::new();
         let addresses: Vec<String> = pages
             .iter()
             .map(|(_, p)| p.url.clone())
             .chain(std::iter::once(words.clone()))
-            .chain(input.statuses.iter().map(|s| s.detail.clone().unwrap_or_default()))
+            .chain(
+                input
+                    .statuses
+                    .iter()
+                    .map(|s| s.detail.clone().unwrap_or_default()),
+            )
             .collect();
         for caps in NOTIFICATIONS.captures_iter(&addresses.join("\n")) {
             push_unique(&mut edunex_ids, caps[1].to_string());
@@ -423,11 +505,15 @@ impl ReportScrubber {
         for answer in &answers {
             walk(answer, &mut |o| {
                 if !is_person_object(o)
-                    || !(nims.contains(&js_string(o.get("code"))) || names.contains(&js_string(o.get("name"))))
+                    || !(nims.contains(&js_string(o.get("code")))
+                        || names.contains(&js_string(o.get("name"))))
                 {
                     return;
                 }
-                let mut ids: Vec<&Value> = ["id", "user_id", "student_id"].iter().filter_map(|k| o.get(*k)).collect();
+                let mut ids: Vec<&Value> = ["id", "user_id", "student_id"]
+                    .iter()
+                    .filter_map(|k| o.get(*k))
+                    .collect();
                 if let Some(Value::Array(list)) = o.get("student_ids") {
                     ids.extend(list.iter());
                 }
@@ -454,7 +540,12 @@ impl ReportScrubber {
             .and_then(|o| o.as_object().cloned())
             .map(|o| {
                 o.values()
-                    .filter_map(|outline| outline.get("lecturer").and_then(Value::as_str).map(str::to_string))
+                    .filter_map(|outline| {
+                        outline
+                            .get("lecturer")
+                            .and_then(Value::as_str)
+                            .map(str::to_string)
+                    })
                     .collect()
             })
             .unwrap_or_default();
@@ -478,13 +569,19 @@ impl ReportScrubber {
 
     /// A check's or a row's words.
     fn text(&self, text: &str) -> String {
-        scrub_patterns(&self.known.apply(&scrub_record_text(text, self)), &mut self.shapes.borrow_mut())
+        scrub_patterns(
+            &self.known.apply(&scrub_record_text(text, self)),
+            &mut self.shapes.borrow_mut(),
+        )
     }
 
     /// A line of the app's log: no home folder says whose it is, no id in an address says whose it was.
     fn log(&self, text: &str) -> String {
         static HOME: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r#"(/Users/|/home/|[A-Za-z]:\\(?:Users|Documents and Settings)\\)[^/\\\s"'<>]+"#).unwrap()
+            Regex::new(
+                r#"(/Users/|/home/|[A-Za-z]:\\(?:Users|Documents and Settings)\\)[^/\\\s"'<>]+"#,
+            )
+            .unwrap()
         });
         let text = self.text(text);
         let text = HOME.replace_all(&text, "${1}~");
@@ -505,7 +602,12 @@ impl ReportScrubber {
                 &self.known.apply(&scrub_six_records(&page.body, self)),
                 &mut self.shapes.borrow_mut(),
             );
-            return ReportPage { system, path, status, body };
+            return ReportPage {
+                system,
+                path,
+                status,
+                body,
+            };
         }
         let Some(answer) = parse_json(&page.body) else {
             // Something other than data (Edunex's own error page): its words, as for any text.
@@ -530,7 +632,12 @@ impl ReportScrubber {
                 self.value(&pretty(&answer))
             }
         };
-        ReportPage { system, path, status, body }
+        ReportPage {
+            system,
+            path,
+            status,
+            body,
+        }
     }
 }
 
@@ -547,7 +654,9 @@ impl RecordRules for ReportScrubber {
             return Some(fake.clone());
         }
         let fake = fake_index(real, self.roll(&format!("index:{real}")));
-        self.indexes.borrow_mut().insert(real.to_string(), fake.clone());
+        self.indexes
+            .borrow_mut()
+            .insert(real.to_string(), fake.clone());
         Some(fake)
     }
     fn makes_up_indexes(&self) -> bool {
@@ -561,7 +670,11 @@ impl MadeUp for ReportScrubber {
     }
     fn number(&self, real: f64, key: &str) -> f64 {
         let fake = 40.0 + 60.0 * self.roll(&format!("score:{key}:{}", number_to_string(real)));
-        if real.fract() == 0.0 { (fake + 0.5).floor() } else { ((fake * 100.0) + 0.5).floor() / 100.0 }
+        if real.fract() == 0.0 {
+            (fake + 0.5).floor()
+        } else {
+            ((fake * 100.0) + 0.5).floor() / 100.0
+        }
     }
 }
 
@@ -571,8 +684,15 @@ fn zero_ids(text: &str) -> String {
     RUN.replace_all(text, |c: &Captures| {
         let m = c.get(1).unwrap();
         let after = text[m.end()..].chars().next();
-        let ends = after.is_none_or(|n| matches!(n, '/' | '?' | '#' | '&' | '"' | '\'' | ')') || crate::alerts::shared::js::is_space(n));
-        if ends { format!("/{}", "0".repeat(m.as_str().len())) } else { c[0].to_string() }
+        let ends = after.is_none_or(|n| {
+            matches!(n, '/' | '?' | '#' | '&' | '"' | '\'' | ')')
+                || crate::alerts::shared::js::is_space(n)
+        });
+        if ends {
+            format!("/{}", "0".repeat(m.as_str().len()))
+        } else {
+            c[0].to_string()
+        }
     })
     .into_owned()
 }
@@ -619,7 +739,10 @@ fn write_pretty(out: &mut String, value: &Value, depth: usize) {
                 return;
             }
             let mut keys: Vec<&String> = map.keys().collect();
-            let mut indices: Vec<(u32, &String)> = keys.iter().filter_map(|k| array_index(k).map(|n| (n, *k))).collect();
+            let mut indices: Vec<(u32, &String)> = keys
+                .iter()
+                .filter_map(|k| array_index(k).map(|n| (n, *k)))
+                .collect();
             indices.sort();
             keys.retain(|k| array_index(k).is_none());
             let ordered: Vec<&String> = indices.into_iter().map(|(_, k)| k).chain(keys).collect();

@@ -53,7 +53,12 @@ impl Refusal {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Posted {
     /// Filed: its id there, the token for the Student's story, its public issue, and whether it was there before.
-    Filed { id: String, note_token: String, issue: Option<ReportIssue>, duplicate: bool },
+    Filed {
+        id: String,
+        note_token: String,
+        issue: Option<ReportIssue>,
+        duplicate: bool,
+    },
     /// The relay kept it and files it itself later.
     Stored,
     /// Not taken, and posting it again won't change that.
@@ -65,10 +70,19 @@ pub enum Posted {
 /// The relay's address as the app may use it: https, nothing after the host and path. None: no relay.
 pub fn relay_base(address: &str) -> Option<String> {
     let url = url::Url::parse(address).ok()?;
-    if url.scheme() != "https" || !url.username().is_empty() || url.password().is_some() || url.query().is_some() || url.fragment().is_some() {
+    if url.scheme() != "https"
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
         return None;
     }
-    Some(format!("{}{}", url.origin().ascii_serialization(), url.path().trim_end_matches('/')))
+    Some(format!(
+        "{}{}",
+        url.origin().ascii_serialization(),
+        url.path().trim_end_matches('/')
+    ))
 }
 
 pub fn post_report(relay: &Relay, envelope: &Envelope<'_>) -> Posted {
@@ -93,8 +107,14 @@ pub fn post_report(relay: &Relay, envelope: &Envelope<'_>) -> Posted {
 
 fn filed(body: &str) -> Option<Posted> {
     let value: Value = serde_json::from_str(body).ok()?;
-    let id = value.get("id")?.as_str().filter(|s| (1..=100).contains(&s.chars().count()))?;
-    let token = value.get("noteToken")?.as_str().filter(|s| (1..=500).contains(&s.chars().count()))?;
+    let id = value
+        .get("id")?
+        .as_str()
+        .filter(|s| (1..=100).contains(&s.chars().count()))?;
+    let token = value
+        .get("noteToken")?
+        .as_str()
+        .filter(|s| (1..=500).contains(&s.chars().count()))?;
     let issue = match value.get("issue")? {
         Value::Null => None,
         other => Some(serde_json::from_value::<ReportIssue>(other.clone()).ok()?),
@@ -120,8 +140,12 @@ pub enum NoteAnswer {
 }
 
 pub fn post_note(relay: &Relay, id: &str, token: &str, note: &str) -> NoteAnswer {
-    let path = format!("/v1/reports/{}/note", crate::alerts::phone::encode_component(id));
-    let body = edunex_core::json::to_string(&serde_json::json!({ "note": note })).unwrap_or_default();
+    let path = format!(
+        "/v1/reports/{}/note",
+        crate::alerts::phone::encode_component(id)
+    );
+    let body =
+        edunex_core::json::to_string(&serde_json::json!({ "note": note })).unwrap_or_default();
     let Some(answer) = post(relay, &path, body, Some(token)) else {
         return NoteAnswer::Later {
             offline: true,
@@ -158,23 +182,44 @@ fn otherwise(answer: &Answer) -> Posted {
         .as_ref()
         .and_then(|r| r.get("found"))
         .and_then(Value::as_array)
-        .map(|f| f.iter().filter_map(|s| s.as_str().map(str::to_string)).collect())
+        .map(|f| {
+            f.iter()
+                .filter_map(|s| s.as_str().map(str::to_string))
+                .collect()
+        })
         .unwrap_or_default();
-    let error = refusal.as_ref().and_then(|r| r.get("error")).and_then(Value::as_str);
+    let error = refusal
+        .as_ref()
+        .and_then(|r| r.get("error"))
+        .and_then(Value::as_str);
     match answer.status {
         503 if error == Some("later") => Posted::Stored,
-        400 => Posted::Refused { reason: Refusal::Invalid, found },
-        413 => Posted::Refused { reason: Refusal::TooBig, found },
-        422 => Posted::Refused { reason: Refusal::Personal, found },
+        400 => Posted::Refused {
+            reason: Refusal::Invalid,
+            found,
+        },
+        413 => Posted::Refused {
+            reason: Refusal::TooBig,
+            found,
+        },
+        422 => Posted::Refused {
+            reason: Refusal::Personal,
+            found,
+        },
         status => {
             let seconds: f64 = answer
                 .retry_after
                 .as_deref()
-                .map(|s| crate::alerts::shared::js::trim(s).parse().unwrap_or(f64::NAN))
+                .map(|s| {
+                    crate::alerts::shared::js::trim(s)
+                        .parse()
+                        .unwrap_or(f64::NAN)
+                })
                 .unwrap_or(f64::NAN);
             Posted::Later {
                 offline: false,
-                after: (status == 429 && seconds.is_finite() && seconds > 0.0).then(|| seconds * 1000.0),
+                after: (status == 429 && seconds.is_finite() && seconds > 0.0)
+                    .then_some(seconds * 1000.0),
             }
         }
     }

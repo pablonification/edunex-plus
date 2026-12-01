@@ -7,7 +7,9 @@ use super::shared::attendance::{CountedIn, counted_in, is_exam_activity};
 use super::shared::schedule::{hand_in_meetings, task_windows};
 use super::shared::time::{MINUTE, WIB, clock_time, fields};
 use super::{AlertDraft, Context, PlannedAlert, text};
-use edunex_core::models::{AlertCheckIn, AlertKind, ClassSession, Route, SixCheckInState, SixStudent, SourceId};
+use edunex_core::models::{
+    AlertCheckIn, AlertKind, ClassSession, Route, SixCheckInState, SixStudent, SourceId,
+};
 use std::collections::HashMap;
 
 const CLOSING_LEAD: f64 = 15.0 * MINUTE;
@@ -36,7 +38,9 @@ pub fn six_check_in(ctx: &Context<'_>) -> Vec<PlannedAlert> {
         .collect();
     let mut planned = Vec::new();
     for (id, check) in ctx.data.check_in().into_iter().flat_map(|c| c.iter()) {
-        let Some(session) = sessions.get(id.as_str()) else { continue };
+        let Some(session) = sessions.get(id.as_str()) else {
+            continue;
+        };
         if check.state != SixCheckInState::Open {
             continue;
         }
@@ -45,7 +49,10 @@ pub fn six_check_in(ctx: &Context<'_>) -> Vec<PlannedAlert> {
             kind,
             source: SourceId::Six,
             title: text(title, vec![("course", (&session.course_code).into())]),
-            body: Some(text("alert.checkIn.body", vec![("time", clock_time(ctx.zone, session.end).into())])),
+            body: Some(text(
+                "alert.checkIn.body",
+                vec![("time", clock_time(ctx.zone, session.end).into())],
+            )),
             target: Route::Home {},
             check_in: Some(AlertCheckIn {
                 meeting_id: id.clone(),
@@ -54,7 +61,11 @@ pub fn six_check_in(ctx: &Context<'_>) -> Vec<PlannedAlert> {
             urgent: Some(true),
         };
         planned.push(PlannedAlert {
-            draft: make(format!("six.checkIn:{id}"), AlertKind::PresenceOpen, "alert.checkIn"),
+            draft: make(
+                format!("six.checkIn:{id}"),
+                AlertKind::PresenceOpen,
+                "alert.checkIn",
+            ),
             at: check.since,
             until: session.end + CHECK_IN_LATE,
         });
@@ -64,7 +75,11 @@ pub fn six_check_in(ctx: &Context<'_>) -> Vec<PlannedAlert> {
             continue;
         }
         planned.push(PlannedAlert {
-            draft: make(format!("six.checkInClosing:{id}"), AlertKind::PresenceClosing, "alert.checkInClosing"),
+            draft: make(
+                format!("six.checkInClosing:{id}"),
+                AlertKind::PresenceClosing,
+                "alert.checkInClosing",
+            ),
             at: closing,
             until: session.end,
         });
@@ -84,13 +99,23 @@ pub fn six_class_start(ctx: &Context<'_>) -> Vec<PlannedAlert> {
     // As the class-soon alert: not an exam, nor SIX's meeting that stands for handing in a Task.
     let hand_in = hand_in_meetings(&task_windows(presence, schedule, tasks));
     let counts_in_six = |code: &str| {
-        let six = courses.iter().find(|c| c.code == code).and_then(|c| c.attendance.as_ref());
-        let sessions = presence.and_then(|p| p.get(code)).map_or(&[][..], Vec::as_slice);
-        matches!(counted_in(six, sessions, ctx.now), CountedIn::Six | CountedIn::Both)
+        let six = courses
+            .iter()
+            .find(|c| c.code == code)
+            .and_then(|c| c.attendance.as_ref());
+        let sessions = presence
+            .and_then(|p| p.get(code))
+            .map_or(&[][..], Vec::as_slice);
+        matches!(
+            counted_in(six, sessions, ctx.now),
+            CountedIn::Six | CountedIn::Both
+        )
     };
     schedule
         .iter()
-        .filter(|s| s.no_meeting.is_none() && !is_exam_activity(&s.activity) && !hand_in.contains(&s.id))
+        .filter(|s| {
+            s.no_meeting.is_none() && !is_exam_activity(&s.activity) && !hand_in.contains(&s.id)
+        })
         .filter(|s| {
             let waiting = ctx
                 .data
@@ -101,10 +126,17 @@ pub fn six_class_start(ctx: &Context<'_>) -> Vec<PlannedAlert> {
         })
         .map(|s| PlannedAlert {
             draft: AlertDraft {
-                id: format!("six.classStart:{}:{}", s.id, edunex_core::json::number_to_string(s.start)),
+                id: format!(
+                    "six.classStart:{}:{}",
+                    s.id,
+                    edunex_core::json::number_to_string(s.start)
+                ),
                 kind: AlertKind::PresenceOpen,
                 source: SourceId::Six,
-                title: text("mobile.alert.classStarted", vec![("course", (&s.course_code).into())]),
+                title: text(
+                    "mobile.alert.classStarted",
+                    vec![("course", (&s.course_code).into())],
+                ),
                 body: Some(text(
                     "mobile.alert.classStarted.body",
                     vec![("time", clock_time(ctx.zone, s.end).into())],

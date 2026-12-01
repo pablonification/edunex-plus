@@ -61,7 +61,11 @@ pub fn item_shape(body: &str, path: &[String]) -> Option<(String, String)> {
     } else {
         lines
     };
-    let at = if to.is_empty() { "(the whole answer)".to_string() } else { to.join(".") };
+    let at = if to.is_empty() {
+        "(the whole answer)".to_string()
+    } else {
+        to.join(".")
+    };
     Some((at, shape.join("\n")))
 }
 
@@ -77,7 +81,11 @@ fn type_of(value: &Value) -> &'static str {
 
 /// `value`'s shape as lines, the first without its indent; `route`: what's left of the check's path.
 fn render(value: &Value, route: Option<&[&str]>, indent: &str, depth: usize) -> Vec<String> {
-    let mark = if route.is_some_and(<[&str]>::is_empty) { MARK } else { "" };
+    let mark = if route.is_some_and(<[&str]>::is_empty) {
+        MARK
+    } else {
+        ""
+    };
     let inner = format!("{indent}  ");
     let (next, rest): (Option<&str>, &[&str]) = match route {
         Some([first, rest @ ..]) => (Some(first), rest),
@@ -88,8 +96,13 @@ fn render(value: &Value, route: Option<&[&str]>, indent: &str, depth: usize) -> 
             if items.is_empty() {
                 return vec![format!("[]{mark}")];
             }
-            let named = next.is_some_and(|n| is_index(n) && n.parse::<usize>().is_ok_and(|i| i < items.len()));
-            let index = if named { next.unwrap().parse::<usize>().unwrap() } else { 0 };
+            let named = next
+                .is_some_and(|n| is_index(n) && n.parse::<usize>().is_ok_and(|i| i < items.len()));
+            let index = if named {
+                next.unwrap().parse::<usize>().unwrap()
+            } else {
+                0
+            };
             let label = format!(
                 "{} {}, item {index}:",
                 items.len(),
@@ -98,7 +111,8 @@ fn render(value: &Value, route: Option<&[&str]>, indent: &str, depth: usize) -> 
             if depth >= DEPTH && !named {
                 return vec![format!("[{label} …]{mark}")];
             }
-            let mut lines = render(&items[index], named.then_some(rest), &inner, depth + 1).into_iter();
+            let mut lines =
+                render(&items[index], named.then_some(rest), &inner, depth + 1).into_iter();
             let first = lines.next().unwrap_or_default();
             let mut out = vec![format!("[{label}{mark}"), format!("{inner}{first}")];
             out.extend(lines);
@@ -108,7 +122,10 @@ fn render(value: &Value, route: Option<&[&str]>, indent: &str, depth: usize) -> 
         Value::Object(fields) => {
             if depth >= DEPTH && next.is_none() {
                 let n = fields.len();
-                return vec![format!("{{{n} {} …}}{mark}", if n == 1 { "field" } else { "fields" })];
+                return vec![format!(
+                    "{{{n} {} …}}{mark}",
+                    if n == 1 { "field" } else { "fields" }
+                )];
             }
             let mut out = vec![format!("{{{mark}")];
             for (key, field) in fields.iter().take(FIELDS) {

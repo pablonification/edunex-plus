@@ -29,7 +29,9 @@ pub struct SlotMarks {
 }
 
 fn same_slot(s: &ClassSession, slot: &Slot) -> bool {
-    wib_weekday(s.start) == slot.weekday && wib_minutes(s.start) == slot.start && s.end - s.start == slot.length
+    wib_weekday(s.start) == slot.weekday
+        && wib_minutes(s.start) == slot.start
+        && s.end - s.start == slot.length
 }
 
 /// The most common room among sessions; None when there's no clear one (fewer than two).
@@ -45,12 +47,20 @@ fn usual_room(sessions: &[&ClassSession]) -> Option<String> {
         }
     }
     let mut ranked: Vec<(&str, usize)> = order.iter().map(|r| (*r, counts[r])).collect();
-    sort_by(&mut ranked, &|a: &(&str, usize), b: &(&str, usize)| b.1.cmp(&a.1));
-    ranked.first().filter(|best| best.1 >= 2).map(|best| best.0.to_string())
+    sort_by(&mut ranked, &|a: &(&str, usize), b: &(&str, usize)| {
+        b.1.cmp(&a.1)
+    });
+    ranked
+        .first()
+        .filter(|best| best.1 >= 2)
+        .map(|best| best.0.to_string())
 }
 
 /// `groupBy`: groups in the order their first item came.
-fn group_by<'a>(items: &[&'a ClassSession], key: impl Fn(&ClassSession) -> String) -> Vec<Vec<&'a ClassSession>> {
+fn group_by<'a>(
+    items: &[&'a ClassSession],
+    key: impl Fn(&ClassSession) -> String,
+) -> Vec<Vec<&'a ClassSession>> {
     let mut order: Vec<String> = Vec::new();
     let mut groups: HashMap<String, Vec<&'a ClassSession>> = HashMap::new();
     for item in items {
@@ -60,7 +70,10 @@ fn group_by<'a>(items: &[&'a ClassSession], key: impl Fn(&ClassSession) -> Strin
         }
         groups.entry(k).or_default().push(item);
     }
-    order.into_iter().map(|k| groups.remove(&k).unwrap_or_default()).collect()
+    order
+        .into_iter()
+        .map(|k| groups.remove(&k).unwrap_or_default())
+        .collect()
 }
 
 /// `slotMarks`: how SIX's regular meetings sit against their course's usual weekly slot(s).
@@ -68,7 +81,11 @@ pub fn slot_marks(schedule: &[ClassSession]) -> SlotMarks {
     let mut marks = SlotMarks::default();
     let all: Vec<&ClassSession> = schedule.iter().collect();
     for sessions in group_by(&all, |s| s.course_code.clone()) {
-        let regular: Vec<&ClassSession> = sessions.iter().copied().filter(|s| !is_exam_activity(&s.activity)).collect();
+        let regular: Vec<&ClassSession> = sessions
+            .iter()
+            .copied()
+            .filter(|s| !is_exam_activity(&s.activity))
+            .collect();
         let slots: Vec<Slot> = usual_slots(&regular)
             .into_iter()
             .filter(|slot| regular.iter().filter(|s| same_slot(s, slot)).count() >= 2)
@@ -83,8 +100,7 @@ pub fn slot_marks(schedule: &[ClassSession]) -> SlotMarks {
             end: slot.start + slot.length / MINUTE,
             room: room.clone(),
         };
-        let other_room =
-            |s: &ClassSession| room.is_some() && s.room.is_some() && s.room != room;
+        let other_room = |s: &ClassSession| room.is_some() && s.room.is_some() && s.room != room;
         for week in group_by(&sessions, |s| week_start(&wib_day(s.start))) {
             let held = |slot: &Slot| {
                 week.iter().any(|s| {
@@ -96,8 +112,11 @@ pub fn slot_marks(schedule: &[ClassSession]) -> SlotMarks {
                 })
             };
             let mut free: Vec<Slot> = slots.iter().copied().filter(|slot| !held(slot)).collect();
-            let mut regular_week: Vec<&ClassSession> =
-                week.iter().copied().filter(|x| !is_exam_activity(&x.activity)).collect();
+            let mut regular_week: Vec<&ClassSession> = week
+                .iter()
+                .copied()
+                .filter(|x| !is_exam_activity(&x.activity))
+                .collect();
             sort_by(&mut regular_week, &by_start);
             let mut off: Vec<&ClassSession> = Vec::new();
             for s in regular_week {
@@ -122,9 +141,12 @@ pub fn slot_marks(schedule: &[ClassSession]) -> SlotMarks {
             }
             // Then another weekday, standing in for the nearest usual meeting that didn't happen.
             for s in elsewhere {
-                let distance = |slot: &Slot| (usual(slot).weekday - monday_index(&wib_day(s.start))).abs();
+                let distance =
+                    |slot: &Slot| (usual(slot).weekday - monday_index(&wib_day(s.start))).abs();
                 let mut ranked: Vec<Slot> = free.clone();
-                sort_by(&mut ranked, &|a: &Slot, b: &Slot| distance(a).cmp(&distance(b)));
+                sort_by(&mut ranked, &|a: &Slot, b: &Slot| {
+                    distance(a).cmp(&distance(b))
+                });
                 match ranked.first() {
                     Some(nearest) => {
                         let nearest = *nearest;
@@ -220,29 +242,46 @@ pub fn task_windows<'a>(
                 })
                 .collect();
             sort_by(&mut six, &|a: &&ClassSession, b: &&ClassSession| {
-                (overlap(b) - overlap(a)).partial_cmp(&0.0).unwrap_or(Ordering::Equal)
+                (overlap(b) - overlap(a))
+                    .partial_cmp(&0.0)
+                    .unwrap_or(Ordering::Equal)
             });
             // The Task is worked out as TS does, though only SIX's meeting is read here.
             let _ = presence_action(p, tasks);
-            windows.push((p.opens_at, TaskWindow { six: six.first().copied() }));
+            windows.push((
+                p.opens_at,
+                TaskWindow {
+                    six: six.first().copied(),
+                },
+            ));
         }
     }
-    sort_by(&mut windows, &|a: &(f64, TaskWindow), b: &(f64, TaskWindow)| {
-        (a.0 - b.0).partial_cmp(&0.0).unwrap_or(Ordering::Equal)
-    });
+    sort_by(
+        &mut windows,
+        &|a: &(f64, TaskWindow), b: &(f64, TaskWindow)| {
+            (a.0 - b.0).partial_cmp(&0.0).unwrap_or(Ordering::Equal)
+        },
+    );
     windows.into_iter().map(|(_, w)| w).collect()
 }
 
 /// SIX's meetings that stand for a Task window.
 pub fn hand_in_meetings(windows: &[TaskWindow<'_>]) -> HashSet<String> {
-    windows.iter().filter_map(|w| w.six.map(|s| s.id.clone())).collect()
+    windows
+        .iter()
+        .filter_map(|w| w.six.map(|s| s.id.clone()))
+        .collect()
 }
 
 /// SIX's roomless meetings that stand for a Task window (`handInCopies`).
 pub fn hand_in_copies(windows: &[TaskWindow<'_>]) -> HashSet<String> {
     windows
         .iter()
-        .filter_map(|w| w.six.filter(|s| s.room.as_deref().is_none_or(str::is_empty)).map(|s| s.id.clone()))
+        .filter_map(|w| {
+            w.six
+                .filter(|s| s.room.as_deref().is_none_or(str::is_empty))
+                .map(|s| s.id.clone())
+        })
         .collect()
 }
 
@@ -253,8 +292,12 @@ pub struct SessionChange<'a> {
 }
 
 /// `sessionChanges`.
-pub fn session_changes<'a>(previous: &'a [ClassSession], next: &'a [ClassSession]) -> Vec<SessionChange<'a>> {
-    let before: HashMap<&str, &ClassSession> = previous.iter().map(|s| (s.id.as_str(), s)).collect();
+pub fn session_changes<'a>(
+    previous: &'a [ClassSession],
+    next: &'a [ClassSession],
+) -> Vec<SessionChange<'a>> {
+    let before: HashMap<&str, &ClassSession> =
+        previous.iter().map(|s| (s.id.as_str(), s)).collect();
     let mut changes = Vec::new();
     for after in next {
         let Some(old) = before.get(after.id.as_str()) else {
@@ -262,7 +305,8 @@ pub fn session_changes<'a>(previous: &'a [ClassSession], next: &'a [ClassSession
         };
         let time = old.start != after.start || old.end != after.end;
         let new_room = after.room.as_deref().filter(|r| !r.is_empty());
-        let room = old.room.as_deref().unwrap_or("") != after.room.as_deref().unwrap_or("") && new_room.is_some();
+        let room = old.room.as_deref().unwrap_or("") != after.room.as_deref().unwrap_or("")
+            && new_room.is_some();
         if time || room {
             changes.push(SessionChange { before: old, after });
         }

@@ -31,7 +31,9 @@ pub use detectors::{DETECTORS, SIX_CLASS_START};
 pub use shared::time::LocalZone;
 pub use tasks::new_task_alert;
 
-use edunex_core::models::{AlertCheckIn, AlertKind, AlertText, AlertTextVarsValue, Route, Settings, SourceId};
+use edunex_core::models::{
+    AlertCheckIn, AlertKind, AlertText, AlertTextVarsValue, Route, Settings, SourceId,
+};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -96,7 +98,9 @@ pub struct Detector {
 
 impl std::fmt::Debug for Detector {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Detector").field("name", &self.name).finish()
+        f.debug_struct("Detector")
+            .field("name", &self.name)
+            .finish()
     }
 }
 

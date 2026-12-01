@@ -6,7 +6,9 @@
 use edunex_core::models::{AlertKind, QuietHours, Route, Settings, SourceId};
 use edunex_engine::alerts::center::{AlertCenter, GROUP_WINDOW, HEARTBEAT, Now};
 use edunex_engine::alerts::phone::{phone_time, quiet_until, sequence_id};
-use edunex_engine::alerts::{AlertDraft, DETECTORS, LocalZone, MemoryData, PlannedAlert, new_task_alert};
+use edunex_engine::alerts::{
+    AlertDraft, DETECTORS, LocalZone, MemoryData, PlannedAlert, new_task_alert,
+};
 use edunex_engine::store::MemoryStorage;
 use proptest::prelude::*;
 use serde_json::{Value, json};
@@ -38,11 +40,20 @@ fn task(id: u32, due: f64, opens: Option<f64>) -> Value {
 
 /// A center over these datasets, started, its first sync taken in.
 fn started(data: &mut MemoryData, tasks: Vec<Value>, now: f64) -> AlertCenter {
-    let mut center = AlertCenter::new(DETECTORS.iter().collect(), Arc::new(MemoryStorage::default()), LocalZone::default());
+    let mut center = AlertCenter::new(
+        DETECTORS.iter().collect(),
+        Arc::new(MemoryStorage::default()),
+        LocalZone::default(),
+    );
     let s = settings();
-    data.values.insert("edunex.tasks".into(), Value::Array(tasks.clone()));
+    data.values
+        .insert("edunex.tasks".into(), Value::Array(tasks.clone()));
     center.load(data);
-    center.start(&Now { data, settings: &s, now });
+    center.start(&Now {
+        data,
+        settings: &s,
+        now,
+    });
     center
 }
 

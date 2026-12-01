@@ -35,10 +35,17 @@ pub fn new_grades(change: &Change<'_>, _ctx: &Context<'_>) -> Vec<AlertDraft> {
                 ),
                 Some(from) => text(
                     "alert.grade.changed",
-                    vec![("course", (&c.code).into()), ("from", from.into()), ("grade", (&c.to).into())],
+                    vec![
+                        ("course", (&c.code).into()),
+                        ("from", from.into()),
+                        ("grade", (&c.to).into()),
+                    ],
                 ),
             },
-            body: Some(text("alert.grade.body", vec![("name", (&c.name).into()), ("ipk", (&ipk).into())])),
+            body: Some(text(
+                "alert.grade.body",
+                vec![("name", (&c.name).into()), ("ipk", (&ipk).into())],
+            )),
             target: Route::Grades {},
             check_in: None,
             urgent: None,
@@ -63,7 +70,12 @@ pub fn questionnaire_reminder(ctx: &Context<'_>) -> Vec<PlannedAlert> {
         .terms
         .iter()
         .find(|t| Some(&t.term) == term.as_ref())
-        .map_or(0, |t| t.courses.iter().filter(|c| c.standing == Standing::Pending).count());
+        .map_or(0, |t| {
+            t.courses
+                .iter()
+                .filter(|c| c.standing == Standing::Pending)
+                .count()
+        });
     // `!term` in TS: an empty term is none.
     let Some(term) = term.filter(|t| !t.is_empty()) else {
         return Vec::new();
@@ -73,7 +85,8 @@ pub fn questionnaire_reminder(ctx: &Context<'_>) -> Vec<PlannedAlert> {
     }
     let mut planned = Vec::new();
     for event in &calendar.events {
-        if event.kind != CalendarKind::Questionnaire || event.term.as_deref() != Some(term.as_str()) {
+        if event.kind != CalendarKind::Questionnaire || event.term.as_deref() != Some(term.as_str())
+        {
             continue;
         }
         let mut remind = |at: f64, which: &str| {
@@ -82,8 +95,15 @@ pub fn questionnaire_reminder(ctx: &Context<'_>) -> Vec<PlannedAlert> {
                     id: format!("grade.questionnaire:{}:{which}", event.id),
                     kind: AlertKind::Grade,
                     source: SourceId::Itb,
-                    title: bare(if which == "open" { "alert.questionnaire.open" } else { "alert.questionnaire.closing" }),
-                    body: Some(text("alert.questionnaire.body", vec![("count", pending.into())])),
+                    title: bare(if which == "open" {
+                        "alert.questionnaire.open"
+                    } else {
+                        "alert.questionnaire.closing"
+                    }),
+                    body: Some(text(
+                        "alert.questionnaire.body",
+                        vec![("count", pending.into())],
+                    )),
                     target: Route::Grades {},
                     check_in: None,
                     urgent: None,

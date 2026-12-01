@@ -20,7 +20,9 @@ use super::shared::time::{DAY, HOUR, LocalZone, MINUTE, clock_time, date_vars, f
 use super::{PlannedAlert, alert_group, translate_text_with};
 use crate::http::transport::{Method, Request, Transport};
 use edunex_core::json::{number_to_string, stringify};
-use edunex_core::models::{AlertCheckIn, AlertGroup, AlertKind, AlertText, Course, LogLevel, QuietHours, Route};
+use edunex_core::models::{
+    AlertCheckIn, AlertGroup, AlertKind, AlertText, Course, LogLevel, QuietHours, Route,
+};
 use edunex_core::{Lang, Var, Wording, translate_with};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -83,10 +85,19 @@ impl TransportNtfy {
         let mut out = match request {
             NtfyRequest::Post(message) => Request::new(Method::Post, format!("{}/", self.base))
                 .header("content-type", "application/json")
-                .body(edunex_core::json::to_string(message).unwrap_or_default().into_bytes()),
+                .body(
+                    edunex_core::json::to_string(message)
+                        .unwrap_or_default()
+                        .into_bytes(),
+                ),
             NtfyRequest::Delete { topic, sequence_id } => Request::new(
                 Method::Delete,
-                format!("{}/{}/{}", self.base, encode_component(topic), encode_component(sequence_id)),
+                format!(
+                    "{}/{}/{}",
+                    self.base,
+                    encode_component(topic),
+                    encode_component(sequence_id)
+                ),
             ),
         };
         out.timeout_ms = Some(NTFY_TIMEOUT_MS);
@@ -169,7 +180,10 @@ fn backoff(problem: PhoneProblem) -> (f64, f64) {
 
 /// ntfy's topics and sequence ids: letters, digits, "-" and "_", up to 64.
 fn is_name(text: &str) -> bool {
-    (1..=64).contains(&text.len()) && text.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    (1..=64).contains(&text.len())
+        && text
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -243,7 +257,10 @@ impl Saved {
         let mut booked = Vec::new();
         for (id, b) in booked_in {
             let booking: Booking = serde_json::from_value(b.clone()).ok()?;
-            if id.chars().count() > 500 || !is_name(&booking.seq) || booking.hash.chars().count() > 64 {
+            if id.chars().count() > 500
+                || !is_name(&booking.seq)
+                || booking.hash.chars().count() > 64
+            {
                 return None;
             }
             booked.push((id.clone(), booking));
@@ -252,7 +269,11 @@ impl Saved {
             Value::Null => None,
             w => Some(serde_json::from_value(w.clone()).ok()?),
         };
-        Some(Self { topic, booked, watchdog })
+        Some(Self {
+            topic,
+            booked,
+            watchdog,
+        })
     }
 }
 
@@ -281,7 +302,10 @@ pub fn quiet_until(zone: &LocalZone, at: f64, quiet: Option<&QuietHours>) -> Opt
 
 /// Presence opening or closing and a class about to start never wait for quiet hours to end.
 fn on_time(kind: AlertKind) -> bool {
-    matches!(kind, AlertKind::PresenceOpen | AlertKind::PresenceClosing | AlertKind::ClassSoon)
+    matches!(
+        kind,
+        AlertKind::PresenceOpen | AlertKind::PresenceClosing | AlertKind::ClassSoon
+    )
 }
 
 fn can_wait(kind: AlertKind, urgent: bool) -> bool {
@@ -309,7 +333,12 @@ pub fn new_topic(random: &mut dyn FnMut(&mut [u8])) -> String {
         let mut bytes = [0u8; 24];
         random(&mut bytes);
         // 248 is a multiple of 31: every letter as likely.
-        let chars: Vec<u8> = bytes.iter().copied().filter(|b| *b < 248).take(12).collect();
+        let chars: Vec<u8> = bytes
+            .iter()
+            .copied()
+            .filter(|b| *b < 248)
+            .take(12)
+            .collect();
         if chars.len() < 12 {
             continue;
         }
@@ -323,7 +352,10 @@ pub fn new_topic(random: &mut dyn FnMut(&mut [u8])) -> String {
 
 /// The link the Android app subscribes from.
 pub fn subscribe_link(topic: &str) -> String {
-    format!("ntfy://{NTFY_HOST}/{topic}?display={}", encode_component("Edunex Plus"))
+    format!(
+        "ntfy://{NTFY_HOST}/{topic}?display={}",
+        encode_component("Edunex Plus")
+    )
 }
 
 fn short_digest(text: &str) -> String {
@@ -456,9 +488,19 @@ fn footnote(group: AlertGroup) -> Option<&'static str> {
 }
 
 /// An alert as a phone message, in the Student's language. `ahead`: booked before its time.
-pub fn phone_message(alert: &PhoneAlert<'_>, lang: Lang, wording: Wording, ahead: bool, courses: &[Course]) -> Message {
+pub fn phone_message(
+    alert: &PhoneAlert<'_>,
+    lang: Lang,
+    wording: Wording,
+    ahead: bool,
+    courses: &[Course],
+) -> Message {
     let words = |part: &AlertText| translate_text_with(wording, lang, part);
-    let foot = if ahead { footnote(alert_group(alert.kind)) } else { None };
+    let foot = if ahead {
+        footnote(alert_group(alert.kind))
+    } else {
+        None
+    };
     let lines: Vec<String> = alert
         .body
         .map(words)
@@ -473,10 +515,18 @@ pub fn phone_message(alert: &PhoneAlert<'_>, lang: Lang, wording: Wording, ahead
         sequence_id: sequence_id(alert.id),
         title: (!lines.is_empty()).then(|| clip(&words(alert.title), TITLE_BYTES)),
         message: clip(
-            &if lines.is_empty() { words(alert.title) } else { lines.join("\n") },
+            &if lines.is_empty() {
+                words(alert.title)
+            } else {
+                lines.join("\n")
+            },
             MESSAGE_BYTES,
         ),
-        priority: if alert.urgent || alert.kind == AlertKind::PresenceOpen { 4 } else { 3 },
+        priority: if alert.urgent || alert.kind == AlertKind::PresenceOpen {
+            4
+        } else {
+            3
+        },
         click,
         delay: None,
     }
@@ -493,6 +543,9 @@ enum Outcome {
     Later,
 }
 
+/// Where the phone channel's own log lines go.
+pub type PhoneLog = Arc<dyn Fn(LogLevel, &str) + Send + Sync>;
+
 /// What the phone channel needs from the engine.
 pub struct PhoneDeps {
     /// The way out to ntfy. Without one, no phone can be linked.
@@ -503,7 +556,7 @@ pub struct PhoneDeps {
     pub zone: LocalZone,
     pub wording: Wording,
     /// What didn't go through, for the app's own log: never the topic or the message.
-    pub log: Arc<dyn Fn(LogLevel, &str) + Send + Sync>,
+    pub log: PhoneLog,
 }
 
 /// What each call is given: the time, the Student's language and quiet hours, this term's courses.
@@ -568,7 +621,11 @@ impl PhoneChannel {
 
     /// Reads the vault; unreadable is not linked.
     pub fn load(&mut self) {
-        self.saved = self.deps.vault.get(VAULT_KEY).and_then(|text| Saved::from_text(&text));
+        self.saved = self
+            .deps
+            .vault
+            .get(VAULT_KEY)
+            .and_then(|text| Saved::from_text(&text));
     }
 
     pub fn saved(&self) -> Option<&Saved> {
@@ -698,7 +755,13 @@ impl PhoneChannel {
         } else {
             None
         };
-        let message = phone_message(&PhoneAlert::from(notice), at.lang, self.deps.wording, false, at.courses);
+        let message = phone_message(
+            &PhoneAlert::from(notice),
+            at.lang,
+            self.deps.wording,
+            false,
+            at.courses,
+        );
         self.outbox.push(Waiting {
             id: notice.id.clone(),
             message,
@@ -722,7 +785,9 @@ impl PhoneChannel {
     /// One round. Saves what's booked once, at the end.
     pub fn round(&mut self, at: &PhoneNow<'_>) {
         let now = at.now;
-        let Some(mut saved) = self.saved.take() else { return };
+        let Some(mut saved) = self.saved.take() else {
+            return;
+        };
         if now < self.retry_at {
             self.saved = Some(saved);
             return;
@@ -793,7 +858,13 @@ impl PhoneChannel {
     }
 
     /// Cancels what left the plan and books what's new or changed: (changed, the round went on to the end).
-    fn book(&mut self, saved: &mut Saved, plan: &[PlannedAlert], at: &PhoneNow<'_>, round: &mut Round) -> (bool, bool) {
+    fn book(
+        &mut self,
+        saved: &mut Saved,
+        plan: &[PlannedAlert],
+        at: &PhoneNow<'_>,
+        round: &mut Round,
+    ) -> (bool, bool) {
         let now = at.now;
         let wording = self.deps.wording;
         struct Wanted {
@@ -807,10 +878,19 @@ impl PhoneChannel {
         let mut wanted: Vec<Wanted> = Vec::new();
         for planned in plan {
             let when = phone_time(&self.deps.zone, planned, at.quiet);
-            let mut message = phone_message(&PhoneAlert::from(planned), at.lang, wording, true, at.courses);
+            let mut message = phone_message(
+                &PhoneAlert::from(planned),
+                at.lang,
+                wording,
+                true,
+                at.courses,
+            );
             message.delay = Some(delay(when));
             let mut hashed = Map::new();
-            hashed.insert("lang".into(), serde_json::to_value(at.lang).unwrap_or(Value::Null));
+            hashed.insert(
+                "lang".into(),
+                serde_json::to_value(at.lang).unwrap_or(Value::Null),
+            );
             hashed.insert("message".into(), message.json());
             let hash = short_digest(&stringify(&Value::Object(hashed)));
             let entry = Wanted {
@@ -861,7 +941,8 @@ impl PhoneChannel {
         due.sort_by(|a, b| a.at.partial_cmp(&b.at).unwrap_or(std::cmp::Ordering::Equal));
         for w in due {
             let booked = saved.booked(&w.id);
-            if booked.is_some_and(|b| b.hash == w.hash) || self.refused.get(&w.id) == Some(&w.hash) {
+            if booked.is_some_and(|b| b.hash == w.hash) || self.refused.get(&w.id) == Some(&w.hash)
+            {
                 continue;
             }
             if booked.is_none() && saved.booked.len() >= BOOKED_LIMIT {
@@ -895,9 +976,13 @@ impl PhoneChannel {
     /// out of Edunex. True when it changed.
     fn keep_watch(&mut self, saved: &mut Saved, at: &PhoneNow<'_>, round: &mut Round) -> bool {
         let now = at.now;
-        let Some(check) = self.last_check else { return false };
+        let Some(check) = self.last_check else {
+            return false;
+        };
         let Some(check) = check else {
-            let Some(booked) = saved.watchdog.clone() else { return false };
+            let Some(booked) = saved.watchdog.clone() else {
+                return false;
+            };
             if booked.at > now {
                 let request = NtfyRequest::Delete {
                     topic: saved.topic.clone(),
@@ -910,14 +995,17 @@ impl PhoneChannel {
             saved.watchdog = None;
             return true;
         };
-        let when =
-            quiet_until(&self.deps.zone, check + WATCHDOG_AFTER, at.quiet).unwrap_or(check + WATCHDOG_AFTER);
+        let when = quiet_until(&self.deps.zone, check + WATCHDOG_AFTER, at.quiet)
+            .unwrap_or(check + WATCHDOG_AFTER);
         let booked = saved.watchdog.clone();
         if when - now < LEAD || booked.as_ref().is_some_and(|b| b.at == when) {
             return false;
         }
         // Edunex is read every few minutes: the warning moves at most once an hour, unless it already went off.
-        if booked.as_ref().is_some_and(|b| b.at > now && now - b.booked_at < WATCHDOG_EVERY) {
+        if booked
+            .as_ref()
+            .is_some_and(|b| b.at > now && now - b.booked_at < WATCHDOG_EVERY)
+        {
             return false;
         }
         let wording = self.deps.wording;
@@ -943,7 +1031,10 @@ impl PhoneChannel {
         if self.send(round, &NtfyRequest::Post(message), now) != Some(Outcome::Ok) {
             return false;
         }
-        saved.watchdog = Some(Watchdog { at: when, booked_at: now });
+        saved.watchdog = Some(Watchdog {
+            at: when,
+            booked_at: now,
+        });
         true
     }
 
@@ -963,7 +1054,10 @@ impl PhoneChannel {
         let delete = matches!(request, NtfyRequest::Delete { .. });
         if status >= 400 && !(delete && status == 404) {
             let method = if delete { "DELETE" } else { "POST" };
-            (self.deps.log)(LogLevel::Warn, &format!("ntfy refused a {method} ({status})"));
+            (self.deps.log)(
+                LogLevel::Warn,
+                &format!("ntfy refused a {method} ({status})"),
+            );
             return Outcome::Refused;
         }
         self.clear_failures();
@@ -973,7 +1067,11 @@ impl PhoneChannel {
     fn failed(&mut self, problem: PhoneProblem, now: f64) -> Outcome {
         (self.deps.log)(
             LogLevel::Warn,
-            if problem == PhoneProblem::Offline { "ntfy didn't answer" } else { "ntfy is busy" },
+            if problem == PhoneProblem::Offline {
+                "ntfy didn't answer"
+            } else {
+                "ntfy is busy"
+            },
         );
         self.problem = Some(problem);
         self.failures += 1;

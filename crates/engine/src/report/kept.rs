@@ -131,7 +131,8 @@ impl KeptPages {
         let notes = std::mem::take(&mut *notes.0.lock().expect("notes"));
         if let Err(error) = outcome {
             if is_change(error) && current {
-                let datasets: Vec<String> = shows.unwrap_or(&[]).iter().map(|s| s.to_string()).collect();
+                let datasets: Vec<String> =
+                    shows.unwrap_or(&[]).iter().map(|s| s.to_string()).collect();
                 let fills: Vec<String> = match shows {
                     Some(shows) => shows.iter().map(|s| s.to_string()).collect(),
                     None => match self.history.lock().expect("history").get(feed) {
@@ -141,14 +142,27 @@ impl KeptPages {
                     },
                 };
                 let pages = pages_for(feed, error, notes.pages);
-                return vec![self.keep(feed, KeptKind::Changed, error.message.clone(), Vec::new(), datasets, fills, now, pages)];
+                return vec![self.keep(
+                    feed,
+                    KeptKind::Changed,
+                    error.message.clone(),
+                    Vec::new(),
+                    datasets,
+                    fills,
+                    now,
+                    pages,
+                )];
             }
             return Vec::new();
         }
         if !current {
             return Vec::new();
         }
-        let rows: Vec<SkippedRow> = notes.left_out.iter().flat_map(|(_, rows)| rows.clone()).collect();
+        let rows: Vec<SkippedRow> = notes
+            .left_out
+            .iter()
+            .flat_map(|(_, rows)| rows.clone())
+            .collect();
         let mut history = self.history.lock().expect("history");
         let before = history.get(feed).cloned();
         let fills = if notes.stored.is_empty() {
@@ -162,7 +176,13 @@ impl KeptPages {
             if let Some(i) = kept.iter().position(|k| k.feed == feed) {
                 events.push(KeptEvent::Forgotten(kept.remove(i), true));
             }
-            history.insert(feed.to_string(), FeedHistory { fills, good_at: Some(now) });
+            history.insert(
+                feed.to_string(),
+                FeedHistory {
+                    fills,
+                    good_at: Some(now),
+                },
+            );
             return events;
         }
         history.insert(
@@ -180,7 +200,16 @@ impl KeptPages {
             }
         }
         let check = rows[0].why.clone();
-        vec![self.keep(feed, KeptKind::Skipped, check, rows, datasets.clone(), datasets, now, notes.pages)]
+        vec![self.keep(
+            feed,
+            KeptKind::Skipped,
+            check,
+            rows,
+            datasets.clone(),
+            datasets,
+            now,
+            notes.pages,
+        )]
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -195,7 +224,12 @@ impl KeptPages {
         at: f64,
         pages: Vec<KeptPage>,
     ) -> KeptEvent {
-        let last_good_at = self.history.lock().expect("history").get(feed).and_then(|h| h.good_at);
+        let last_good_at = self
+            .history
+            .lock()
+            .expect("history")
+            .get(feed)
+            .and_then(|h| h.good_at);
         let whole = Kept {
             feed: feed.to_string(),
             kind,
@@ -233,22 +267,33 @@ impl KeptPages {
 
     /// The feed's problem as kept now.
     pub fn get(&self, feed: &str) -> Option<Kept> {
-        self.kept.lock().expect("kept").iter().find(|k| k.feed == feed).cloned()
+        self.kept
+            .lock()
+            .expect("kept")
+            .iter()
+            .find(|k| k.feed == feed)
+            .cloned()
     }
 
     /// The source signed out, its session ended or another Student's began: its pages go.
     pub fn forget(&self, source: SourceId) -> Vec<KeptEvent> {
         let prefix = format!("{}.", source_name(source));
         let mut kept = self.kept.lock().expect("kept");
-        let (gone, stay): (Vec<Kept>, Vec<Kept>) = kept.drain(..).partition(|k| k.feed.starts_with(&prefix));
+        let (gone, stay): (Vec<Kept>, Vec<Kept>) =
+            kept.drain(..).partition(|k| k.feed.starts_with(&prefix));
         *kept = stay;
-        gone.into_iter().map(|k| KeptEvent::Forgotten(k, false)).collect()
+        gone.into_iter()
+            .map(|k| KeptEvent::Forgotten(k, false))
+            .collect()
     }
 
     /// The source signed out, or another Student's data arrived: what its feeds' reads did is no one's now.
     pub fn forget_reads(&self, source: SourceId) {
         let prefix = format!("{}.", source_name(source));
-        self.history.lock().expect("history").retain(|feed, _| !feed.starts_with(&prefix));
+        self.history
+            .lock()
+            .expect("history")
+            .retain(|feed, _| !feed.starts_with(&prefix));
     }
 
     /// Every feed's history, to save with the app's state.
@@ -271,7 +316,9 @@ pub fn source_name(source: SourceId) -> &'static str {
 }
 
 fn pathname(url: &str) -> String {
-    url::Url::parse(url).map(|u| u.path().to_string()).unwrap_or_default()
+    url::Url::parse(url)
+        .map(|u| u.path().to_string())
+        .unwrap_or_default()
 }
 
 /// The pages to keep from a read that failed. An Edunex answer that didn't pass its check is kept alone,
@@ -300,7 +347,8 @@ pub fn pages_for(feed: &str, error: &EngineError, pages: Vec<KeptPage>) -> Vec<K
         .iter()
         .filter(|page| {
             let path = pathname(&page.url);
-            error.message.starts_with(&format!("{path}:")) || error.message.ends_with(&format!(" {path}"))
+            error.message.starts_with(&format!("{path}:"))
+                || error.message.ends_with(&format!(" {path}"))
         })
         .cloned()
         .collect();

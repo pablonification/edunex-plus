@@ -5,12 +5,15 @@
 //! Without Node and the repo's `node_modules` these tests say so and pass: `alerts_*.rs` still hold the Rust
 //! side to the TS tests' expectations.
 
-use edunex_core::models::{AlertCheckIn, AlertKind, AlertText, Course, QuietHours, Route, Settings};
+use edunex_core::models::{
+    AlertCheckIn, AlertKind, AlertText, Course, QuietHours, Route, Settings,
+};
 use edunex_core::{Lang, Wording};
 use edunex_engine::alerts::center::{AlertCenter, Now};
 use edunex_engine::alerts::phone::{self, PhoneAlert};
 use edunex_engine::alerts::{
-    AlertDraft, Change, Context, DETECTORS, Datasets, Detector, LocalZone, MemoryData, PlannedAlert, SIX_CLASS_START,
+    AlertDraft, Change, Context, DETECTORS, Datasets, Detector, LocalZone, MemoryData,
+    PlannedAlert, SIX_CLASS_START,
 };
 use edunex_engine::store::MemoryStorage;
 use serde_json::{Value, json};
@@ -65,17 +68,25 @@ fn notes() -> Option<&'static Notes> {
             ];
             let newest = inputs.iter().filter_map(|p| newest_in(&root.join(p))).max();
             let noted = std::fs::metadata(&out).and_then(|m| m.modified()).ok();
-            let stale = std::env::var("ALERTS_PARITY_CALLS").is_err() && (noted.is_none() || newest > noted);
+            let stale = std::env::var("ALERTS_PARITY_CALLS").is_err()
+                && (noted.is_none() || newest > noted);
             if stale {
                 if !root.join("node_modules/vitest").exists() {
-                    eprintln!("alerts_parity: no node_modules; the alerts aren't compared with TypeScript");
+                    eprintln!(
+                        "alerts_parity: no node_modules; the alerts aren't compared with TypeScript"
+                    );
                     return None;
                 }
                 let _ = std::fs::remove_file(&out);
                 eprintln!("alerts_parity: noting what the TypeScript alerts do (several minutes)…");
                 let npx = std::env::var("NPX").unwrap_or_else(|_| "npx".into());
                 let ran = Command::new(npx)
-                    .args(["vitest", "run", "--config", "crates/engine/tests/alerts_parity.vitest.mts"])
+                    .args([
+                        "vitest",
+                        "run",
+                        "--config",
+                        "crates/engine/tests/alerts_parity.vitest.mts",
+                    ])
                     .env("ALERTS_PARITY_OUT", &out)
                     .current_dir(&root)
                     .stdout(std::process::Stdio::null())
@@ -89,9 +100,14 @@ fn notes() -> Option<&'static Notes> {
             let mut values = HashMap::new();
             let mut lines = Vec::new();
             for line in text.lines() {
-                let Ok(value) = serde_json::from_str::<Value>(line) else { continue };
+                let Ok(value) = serde_json::from_str::<Value>(line) else {
+                    continue;
+                };
                 if value["t"] == "value" {
-                    values.insert(value["h"].as_str().unwrap_or("").to_string(), value["v"].clone());
+                    values.insert(
+                        value["h"].as_str().unwrap_or("").to_string(),
+                        value["v"].clone(),
+                    );
                 } else {
                     lines.push(value);
                 }
@@ -111,7 +127,9 @@ fn same(value: &Value) -> Value {
     match value {
         Value::Number(n) => json!(n.as_f64()),
         Value::Array(items) => Value::Array(items.iter().map(same).collect()),
-        Value::Object(map) => Value::Object(map.iter().map(|(k, v)| (k.clone(), same(v))).collect()),
+        Value::Object(map) => {
+            Value::Object(map.iter().map(|(k, v)| (k.clone(), same(v))).collect())
+        }
         other => other.clone(),
     }
 }
@@ -124,7 +142,8 @@ fn detector(name: &str) -> Option<&'static Detector> {
 }
 
 fn settings_of(notes: &Notes, hash: &Value) -> Settings {
-    serde_json::from_value(notes.value(hash).cloned().unwrap_or(Value::Null)).expect("the noted settings read")
+    serde_json::from_value(notes.value(hash).cloned().unwrap_or(Value::Null))
+        .expect("the noted settings read")
 }
 
 /// Prints the first differences, and fails when there are any.
@@ -134,7 +153,10 @@ fn report(what: &str, checked: usize, failures: Vec<String>) {
         for failure in failures.iter().take(8) {
             eprintln!("---\n{failure}");
         }
-        panic!("{what}: {} of {checked} differ from TypeScript", failures.len());
+        panic!(
+            "{what}: {} of {checked} differ from TypeScript",
+            failures.len()
+        );
     }
 }
 
@@ -196,7 +218,10 @@ fn every_detector_call_proposes_what_typescript_did() {
             ));
         }
     }
-    assert!(checked > 100, "the TS tests' detector calls were noted ({checked})");
+    assert!(
+        checked > 100,
+        "the TS tests' detector calls were noted ({checked})"
+    );
     report("detector calls", checked, failures);
 }
 
@@ -211,7 +236,11 @@ fn new_task_alerts_read_as_typescript_wrote_them() {
         let Ok(task) = serde_json::from_value(notes.value(&line["task"]).cloned().unwrap()) else {
             continue;
         };
-        let ours = plain(&edunex_engine::alerts::new_task_alert(&zone, &task, line["now"].as_f64().unwrap()));
+        let ours = plain(&edunex_engine::alerts::new_task_alert(
+            &zone,
+            &task,
+            line["now"].as_f64().unwrap(),
+        ));
         checked += 1;
         if same(&ours) != same(&line["out"]) {
             failures.push(format!("ts:   {}\nrust: {}", line["out"], ours));
@@ -236,7 +265,10 @@ impl Loose {
         Self {
             id: value["id"].as_str().unwrap_or("").into(),
             kind: serde_json::from_value(value["kind"].clone()).unwrap_or(AlertKind::NewTask),
-            title: serde_json::from_value(value["title"].clone()).unwrap_or(AlertText { key: String::new(), vars: None }),
+            title: serde_json::from_value(value["title"].clone()).unwrap_or(AlertText {
+                key: String::new(),
+                vars: None,
+            }),
             body: serde_json::from_value(value["body"].clone()).unwrap_or(None),
             target: serde_json::from_value(value["target"].clone()).unwrap_or(Route::Home {}),
             check_in: serde_json::from_value(value["checkIn"].clone()).unwrap_or(None),
@@ -283,14 +315,22 @@ fn the_phones_messages_and_times_are_typescripts() {
             .iter()
             .map(|h| notes.value(h).cloned().unwrap_or(Value::Null))
             .collect();
-        let quiet = |v: &Value| serde_json::from_value::<Option<QuietHours>>(v.clone()).unwrap_or(None);
+        let quiet =
+            |v: &Value| serde_json::from_value::<Option<QuietHours>>(v.clone()).unwrap_or(None);
         let ours = match line["fn"].as_str().unwrap() {
             "phoneMessage" => {
                 let alert = Loose::read(&args[0]);
                 let lang: Lang = serde_json::from_value(args[1].clone()).unwrap();
-                let courses: Vec<Course> = serde_json::from_value(args[2]["courses"].clone()).unwrap_or_default();
+                let courses: Vec<Course> =
+                    serde_json::from_value(args[2]["courses"].clone()).unwrap_or_default();
                 let ahead = args[2]["ahead"] == true;
-                message_json(&phone::phone_message(&alert.alert(), lang, Wording::Desktop, ahead, &courses))
+                message_json(&phone::phone_message(
+                    &alert.alert(),
+                    lang,
+                    Wording::Desktop,
+                    ahead,
+                    &courses,
+                ))
             }
             "phoneTime" => {
                 let alert = Loose::read(&args[0]);
@@ -310,18 +350,26 @@ fn the_phones_messages_and_times_are_typescripts() {
                 };
                 json!(phone::phone_time(&zone, &planned, quiet(&args[1]).as_ref()))
             }
-            "quietUntil" => json!(phone::quiet_until(&zone, args[0].as_f64().unwrap(), quiet(&args[1]).as_ref())),
+            "quietUntil" => json!(phone::quiet_until(
+                &zone,
+                args[0].as_f64().unwrap(),
+                quiet(&args[1]).as_ref()
+            )),
             "sequenceId" => json!(phone::sequence_id(args[0].as_str().unwrap())),
             "clickUrl" => {
                 let target: Route = serde_json::from_value(args[0].clone()).unwrap();
-                let courses: Vec<Course> = serde_json::from_value(args[1].clone()).unwrap_or_default();
+                let courses: Vec<Course> =
+                    serde_json::from_value(args[1].clone()).unwrap_or_default();
                 json!(phone::click_url(&target, &courses))
             }
             _ => continue,
         };
         checked += 1;
         if same(&ours) != same(&line["out"]) {
-            failures.push(format!("{}({:?}):\n  ts:   {}\n  rust: {}", line["fn"], line["args"], line["out"], ours));
+            failures.push(format!(
+                "{}({:?}):\n  ts:   {}\n  rust: {}",
+                line["fn"], line["args"], line["out"], ours
+            ));
         }
     }
     report("phone", checked, failures);
@@ -332,7 +380,11 @@ fn the_phones_messages_and_times_are_typescripts() {
 fn every_alert_center_raises_what_typescript_did() {
     let Some(notes) = notes() else { return };
     let mut traces: Vec<(String, Vec<&Value>)> = Vec::new();
-    for line in notes.lines.iter().filter(|l| matches!(l["t"].as_str(), Some("center" | "op" | "out"))) {
+    for line in notes
+        .lines
+        .iter()
+        .filter(|l| matches!(l["t"].as_str(), Some("center" | "op" | "out")))
+    {
         let trace = line["trace"].as_str().unwrap().to_string();
         match traces.iter_mut().find(|(t, _)| *t == trace) {
             Some((_, lines)) => lines.push(line),
@@ -342,7 +394,11 @@ fn every_alert_center_raises_what_typescript_did() {
     let mut checked = 0;
     let mut failures = Vec::new();
     'traces: for (trace, lines) in &traces {
-        let Some(names) = lines.iter().find(|l| l["t"] == "center").map(|l| l["detectors"].clone()) else {
+        let Some(names) = lines
+            .iter()
+            .find(|l| l["t"] == "center")
+            .map(|l| l["detectors"].clone())
+        else {
             continue;
         };
         let mut detectors = Vec::new();
@@ -389,7 +445,9 @@ fn every_alert_center_raises_what_typescript_did() {
                     if line.get("settings").is_some() {
                         settings = Some(settings_of(notes, &line["settings"]));
                     }
-                    let settings = settings.clone().expect("settings are noted with the first op");
+                    let settings = settings
+                        .clone()
+                        .expect("settings are noted with the first op");
                     let at = Now {
                         data: &data,
                         settings: &settings,
@@ -447,11 +505,14 @@ fn every_alert_center_raises_what_typescript_did() {
             }
         }
         checked += 1;
-        let differs = |a: &Option<Value>, b: &Option<Value>| a.as_ref().map(same) != b.as_ref().map(same);
+        let differs =
+            |a: &Option<Value>, b: &Option<Value>| a.as_ref().map(same) != b.as_ref().map(same);
         let our_notices = Value::Array(ours);
         let their_notices = Value::Array(theirs);
         if same(&our_notices) != same(&their_notices) {
-            failures.push(format!("{trace}: notices\n  ts:   {their_notices}\n  rust: {our_notices}"));
+            failures.push(format!(
+                "{trace}: notices\n  ts:   {their_notices}\n  rust: {our_notices}"
+            ));
         } else if differs(&our_upcoming, &their_upcoming) {
             failures.push(format!(
                 "{trace}: the last plan handed on\n  ts:   {}\n  rust: {}",

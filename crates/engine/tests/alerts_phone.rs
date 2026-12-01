@@ -6,7 +6,9 @@
 use edunex_core::models::{AlertKind, AlertText, LogLevel, Route, SourceId};
 use edunex_core::{Lang, Wording};
 use edunex_engine::alerts::center::AlertNotice;
-use edunex_engine::alerts::phone::{NtfyRequest, PhoneChannel, PhoneDeps, PhoneNow, PhoneVault, TransportNtfy, sequence_id};
+use edunex_engine::alerts::phone::{
+    NtfyRequest, PhoneChannel, PhoneDeps, PhoneNow, PhoneVault, TransportNtfy, sequence_id,
+};
 use edunex_engine::alerts::{AlertDraft, LocalZone, PlannedAlert};
 use edunex_engine::http::transport::{FailReason, HttpTransport, Transport};
 use std::collections::HashMap;
@@ -37,7 +39,10 @@ impl PretendNtfy {
                     continue;
                 }
                 let mut parts = line.split_whitespace();
-                let (method, path) = (parts.next().unwrap_or("").to_string(), parts.next().unwrap_or("").to_string());
+                let (method, path) = (
+                    parts.next().unwrap_or("").to_string(),
+                    parts.next().unwrap_or("").to_string(),
+                );
                 let mut length = 0;
                 loop {
                     let mut header = String::new();
@@ -45,15 +50,23 @@ impl PretendNtfy {
                     if header == "\r\n" || header.is_empty() {
                         break;
                     }
-                    if let Some(value) = header.to_ascii_lowercase().strip_prefix("content-length:") {
+                    if let Some(value) = header.to_ascii_lowercase().strip_prefix("content-length:")
+                    {
                         length = value.trim().parse().unwrap_or(0);
                     }
                 }
                 let mut body = vec![0; length];
                 reader.read_exact(&mut body).unwrap();
-                seen2.lock().unwrap().push((method, path, String::from_utf8_lossy(&body).into_owned()));
+                seen2.lock().unwrap().push((
+                    method,
+                    path,
+                    String::from_utf8_lossy(&body).into_owned(),
+                ));
                 let status = *status2.lock().unwrap();
-                let _ = write!(stream, "HTTP/1.1 {status} X\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{{}}");
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 {status} X\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{{}}"
+                );
             }
         });
         Self { base, seen, status }
@@ -64,7 +77,13 @@ impl PretendNtfy {
             .lock()
             .unwrap()
             .iter()
-            .map(|(m, p, b)| (m.clone(), p.clone(), serde_json::from_str(b).unwrap_or(serde_json::Value::Null)))
+            .map(|(m, p, b)| {
+                (
+                    m.clone(),
+                    p.clone(),
+                    serde_json::from_str(b).unwrap_or(serde_json::Value::Null),
+                )
+            })
             .collect()
     }
 }
@@ -119,13 +138,27 @@ fn deadline(task: u32, at: f64) -> PlannedAlert {
             source: SourceId::Edunex,
             title: AlertText {
                 key: "alert.due24".into(),
-                vars: Some([("course".to_string(), edunex_core::models::AlertTextVarsValue::Str("II4091".into()))].into()),
+                vars: Some(
+                    [(
+                        "course".to_string(),
+                        edunex_core::models::AlertTextVarsValue::Str("II4091".into()),
+                    )]
+                    .into(),
+                ),
             },
             body: Some(AlertText {
                 key: "alert.due.body".into(),
-                vars: Some([("title".to_string(), edunex_core::models::AlertTextVarsValue::Str("Laporan".into()))].into()),
+                vars: Some(
+                    [(
+                        "title".to_string(),
+                        edunex_core::models::AlertTextVarsValue::Str("Laporan".into()),
+                    )]
+                    .into(),
+                ),
             }),
-            target: Route::Task { task_id: f64::from(task) },
+            target: Route::Task {
+                task_id: f64::from(task),
+            },
             check_in: None,
             urgent: None,
         },
@@ -145,7 +178,10 @@ fn a_linked_phone_gets_alerts_now_and_bookings_ahead_and_loses_them_when_unlinke
         id: "task.new:1".into(),
         kind: AlertKind::NewTask,
         source: SourceId::Edunex,
-        title: AlertText { key: "alert.newTask".into(), vars: None },
+        title: AlertText {
+            key: "alert.newTask".into(),
+            vars: None,
+        },
         body: None,
         target: Route::Task { task_id: 1.0 },
         check_in: None,
@@ -154,18 +190,38 @@ fn a_linked_phone_gets_alerts_now_and_bookings_ahead_and_loses_them_when_unlinke
         urgent: None,
     };
     phone.deliver(&notice, &at(T0));
-    phone.set_upcoming(vec![deadline(1, T0 + 5.0 * HOUR), deadline(2, T0 + 6.0 * HOUR)]);
+    phone.set_upcoming(vec![
+        deadline(1, T0 + 5.0 * HOUR),
+        deadline(2, T0 + 6.0 * HOUR),
+    ]);
     phone.run(&at(T0));
     let requests = ntfy.requests();
     assert_eq!(requests.len(), 4, "{requests:?}");
-    assert!(requests.iter().all(|(method, path, _)| method == "POST" && path == "/"));
+    assert!(
+        requests
+            .iter()
+            .all(|(method, path, _)| method == "POST" && path == "/")
+    );
     assert_eq!(requests[0].2["sequence_id"], "ep-test");
     assert_eq!(requests[1].2["sequence_id"], sequence_id("task.new:1"));
     assert!(requests[1].2.get("delay").is_none());
     // Booked ahead: at its time, ending with the phone's own line.
-    assert_eq!(requests[2].2["delay"], format!("{}", ((T0 + 5.0 * HOUR) / 1000.0) as u64));
-    assert!(requests[2].2["message"].as_str().unwrap().ends_with("Abaikan kalau sudah dikumpulkan."));
-    assert!(vault.get("phone.ntfy").unwrap().contains("ep-test-topic-1234"));
+    assert_eq!(
+        requests[2].2["delay"],
+        format!("{}", ((T0 + 5.0 * HOUR) / 1000.0) as u64)
+    );
+    assert!(
+        requests[2].2["message"]
+            .as_str()
+            .unwrap()
+            .ends_with("Abaikan kalau sudah dikumpulkan.")
+    );
+    assert!(
+        vault
+            .get("phone.ntfy")
+            .unwrap()
+            .contains("ep-test-topic-1234")
+    );
 
     // One leaves the plan (handed in): its booking is cancelled, the other stays.
     phone.set_upcoming(vec![deadline(2, T0 + 6.0 * HOUR)]);
@@ -173,7 +229,13 @@ fn a_linked_phone_gets_alerts_now_and_bookings_ahead_and_loses_them_when_unlinke
     let requests = ntfy.requests();
     assert_eq!(requests.len(), 5);
     assert_eq!(requests[4].0, "DELETE");
-    assert_eq!(requests[4].1, format!("/ep-test-topic-1234/{}", sequence_id(&deadline(1, T0 + 5.0 * HOUR).draft.id)));
+    assert_eq!(
+        requests[4].1,
+        format!(
+            "/ep-test-topic-1234/{}",
+            sequence_id(&deadline(1, T0 + 5.0 * HOUR).draft.id)
+        )
+    );
 
     // Unlinked: what's still booked is cancelled, and the topic is forgotten.
     assert!(phone.disconnect(T0 + 120_000.0));
@@ -212,7 +274,9 @@ fn the_real_ntfy_is_refused_by_the_write_wall() {
         sequence_id: "ep-y".into(),
     });
     assert!(post.url.starts_with("https://ntfy.sh/"));
-    let error = transport.request(&post).expect_err("a write to ntfy.sh leaves");
+    let error = transport
+        .request(&post)
+        .expect_err("a write to ntfy.sh leaves");
     assert_eq!(error.reason, FailReason::Refused);
     let mut phone = PhoneChannel::new(PhoneDeps {
         ntfy: Some(Arc::new(ntfy)),

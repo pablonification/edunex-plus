@@ -82,7 +82,11 @@ impl Effects {
 
     fn history_mut(&mut self, data: &Datasets<'_>) -> &mut AlertHistory {
         if self.history.is_none() {
-            let base = if self.remove_history { None } else { data.alerts().cloned() };
+            let base = if self.remove_history {
+                None
+            } else {
+                data.alerts().cloned()
+            };
             self.history = Some(base.unwrap_or(AlertHistory {
                 items: Vec::new(),
                 read_at: 0.0,
@@ -150,8 +154,15 @@ pub struct AlertCenter {
 }
 
 impl AlertCenter {
-    pub fn new(detectors: Vec<&'static Detector>, storage: Arc<dyn Storage>, zone: LocalZone) -> Self {
-        let watched = detectors.iter().flat_map(|d| d.watches.iter().copied()).collect();
+    pub fn new(
+        detectors: Vec<&'static Detector>,
+        storage: Arc<dyn Storage>,
+        zone: LocalZone,
+    ) -> Self {
+        let watched = detectors
+            .iter()
+            .flat_map(|d| d.watches.iter().copied())
+            .collect();
         Self {
             detectors,
             watched,
@@ -209,7 +220,11 @@ impl AlertCenter {
                 .iter()
                 .enumerate()
                 .filter(|(_, t)| t.0 <= at.now)
-                .min_by(|(_, a), (_, b)| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)))
+                .min_by(|(_, a), (_, b)| {
+                    a.0.partial_cmp(&b.0)
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                        .then(a.1.cmp(&b.1))
+                })
                 .map(|(i, t)| (i, t.2));
             let Some((i, timer)) = due else { break };
             self.timers.remove(i);
@@ -269,7 +284,12 @@ impl AlertCenter {
             .collect();
         let mut proposed = Vec::new();
         for &i in &watching {
-            proposed.push(self.detectors[i].changed.map(|f| f(&change, &ctx)).unwrap_or_default());
+            proposed.push(
+                self.detectors[i]
+                    .changed
+                    .map(|f| f(&change, &ctx))
+                    .unwrap_or_default(),
+            );
         }
         for drafts in proposed {
             self.accept(drafts, baseline, at, &data, &mut effects);
@@ -291,7 +311,8 @@ impl AlertCenter {
     /// A dataset was read from its source, changed or not: plans built on it are worked out again.
     pub fn touched(&mut self, name: &str) {
         let detectors = &self.detectors;
-        self.plans.retain(|&i, _| !detectors[i].watches.contains(&name));
+        self.plans
+            .retain(|&i, _| !detectors[i].watches.contains(&name));
     }
 
     pub fn mark_read(&mut self, at: &Now<'_>) -> Effects {
@@ -314,7 +335,9 @@ impl AlertCenter {
         self.plans.clear();
         self.last_nim = None;
         if let Err(error) = self.ledger.clear(self.storage.as_ref()) {
-            effects.log.push((LogLevel::Error, format!("saving failed: {error}")));
+            effects
+                .log
+                .push((LogLevel::Error, format!("saving failed: {error}")));
         }
         effects.remove_history = true;
         effects.history = None;
@@ -333,7 +356,14 @@ impl AlertCenter {
 
     /// Takes in what detectors proposed. `silent`: a first sync, so it only counts as seen. An id already
     /// waiting to go out is replaced by the newer version.
-    fn accept(&mut self, drafts: Vec<AlertDraft>, silent: bool, at: &Now<'_>, data: &Datasets<'_>, effects: &mut Effects) {
+    fn accept(
+        &mut self,
+        drafts: Vec<AlertDraft>,
+        silent: bool,
+        at: &Now<'_>,
+        data: &Datasets<'_>,
+        effects: &mut Effects,
+    ) {
         let now = at.now;
         let mut raised: Vec<Alert> = Vec::new();
         let any = !drafts.is_empty();
@@ -381,13 +411,20 @@ impl AlertCenter {
             self.set_timer(now + GROUP_WINDOW, Timer::Flush);
         }
         if any && let Err(error) = self.ledger.save(self.storage.as_ref()) {
-            effects.log.push((LogLevel::Error, format!("saving failed: {error}")));
+            effects
+                .log
+                .push((LogLevel::Error, format!("saving failed: {error}")));
         }
         if !raised.is_empty() {
             let ids: HashSet<String> = raised.iter().map(|a| a.id.clone()).collect();
             let history = effects.history_mut(data);
             raised.reverse();
-            raised.extend(history.items.drain(..).filter(|item| !ids.contains(&item.id)));
+            raised.extend(
+                history
+                    .items
+                    .drain(..)
+                    .filter(|item| !ids.contains(&item.id)),
+            );
             raised.truncate(HISTORY_LIMIT);
             history.items = raised;
         }
@@ -447,7 +484,9 @@ impl AlertCenter {
             let detector = self.detectors[i];
             let Some(plan) = detector.plan else { continue };
             let cached = self.plans.get(&i).filter(|c| {
-                c.settings == *at.settings && now - c.at < PLAN_TTL && wib_day_index(c.at) == wib_day_index(now)
+                c.settings == *at.settings
+                    && now - c.at < PLAN_TTL
+                    && wib_day_index(c.at) == wib_day_index(now)
             });
             let items = match cached {
                 Some(c) => c.items.clone(),
@@ -519,7 +558,11 @@ fn grouped(alerts: &[Alert], now: f64) -> AlertNotice {
     let names: Vec<String> = alerts
         .iter()
         .filter_map(|a| {
-            let title = a.body.as_ref().and_then(|b| b.vars.as_ref()).and_then(|v| v.get("title"));
+            let title = a
+                .body
+                .as_ref()
+                .and_then(|b| b.vars.as_ref())
+                .and_then(|v| v.get("title"));
             title
                 .or_else(|| a.title.vars.as_ref().and_then(|v| v.get("course")))
                 .map(var_text)
@@ -528,7 +571,10 @@ fn grouped(alerts: &[Alert], now: f64) -> AlertNotice {
     let body = if names.len() > 3 {
         text(
             "alert.group.more",
-            vec![("list", names[..3].join(", ").into()), ("count", (names.len() - 3).into())],
+            vec![
+                ("list", names[..3].join(", ").into()),
+                ("count", (names.len() - 3).into()),
+            ],
         )
     } else {
         text("alert.plain", vec![("title", names.join(", ").into())])
@@ -542,7 +588,11 @@ fn grouped(alerts: &[Alert], now: f64) -> AlertNotice {
         Route::Home {}
     };
     AlertNotice {
-        id: format!("group:{}:{}", group_name_of(kind), edunex_core::json::number_to_string(now)),
+        id: format!(
+            "group:{}:{}",
+            group_name_of(kind),
+            edunex_core::json::number_to_string(now)
+        ),
         kind,
         source: first.source,
         title: text(group_title(kind), vec![("count", alerts.len().into())]),

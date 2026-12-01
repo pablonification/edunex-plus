@@ -15,8 +15,8 @@ use crate::alerts::shared::digest::sha256_hex;
 use crate::errors::{EngineError, ErrorKind};
 use crate::store::Storage;
 use edunex_core::models::{
-    LogLevel, ProblemReport, ReportAsking, ReportProblemKind, ReportSending, ReportsState, SentReport, SentReportHow,
-    Settings,
+    LogLevel, ProblemReport, ReportAsking, ReportProblemKind, ReportSending, ReportsState,
+    SentReport, SentReportHow, Settings,
 };
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, HashMap};
@@ -42,12 +42,21 @@ pub fn signature_of(feed: &str, kind: KeptKind, check: &str, whys: &[&str]) -> S
             unique
         }
     };
-    static DIGITS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"[0-9]+").unwrap());
+    static DIGITS: std::sync::LazyLock<regex::Regex> =
+        std::sync::LazyLock::new(|| regex::Regex::new(r"[0-9]+").unwrap());
     for check in &mut checks {
         *check = DIGITS.replace_all(check, "9").into_owned();
     }
-    let kind = if kind == KeptKind::Changed { "changed" } else { "skipped" };
-    let text = [feed.to_string(), kind.to_string()].into_iter().chain(checks).collect::<Vec<_>>().join("\n");
+    let kind = if kind == KeptKind::Changed {
+        "changed"
+    } else {
+        "skipped"
+    };
+    let text = [feed.to_string(), kind.to_string()]
+        .into_iter()
+        .chain(checks)
+        .collect::<Vec<_>>()
+        .join("\n");
     sha256_hex(&text)[..32].to_string()
 }
 
@@ -83,7 +92,11 @@ struct Ledger {
 /// What "Kirim langsung" got.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Sent {
-    Filed { id: String, issue: Option<edunex_core::models::ReportIssue>, duplicate: bool },
+    Filed {
+        id: String,
+        issue: Option<edunex_core::models::ReportIssue>,
+        duplicate: bool,
+    },
     Stored,
     Busy,
     Failed,
@@ -140,8 +153,16 @@ impl Outbox {
                 .and_then(Value::as_object)
                 .map(|o| {
                     o.iter()
-                        .filter(|(k, _)| k.len() == 32 && k.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()))
-                        .filter_map(|(k, v)| v.as_f64().filter(|_| v.is_number()).map(|at| (k.clone(), at)))
+                        .filter(|(k, _)| {
+                            k.len() == 32
+                                && k.bytes()
+                                    .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+                        })
+                        .filter_map(|(k, v)| {
+                            v.as_f64()
+                                .filter(|_| v.is_number())
+                                .map(|at| (k.clone(), at))
+                        })
                         .collect()
                 })
                 .unwrap_or_default()
@@ -190,7 +211,9 @@ impl Outbox {
             return;
         }
         let first = settings.report_asked != Some(true);
-        if self.held(Held::Asked, &signature) || (first && self.deps.get().is_some_and(|s| s.asking.is_some())) {
+        if self.held(Held::Asked, &signature)
+            || (first && self.deps.get().is_some_and(|s| s.asking.is_some()))
+        {
             return;
         }
         let now = self.deps.now();
@@ -198,7 +221,11 @@ impl Outbox {
         self.save_ledger();
         let asking = ReportAsking {
             feed: kept.feed.clone(),
-            kind: if kept.kind == KeptKind::Changed { ReportProblemKind::Changed } else { ReportProblemKind::Skipped },
+            kind: if kept.kind == KeptKind::Changed {
+                ReportProblemKind::Changed
+            } else {
+                ReportProblemKind::Skipped
+            },
             rows_left_out: kept.rows.len() as i64,
             datasets: kept.datasets.clone(),
             first,
@@ -214,7 +241,12 @@ impl Outbox {
             self.ledger.gone.insert(signature(kept), self.deps.now());
             self.save_ledger();
         }
-        if self.deps.get().and_then(|s| s.asking).is_some_and(|a| a.feed == kept.feed) {
+        if self
+            .deps
+            .get()
+            .and_then(|s| s.asking)
+            .is_some_and(|a| a.feed == kept.feed)
+        {
             self.update(|s| s.asking = None);
         }
     }
@@ -224,10 +256,14 @@ impl Outbox {
         if !self.on() {
             return;
         }
-        let Some(asking) = self.deps.get().and_then(|s| s.asking) else { return };
+        let Some(asking) = self.deps.get().and_then(|s| s.asking) else {
+            return;
+        };
         self.update(|s| s.asking = None);
         let kept = self.deps.kept_for(&asking.feed);
-        if choice == ReportSending::Auto && kept.is_some_and(|k| !self.held(Held::Sent, &signature(&k))) {
+        if choice == ReportSending::Auto
+            && kept.is_some_and(|k| !self.held(Held::Sent, &signature(&k)))
+        {
             self.add_due(&asking.feed);
             self.soon(false);
         }
@@ -235,22 +271,36 @@ impl Outbox {
 
     /// The Student closed the question without sending. True when it was the one asked once.
     pub fn dismiss(&mut self) -> bool {
-        let first = self.deps.get().and_then(|s| s.asking).is_some_and(|a| a.first);
+        let first = self
+            .deps
+            .get()
+            .and_then(|s| s.asking)
+            .is_some_and(|a| a.first);
         self.update(|s| s.asking = None);
         first
     }
 
     /// Whether a report this app sent was filed as that issue.
     pub fn filed(&self, issue: i64) -> bool {
-        self.deps
-            .get()
-            .is_some_and(|s| s.sent.iter().any(|sent| sent.issue.as_ref().is_some_and(|i| i.number == issue)))
+        self.deps.get().is_some_and(|s| {
+            s.sent
+                .iter()
+                .any(|sent| sent.issue.as_ref().is_some_and(|i| i.number == issue))
+        })
     }
 
     /// "Kirim langsung": the report the Student was shown, with their note.
-    pub fn send(&mut self, report: &ProblemReport, note: &str, os: &str) -> Result<Sent, EngineError> {
+    pub fn send(
+        &mut self,
+        report: &ProblemReport,
+        note: &str,
+        os: &str,
+    ) -> Result<Sent, EngineError> {
         let Some(relay) = self.relay.clone() else {
-            return Err(EngineError::new(ErrorKind::Rejected, "This copy of the app has no relay to send to"));
+            return Err(EngineError::new(
+                ErrorKind::Rejected,
+                "This copy of the app has no relay to send to",
+            ));
         };
         let note = crate::alerts::shared::js::trim(note).to_string();
         let posted = post_report(
@@ -268,7 +318,8 @@ impl Outbox {
             if offline {
                 return Err(EngineError::unreachable("The relay didn't answer"));
             }
-            self.deps.log(LogLevel::Warn, "the relay couldn't take a report now");
+            self.deps
+                .log(LogLevel::Warn, "the relay couldn't take a report now");
             return Ok(Sent::Busy);
         }
         let signatures: Vec<String> = report
@@ -281,15 +332,37 @@ impl Outbox {
             self.due.retain(|f| *f != problem.feed);
         }
         let asking = self.deps.get().and_then(|s| s.asking).map(|a| a.feed);
-        if report.problems.iter().any(|p| Some(&p.feed) == asking.as_ref()) {
+        if report
+            .problems
+            .iter()
+            .any(|p| Some(&p.feed) == asking.as_ref())
+        {
             self.update(|s| s.asking = None);
         }
         Ok(match posted {
-            Posted::Filed { id, issue, duplicate, .. } => Sent::Filed { id, issue, duplicate },
+            Posted::Filed {
+                id,
+                issue,
+                duplicate,
+                ..
+            } => Sent::Filed {
+                id,
+                issue,
+                duplicate,
+            },
             Posted::Stored => Sent::Stored,
-            Posted::Refused { reason: Refusal::Invalid, .. } => Sent::Failed,
-            Posted::Refused { reason: Refusal::TooBig, .. } => Sent::TooBig,
-            Posted::Refused { reason: Refusal::Personal, .. } => Sent::Personal,
+            Posted::Refused {
+                reason: Refusal::Invalid,
+                ..
+            } => Sent::Failed,
+            Posted::Refused {
+                reason: Refusal::TooBig,
+                ..
+            } => Sent::TooBig,
+            Posted::Refused {
+                reason: Refusal::Personal,
+                ..
+            } => Sent::Personal,
             Posted::Later { .. } => Sent::Busy,
         })
     }
@@ -301,12 +374,18 @@ impl Outbox {
         };
         let noted = post_note(&relay, id, &token, crate::alerts::shared::js::trim(note));
         Ok(match noted {
-            NoteAnswer::Later { offline: true, .. } => return Err(EngineError::unreachable("The relay didn't answer")),
+            NoteAnswer::Later { offline: true, .. } => {
+                return Err(EngineError::unreachable("The relay didn't answer"));
+            }
             NoteAnswer::Added => {
-                self.deps.log(LogLevel::Info, &format!("story added to {id}"));
+                self.deps
+                    .log(LogLevel::Info, &format!("story added to {id}"));
                 "added"
             }
-            NoteAnswer::Refused { reason: Refusal::Personal, .. } => "personal",
+            NoteAnswer::Refused {
+                reason: Refusal::Personal,
+                ..
+            } => "personal",
             NoteAnswer::Refused { .. } => "failed",
             NoteAnswer::Later { .. } => "busy",
             NoteAnswer::Gone => "gone",
@@ -322,7 +401,10 @@ impl Outbox {
         self.ledger = Ledger::default();
         self.save_ledger();
         if self.deps.get().is_some() {
-            self.deps.set(ReportsState { sent: Vec::new(), asking: None });
+            self.deps.set(ReportsState {
+                sent: Vec::new(),
+                asking: None,
+            });
         }
     }
 
@@ -370,13 +452,19 @@ impl Outbox {
     }
 
     fn send_due(&mut self) {
-        let Some(relay) = self.relay.clone() else { return };
+        let Some(relay) = self.relay.clone() else {
+            return;
+        };
         while let Some(feed) = self.due.first().cloned() {
             if sending(&self.deps.settings()) != ReportSending::Auto {
                 self.due.clear();
                 return;
             }
-            let Some(kept) = self.deps.kept_for(&feed).filter(|k| !self.held(Held::Sent, &signature(k))) else {
+            let Some(kept) = self
+                .deps
+                .kept_for(&feed)
+                .filter(|k| !self.held(Held::Sent, &signature(k)))
+            else {
                 self.due.remove(0);
                 continue;
             };
@@ -415,7 +503,10 @@ impl Outbox {
         let wait = after.unwrap_or(RETRY_AFTER[self.failures.min(RETRY_AFTER.len()) - 1]);
         self.deps.log(
             LogLevel::Warn,
-            &format!("couldn't send a report, trying again in {} min", (wait / 60_000.0).round()),
+            &format!(
+                "couldn't send a report, trying again in {} min",
+                (wait / 60_000.0).round()
+            ),
         );
         if self.timer.is_none() {
             self.timer = Some(self.deps.now() + wait);
@@ -423,7 +514,13 @@ impl Outbox {
     }
 
     /// It went (or was refused for good): known by its signatures, and listed when the relay took it.
-    fn record(&mut self, posted: &Posted, report: &ProblemReport, how: SentReportHow, signatures: &[String]) {
+    fn record(
+        &mut self,
+        posted: &Posted,
+        report: &ProblemReport,
+        how: SentReportHow,
+        signatures: &[String],
+    ) {
         let now = self.deps.now();
         for signature in signatures {
             self.ledger.sent.insert(signature.clone(), now);
@@ -431,18 +528,34 @@ impl Outbox {
         self.save_ledger();
         let (id, issue) = match posted {
             Posted::Refused { reason, found } => {
-                let found = if found.is_empty() { String::new() } else { format!(" ({})", found.join(", ")) };
-                self.deps.log(LogLevel::Warn, &format!("the relay refused a report: {}{found}", reason.word()));
+                let found = if found.is_empty() {
+                    String::new()
+                } else {
+                    format!(" ({})", found.join(", "))
+                };
+                self.deps.log(
+                    LogLevel::Warn,
+                    &format!("the relay refused a report: {}{found}", reason.word()),
+                );
                 return;
             }
-            Posted::Filed { id, note_token, issue, .. } => {
+            Posted::Filed {
+                id,
+                note_token,
+                issue,
+                ..
+            } => {
                 self.tokens.insert(id.clone(), note_token.clone());
-                let number = issue.as_ref().map(|i| format!(", issue #{}", i.number)).unwrap_or_default();
+                let number = issue
+                    .as_ref()
+                    .map(|i| format!(", issue #{}", i.number))
+                    .unwrap_or_default();
                 self.deps.log(LogLevel::Info, &format!("sent {id}{number}"));
                 (Some(id.clone()), issue.clone())
             }
             _ => {
-                self.deps.log(LogLevel::Info, "sent, the relay files it later");
+                self.deps
+                    .log(LogLevel::Info, "sent, the relay files it later");
                 (None, None)
             }
         };
@@ -460,7 +573,10 @@ impl Outbox {
     }
 
     fn update(&self, change: impl FnOnce(&mut ReportsState)) {
-        let mut state = self.deps.get().unwrap_or(ReportsState { sent: Vec::new(), asking: None });
+        let mut state = self.deps.get().unwrap_or(ReportsState {
+            sent: Vec::new(),
+            asking: None,
+        });
         change(&mut state);
         self.deps.set(state);
     }
@@ -471,7 +587,10 @@ impl Outbox {
         let gone = self.ledger.gone.clone();
         let holding = |list: &BTreeMap<String, f64>| -> BTreeMap<String, f64> {
             list.iter()
-                .filter(|(sig, at)| !(gone.get(*sig).copied().unwrap_or(0.0) > **at && now - **at >= SEND_AGAIN_AFTER))
+                .filter(|(sig, at)| {
+                    !(gone.get(*sig).copied().unwrap_or(0.0) > **at
+                        && now - **at >= SEND_AGAIN_AFTER)
+                })
                 .map(|(k, v)| (k.clone(), *v))
                 .collect()
         };
@@ -481,9 +600,17 @@ impl Outbox {
             .into_iter()
             .filter(|(sig, _)| sent.contains_key(sig) || asked.contains_key(sig))
             .collect();
-        self.ledger = Ledger { sent, asked, gone: still_gone };
+        self.ledger = Ledger {
+            sent,
+            asked,
+            gone: still_gone,
+        };
         let map = |list: &BTreeMap<String, f64>| -> Value {
-            Value::Object(list.iter().map(|(k, v)| (k.clone(), json!(v))).collect::<Map<_, _>>())
+            Value::Object(
+                list.iter()
+                    .map(|(k, v)| (k.clone(), json!(v)))
+                    .collect::<Map<_, _>>(),
+            )
         };
         let text = edunex_core::json::stringify(&json!({
             "format": 1,
@@ -492,7 +619,10 @@ impl Outbox {
             "gone": map(&self.ledger.gone),
         }));
         if let Err(error) = self.storage.write(LEDGER, &text) {
-            self.deps.log(LogLevel::Error, &format!("saving the reports' ledger failed: {error}"));
+            self.deps.log(
+                LogLevel::Error,
+                &format!("saving the reports' ledger failed: {error}"),
+            );
         }
     }
 }

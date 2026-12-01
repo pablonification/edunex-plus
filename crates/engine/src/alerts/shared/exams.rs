@@ -42,8 +42,9 @@ impl ExamKind {
     }
 }
 
-static KIND: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)(?-u:\b)(UTS|UAS|Midex|Finex|Kuis|Quiz|Ujian|Exam)(?-u:\b)").unwrap());
+static KIND: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)(?-u:\b)(UTS|UAS|Midex|Finex|Kuis|Quiz|Ujian|Exam)(?-u:\b)").unwrap()
+});
 
 /// The exam a name speaks of, or None when it isn't one.
 pub fn exam_kind(text: Option<&str>) -> Option<ExamKind> {
@@ -75,24 +76,26 @@ pub fn merge_exams<'a>(
     let mut order: Vec<String> = Vec::new();
     let mut exams: HashMap<String, Exam<'a>> = HashMap::new();
     let mut six_days: HashMap<String, String> = HashMap::new();
-    let mut entry = |exams: &mut HashMap<String, Exam<'a>>, id: String, code: &str, kind: ExamKind| -> String {
-        if !exams.contains_key(&id) {
-            order.push(id.clone());
-            exams.insert(
-                id.clone(),
-                Exam {
-                    id: id.clone(),
-                    course_code: code.to_string(),
-                    kind,
-                    six: Vec::new(),
-                    edunex: Vec::new(),
-                    at: None,
-                },
-            );
-        }
-        id
-    };
-    let day_of = |code: &str, kind: ExamKind, at: f64| format!("{code}|{}|{}", kind.word(), wib_day(at));
+    let mut entry =
+        |exams: &mut HashMap<String, Exam<'a>>, id: String, code: &str, kind: ExamKind| -> String {
+            if !exams.contains_key(&id) {
+                order.push(id.clone());
+                exams.insert(
+                    id.clone(),
+                    Exam {
+                        id: id.clone(),
+                        course_code: code.to_string(),
+                        kind,
+                        six: Vec::new(),
+                        edunex: Vec::new(),
+                        at: None,
+                    },
+                );
+            }
+            id
+        };
+    let day_of =
+        |code: &str, kind: ExamKind, at: f64| format!("{code}|{}|{}", kind.word(), wib_day(at));
 
     let mut sessions: Vec<&ClassSession> = schedule.unwrap_or(&[]).iter().collect();
     sort_by(&mut sessions, &by_start);
@@ -110,7 +113,12 @@ pub fn merge_exams<'a>(
         let day = day_of(code, kind, session.start);
         let id = match six_days.get(&day) {
             Some(id) => id.clone(),
-            None => entry(&mut exams, format!("{code}-{}-s{}", kind.word(), session.id), code, kind),
+            None => entry(
+                &mut exams,
+                format!("{code}-{}-s{}", kind.word(), session.id),
+                code,
+                kind,
+            ),
         };
         six_days.insert(day, id.clone());
         exams.get_mut(&id).unwrap().six.push(session);
@@ -127,7 +135,12 @@ pub fn merge_exams<'a>(
             } else if let Some(twin) = twin.filter(|id| exams[id].edunex.is_empty()) {
                 twin
             } else {
-                entry(&mut exams, format!("{code}-{}-e{}", kind.word(), item.id), code, kind)
+                entry(
+                    &mut exams,
+                    format!("{code}-{}-e{}", kind.word(), item.id),
+                    code,
+                    kind,
+                )
             };
             exams.get_mut(&id).unwrap().edunex.push(item);
         }
@@ -146,7 +159,11 @@ pub fn merge_exams<'a>(
     sort_by(&mut out, &|a: &Exam, b: &Exam| {
         let (x, y) = (a.at.unwrap_or(f64::INFINITY), b.at.unwrap_or(f64::INFINITY));
         // Infinity − Infinity is NaN in JS: falsy, so the next key decides.
-        let by_at = if x == y { Ordering::Equal } else { x.partial_cmp(&y).unwrap_or(Ordering::Equal) };
+        let by_at = if x == y {
+            Ordering::Equal
+        } else {
+            x.partial_cmp(&y).unwrap_or(Ordering::Equal)
+        };
         by_at
             .then_with(|| a.kind.order().cmp(&b.kind.order()))
             .then_with(|| locale_compare(&a.course_code, &b.course_code))

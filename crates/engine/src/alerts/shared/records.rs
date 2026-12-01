@@ -11,7 +11,11 @@ use edunex_core::models::*;
 
 /// The lecturer changed the Task after the Student handed it in.
 pub fn edited_after_submit(task: &Task) -> bool {
-    let sent_at = task.answer.as_ref().filter(|a| a.sent).and_then(|a| a.sent_at);
+    let sent_at = task
+        .answer
+        .as_ref()
+        .filter(|a| a.sent)
+        .and_then(|a| a.sent_at);
     matches!((task.edited_at, sent_at), (Some(edited), Some(sent)) if edited > sent)
 }
 
@@ -22,11 +26,18 @@ pub fn handed_back_at(task: &Task) -> Option<f64> {
 }
 
 pub fn edunex_task_url(task_id: f64) -> String {
-    format!("https://edunex.itb.ac.id/assignment/take/{}", number_to_string(task_id))
+    format!(
+        "https://edunex.itb.ac.id/assignment/take/{}",
+        number_to_string(task_id)
+    )
 }
 
 fn facts(parts: &[Option<String>]) -> String {
-    parts.iter().map(|p| p.clone().unwrap_or_default()).collect::<Vec<_>>().join("|")
+    parts
+        .iter()
+        .map(|p| p.clone().unwrap_or_default())
+        .collect::<Vec<_>>()
+        .join("|")
 }
 
 fn opt_num(n: Option<f64>) -> Option<String> {
@@ -48,7 +59,9 @@ pub fn task_put_away(task: &Task, entries: &[DoneEntry]) -> bool {
 /// The record of a Task's newest edit, when the app saw it happen.
 pub fn newest_edit<'a>(task: &Task, edits: Option<&'a [TaskEdit]>) -> Option<&'a TaskEdit> {
     let edited = task.edited_at?;
-    edits?.iter().find(|e| e.task_id == task.id && e.at == edited)
+    edits?
+        .iter()
+        .find(|e| e.task_id == task.id && e.at == edited)
 }
 
 /// The id the change alert and the change list share for a Task edit.
@@ -75,7 +88,11 @@ fn date_move(changes: &[TaskChange]) -> Option<&TaskChange> {
 }
 
 /// The text of a Task edit (`taskEditedText`): title and body.
-pub fn task_edited_text(zone: &LocalZone, task: &Task, edit: Option<&TaskEdit>) -> (AlertText, AlertText) {
+pub fn task_edited_text(
+    zone: &LocalZone,
+    task: &Task,
+    edit: Option<&TaskEdit>,
+) -> (AlertText, AlertText) {
     let after = edited_after_submit(task);
     let course = task.course_code.as_str();
     let title = task.title.as_str();
@@ -88,7 +105,11 @@ pub fn task_edited_text(zone: &LocalZone, task: &Task, edit: Option<&TaskEdit>) 
         );
     }
     let body = text(
-        if after { "alert.taskEdited.afterSubmit.body" } else { "alert.plain" },
+        if after {
+            "alert.taskEdited.afterSubmit.body"
+        } else {
+            "alert.plain"
+        },
         vec![("title", title.into())],
     );
     let at = |key: &str, ms: f64| {
@@ -106,27 +127,47 @@ pub fn task_edited_text(zone: &LocalZone, task: &Task, edit: Option<&TaskEdit>) 
     if let Some(change) = edit.and_then(|e| date_move(&e.changes)) {
         let title = match change {
             TaskChange::Deadline { from, to } => match (from, to) {
-                (_, None) => text("alert.taskEdited.deadlineRemoved", vec![("course", course.into())]),
+                (_, None) => text(
+                    "alert.taskEdited.deadlineRemoved",
+                    vec![("course", course.into())],
+                ),
                 (None, Some(to)) => at("alert.taskEdited.deadlineAdded", *to),
                 (Some(from), Some(to)) => at(
-                    if to < from { "alert.taskEdited.deadlineEarlier" } else { "alert.taskEdited.deadline" },
+                    if to < from {
+                        "alert.taskEdited.deadlineEarlier"
+                    } else {
+                        "alert.taskEdited.deadline"
+                    },
                     *to,
                 ),
             },
-            TaskChange::Opens { to: None, .. } => text("alert.taskEdited.opensNow", vec![("course", course.into())]),
+            TaskChange::Opens { to: None, .. } => {
+                text("alert.taskEdited.opensNow", vec![("course", course.into())])
+            }
             TaskChange::Opens { to: Some(to), .. } => at("alert.taskEdited.opens", *to),
             _ => unreachable!("date_move gives a date"),
         };
         return (title, body);
     }
-    let title_key = if after { "alert.taskEdited.afterSubmit" } else { "alert.taskEdited" };
+    let title_key = if after {
+        "alert.taskEdited.afterSubmit"
+    } else {
+        "alert.taskEdited"
+    };
     match edit {
         None => (text(title_key, vec![("course", course.into())]), body),
         Some(edit) => (
             text(title_key, vec![("course", course.into())]),
             text(
-                if after { "alert.taskEdited.count.after" } else { "alert.taskEdited.count" },
-                vec![("title", title.into()), ("count", V::N(edit.changes.len() as f64))],
+                if after {
+                    "alert.taskEdited.count.after"
+                } else {
+                    "alert.taskEdited.count"
+                },
+                vec![
+                    ("title", title.into()),
+                    ("count", V::N(edit.changes.len() as f64)),
+                ],
             ),
         ),
     }
@@ -154,8 +195,7 @@ pub fn grade_changes(before: Option<&Transcript>, after: &Transcript) -> Vec<Gra
             .terms
             .iter()
             .flat_map(|t| t.courses.iter().map(move |c| (t, c)))
-            .filter(|(t, c)| t.term == term && c.code == code)
-            .last()
+            .rfind(|(t, c)| t.term == term && c.code == code)
             .map(|(_, c)| c)
     };
     let mut changes = Vec::new();
@@ -202,10 +242,23 @@ fn step_at(steps: &KrsSteps, step: KrsStepsUndatedItem) -> Option<f64> {
 
 /// Something that moved on the study plan between two reads (`KrsChange`).
 pub enum KrsChange {
-    Step { kind: &'static str, round: &'static str, at: Option<f64> },
-    Added { code: String },
-    Removed { code: String },
-    Changed { code: String, class_no: Option<String>, sks: Option<f64>, approved: Option<bool> },
+    Step {
+        kind: &'static str,
+        round: &'static str,
+        at: Option<f64>,
+    },
+    Added {
+        code: String,
+    },
+    Removed {
+        code: String,
+    },
+    Changed {
+        code: String,
+        class_no: Option<String>,
+        sks: Option<f64>,
+        approved: Option<bool>,
+    },
 }
 
 fn differs<T: PartialEq>(was: &Option<T>, now: &Option<T>) -> bool {
@@ -230,7 +283,11 @@ pub fn krs_changes(before: Option<&KrsPlan>, after: &KrsPlan) -> Vec<KrsChange> 
             (if same_term { &before.plan } else { &empty }, &after.plan)
         } else {
             (
-                if same_term { before.change.as_ref().unwrap_or(&empty) } else { &empty },
+                if same_term {
+                    before.change.as_ref().unwrap_or(&empty)
+                } else {
+                    &empty
+                },
                 after.change.as_ref().unwrap_or(&empty),
             )
         };
@@ -246,11 +303,17 @@ pub fn krs_changes(before: Option<&KrsPlan>, after: &KrsPlan) -> Vec<KrsChange> 
             }
         }
     }
-    let mut earlier: Vec<&KrsCourse> = if same_term { before.courses.iter().collect() } else { Vec::new() };
+    let mut earlier: Vec<&KrsCourse> = if same_term {
+        before.courses.iter().collect()
+    } else {
+        Vec::new()
+    };
     for course in &after.courses {
         // A Map by code: the last of a code written twice.
         match earlier.iter().rposition(|c| c.code == course.code) {
-            None => changes.push(KrsChange::Added { code: course.code.clone() }),
+            None => changes.push(KrsChange::Added {
+                code: course.code.clone(),
+            }),
             Some(i) => {
                 let was = earlier[i];
                 if differs(&was.class_no, &course.class_no)
@@ -276,7 +339,9 @@ pub fn krs_changes(before: Option<&KrsPlan>, after: &KrsPlan) -> Vec<KrsChange> 
         }
     }
     for code in gone {
-        changes.push(KrsChange::Removed { code: code.to_string() });
+        changes.push(KrsChange::Removed {
+            code: code.to_string(),
+        });
     }
     changes
 }
@@ -299,31 +364,65 @@ pub fn rupiah(amount: f64) -> String {
         }
         grouped.push(c);
     }
-    let sign = if amount < 0.0 && rounded != 0.0 { "-" } else { "" };
+    let sign = if amount < 0.0 && rounded != 0.0 {
+        "-"
+    } else {
+        ""
+    };
     format!("Rp{sign}{grouped}")
 }
 
 /// "Semester {n} {years}" placeholders for a term code.
 pub fn term_vars(term: &str) -> Vec<(&'static str, V)> {
-    let year: f64 = term.get(..4).and_then(|y| y.parse().ok()).unwrap_or(f64::NAN);
+    let year: f64 = term
+        .get(..4)
+        .and_then(|y| y.parse().ok())
+        .unwrap_or(f64::NAN);
     vec![
         ("n", term.get(5..).unwrap_or("").into()),
         (
             "years",
-            format!("{}/{}", number_to_string(year), number_to_string(year + 1.0)).into(),
+            format!(
+                "{}/{}",
+                number_to_string(year),
+                number_to_string(year + 1.0)
+            )
+            .into(),
         ),
     ]
 }
 
 /// A WIB day ("2026-08-23") as both languages write it: "23 Agu", "23 Aug".
 pub fn day_vars(day: &str) -> Vec<(&'static str, V)> {
-    const ID: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-    const EN: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    let month: usize = day.get(5..7).and_then(|m| m.parse::<usize>().ok()).unwrap_or(0);
-    let date: f64 = day.get(8..10).and_then(|d| d.parse().ok()).unwrap_or(f64::NAN);
-    let name = |names: &[&'static str; 12]| -> &'static str { month.checked_sub(1).and_then(|m| names.get(m)).copied().unwrap_or("undefined") };
+    const ID: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+    ];
+    const EN: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    let month: usize = day
+        .get(5..7)
+        .and_then(|m| m.parse::<usize>().ok())
+        .unwrap_or(0);
+    let date: f64 = day
+        .get(8..10)
+        .and_then(|d| d.parse().ok())
+        .unwrap_or(f64::NAN);
+    let name = |names: &[&'static str; 12]| -> &'static str {
+        month
+            .checked_sub(1)
+            .and_then(|m| names.get(m))
+            .copied()
+            .unwrap_or("undefined")
+    };
     vec![
-        ("dateId", format!("{} {}", number_to_string(date), name(&ID)).into()),
-        ("dateEn", format!("{} {}", number_to_string(date), name(&EN)).into()),
+        (
+            "dateId",
+            format!("{} {}", number_to_string(date), name(&ID)).into(),
+        ),
+        (
+            "dateEn",
+            format!("{} {}", number_to_string(date), name(&EN)).into(),
+        ),
     ]
 }

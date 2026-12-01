@@ -28,7 +28,10 @@ pub fn html_text(html: &str) -> String {
     let text = QUOT.replace_all(&text, "\"");
     let text = CODE.replace_all(&text, |c: &regex::Captures| {
         let n: f64 = c[1].parse().unwrap_or(f64::INFINITY);
-        match (n > 0.0 && n <= 0x10ffff as f64).then(|| char::from_u32(n as u32)).flatten() {
+        match (n > 0.0 && n <= 0x10ffff as f64)
+            .then(|| char::from_u32(n as u32))
+            .flatten()
+        {
             Some(ch) => ch.to_string(),
             // A lone surrogate: JS keeps it as one unit; the nearest Rust text is the replacement character.
             None if n > 0.0 && n <= 0x10ffff as f64 => "\u{fffd}".to_string(),
@@ -40,7 +43,8 @@ pub fn html_text(html: &str) -> String {
 
 /// `html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ")`, with the backreference by hand.
 fn without_scripts(html: &str) -> String {
-    static OPEN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)<(script|style)(?-u:\b)").unwrap());
+    static OPEN: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(?i)<(script|style)(?-u:\b)").unwrap());
     let mut out = String::with_capacity(html.len());
     let mut at = 0;
     while let Some(open) = OPEN.captures_at(html, at) {
@@ -114,7 +118,8 @@ static ANNOUNCED: LazyLock<Regex> = LazyLock::new(|| {
     ))
     .unwrap()
 });
-static ONLINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)online|daring|teams|zoom|meet|webex").unwrap());
+static ONLINE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)online|daring|teams|zoom|meet|webex").unwrap());
 static MEETING_LINK: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
         r#"(?i)https://(?:teams\.microsoft\.com|teams\.live\.com|[\w-]+\.zoom\.us|zoom\.us|meet\.google\.com|[\w-]+\.webex\.com)/[^\s<>"')\]]+"#,
@@ -126,7 +131,11 @@ static MEETING_LINK: LazyLock<Regex> = LazyLock::new(|| {
 pub fn meeting_links(text: &str) -> Vec<String> {
     MEETING_LINK
         .find_iter(text)
-        .map(|m| m.as_str().trim_end_matches(['.', ',', ';', ':']).to_string())
+        .map(|m| {
+            m.as_str()
+                .trim_end_matches(['.', ',', ';', ':'])
+                .to_string()
+        })
         .collect()
 }
 
@@ -138,11 +147,16 @@ pub fn class_meeting_link(announcements: &[Announcement]) -> Option<String> {
             .partial_cmp(&0.0)
             .unwrap_or(Ordering::Equal)
     });
-    newest.iter().find_map(|item| meeting_links(&item.text).into_iter().next())
+    newest
+        .iter()
+        .find_map(|item| meeting_links(&item.text).into_iter().next())
 }
 
 /// Meetings the lecturer announced in a text material or an announcement, one per meeting number.
-pub fn announced_meetings(materials: &[Material], announcements: &[Announcement]) -> Vec<AnnouncedMeeting> {
+pub fn announced_meetings(
+    materials: &[Material],
+    announcements: &[Announcement],
+) -> Vec<AnnouncedMeeting> {
     let texts: Vec<(String, f64)> = materials
         .iter()
         .filter(|m| is_note(m) && m.content.as_deref().is_some_and(|c| !c.is_empty()))
@@ -152,7 +166,11 @@ pub fn announced_meetings(materials: &[Material], announcements: &[Announcement]
                 m.updated_at.or(m.posted_at).unwrap_or(0.0),
             )
         })
-        .chain(announcements.iter().map(|a| (a.text.clone(), a.posted_at.unwrap_or(0.0))))
+        .chain(
+            announcements
+                .iter()
+                .map(|a| (a.text.clone(), a.posted_at.unwrap_or(0.0))),
+        )
         .collect();
     // By number, in the order first found (a Map in TS).
     let mut order: Vec<i64> = Vec::new();
@@ -179,7 +197,11 @@ pub fn announced_meetings(materials: &[Material], announcements: &[Announcement]
             {
                 continue;
             }
-            let note = hit.get(9).map(|m| trim(m.as_str())).filter(|s| !s.is_empty()).map(str::to_string);
+            let note = hit
+                .get(9)
+                .map(|m| trim(m.as_str()))
+                .filter(|s| !s.is_empty())
+                .map(str::to_string);
             let online = ONLINE.is_match(note.as_deref().unwrap_or(""));
             if !found.contains_key(&number) {
                 order.push(number);
@@ -218,14 +240,22 @@ pub fn announced_meetings(materials: &[Material], announcements: &[Announcement]
                 .ok()
                 .and_then(|named| vicons.iter().find(|m| named.is_match(&m.title)))
                 .and_then(|m| m.content.clone());
-            let link = own.or_else(|| if meeting.online { class_link.clone() } else { None });
+            let link = own.or_else(|| {
+                if meeting.online {
+                    class_link.clone()
+                } else {
+                    None
+                }
+            });
             meeting.online = meeting.online || link.is_some();
             meeting.link = link;
             meeting
         })
         .collect();
     sort_by(&mut out, &|a: &AnnouncedMeeting, b: &AnnouncedMeeting| {
-        (a.start - b.start).partial_cmp(&0.0).unwrap_or(Ordering::Equal)
+        (a.start - b.start)
+            .partial_cmp(&0.0)
+            .unwrap_or(Ordering::Equal)
     });
     out
 }
@@ -274,7 +304,10 @@ fn course_meetings(
             not_in_six: false,
         })
         .collect();
-    let own: Vec<&ClassSession> = six_sessions.iter().filter(|s| s.course_code == code).collect();
+    let own: Vec<&ClassSession> = six_sessions
+        .iter()
+        .filter(|s| s.course_code == code)
+        .collect();
     for session in &own {
         let day: Vec<&&ClassSession> = own
             .iter()
@@ -284,7 +317,9 @@ fn course_meetings(
         let closest = |m: &Meeting| -> Option<&ClassSession> {
             let mut best: &ClassSession = day[0];
             for b in &day[1..] {
-                if overlap(m.start, m.end, b.start, b.end) > overlap(m.start, m.end, best.start, best.end) {
+                if overlap(m.start, m.end, b.start, b.end)
+                    > overlap(m.start, m.end, best.start, best.end)
+                {
                     best = b;
                 }
             }
@@ -301,9 +336,10 @@ fn course_meetings(
             .collect();
         sort_by(&mut same_day, &|a: &usize, b: &usize| {
             let (a, b) = (&meetings[*a], &meetings[*b]);
-            (overlap(b.start, b.end, session.start, session.end) - overlap(a.start, a.end, session.start, session.end))
-                .partial_cmp(&0.0)
-                .unwrap_or(Ordering::Equal)
+            (overlap(b.start, b.end, session.start, session.end)
+                - overlap(a.start, a.end, session.start, session.end))
+            .partial_cmp(&0.0)
+            .unwrap_or(Ordering::Equal)
         });
         match same_day.first() {
             Some(&i) => {
@@ -342,7 +378,8 @@ fn course_meetings(
     }
     for meeting in &mut meetings {
         // `unread` isn't passed here by meetingsOutsideSix: it says maybeInSix itself.
-        meeting.not_in_six = !meeting.six && six_months.iter().any(|m| *m == wib_day(meeting.start)[..7]);
+        meeting.not_in_six =
+            !meeting.six && six_months.iter().any(|m| *m == wib_day(meeting.start)[..7]);
     }
     meetings
 }
@@ -377,13 +414,19 @@ pub fn meetings_outside_six(
     let mut out = Vec::new();
     for code in codes {
         let announced = announced_meetings(
-            materials.and_then(|m| m.get(code)).map_or(&[][..], Vec::as_slice),
-            announcements.and_then(|a| a.get(code)).map_or(&[][..], Vec::as_slice),
+            materials
+                .and_then(|m| m.get(code))
+                .map_or(&[][..], Vec::as_slice),
+            announcements
+                .and_then(|a| a.get(code))
+                .map_or(&[][..], Vec::as_slice),
         );
         if announced.is_empty() {
             continue;
         }
-        let presence = presence.and_then(|p| p.get(code)).map_or(&[][..], Vec::as_slice);
+        let presence = presence
+            .and_then(|p| p.get(code))
+            .map_or(&[][..], Vec::as_slice);
         let mut meetings = course_meetings(code, presence, schedule, &announced, months);
         sort_by(&mut meetings, &|a: &Meeting, b: &Meeting| {
             (a.start - b.start)
@@ -406,7 +449,9 @@ pub fn meetings_outside_six(
         }
     }
     sort_by(&mut out, &|a: &OutsideMeeting, b: &OutsideMeeting| {
-        (a.start - b.start).partial_cmp(&0.0).unwrap_or(Ordering::Equal)
+        (a.start - b.start)
+            .partial_cmp(&0.0)
+            .unwrap_or(Ordering::Equal)
     });
     out
 }

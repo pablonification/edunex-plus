@@ -2,7 +2,10 @@
 //! this order, and the order alerts come out in follows it. To add an alert: write a detector that watches
 //! the datasets it needs, give its kind text in `src/core/strings/alerts.ts`, and add it here.
 
-use super::{Detector, academic, attendance, changes, check_in, edunex_feed, feedback, grades, presence, schedule, tasks};
+use super::{
+    Detector, academic, attendance, changes, check_in, edunex_feed, feedback, grades, presence,
+    schedule, tasks,
+};
 
 pub static DETECTORS: &[Detector] = &[
     Detector {
@@ -68,7 +71,12 @@ pub static DETECTORS: &[Detector] = &[
     },
     Detector {
         name: "attendance.sixNotCounting",
-        watches: &["six.courses", "six.schedule", "six.countLog", "six.classResults"],
+        watches: &[
+            "six.courses",
+            "six.schedule",
+            "six.countLog",
+            "six.classResults",
+        ],
         changed: None,
         plan: Some(attendance::six_not_counting),
     },
