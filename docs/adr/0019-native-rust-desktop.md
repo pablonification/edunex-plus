@@ -59,7 +59,10 @@ independent feeds, per-source status, explicit-only writes, the security baselin
 The same slice in both: the shell (sidebar, top bar, both sources' status), Beranda on the demo snapshot,
 light/dark, id/en, one transition, the sign-in window opened from the app, a PDF in an on-demand wry window.
 Weights, written before measuring: RAM 30, binary size 15, smoothness 20, accessibility (AT-SPI names rows;
-keyboard) 15, effort (lines and hours for the slice; a path to a WYSIWYG answer editor) 20. Numbers and the
+keyboard) 15, effort (lines and hours for the slice; a path to a WYSIWYG answer editor) 20. Scoring, also fixed
+before measuring: per criterion the better toolkit gets the full weight and the other gets weight × better/worse
+(lower is better for RAM, bytes, frame time, lines and hours; for accessibility, named rows and keyboard reach,
+higher is better). Release builds, headless sway on the Intel GPU, 1280×800, demo data, 3 runs, median. Numbers and the
 pick: `docs/rust/board.md`. The loser's code is deleted.
 
 ## Consequences

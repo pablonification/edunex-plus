@@ -2,9 +2,15 @@
 
 ## Where things stand
 
-Phase 0 (Mon 2026-11-30 23:20 WIB →). Worktree `feat/rust` at `/home/pabs/coding/edunex-plus-rust` from
-`origin/main` 670fccaf (0.1.0-alpha.41). Toolchain: rustc/cargo 1.100.1. Shared target dir
-`/home/pabs/.cache/edunex-rust-target`.
+**Tue 2026-12-01 08:40 WIB.** Phase 0 is done (baseline below; real sign-in works in WebKitGTK). The lead's
+account (Claude Dev 2) lost its sign-in at ~03:40 and the run stalled until 08:10; the lead now runs on the
+"Arqila" account, and children use the other three. Merged into `feat/rust`: the engine foundation, the
+differential harness + sync bench + bug ledger (`rust/harness`), SIX in Rust (`rust/six`: same datasets as TS
+in all 26 SIX scenarios, 6–8× faster than TS, not yet 100×), and the two bake-off slices (`rust/bakeoff`).
+Running: release builds of both slices for the bake-off measurement (`bench/ram/rust.mjs`), and three
+children: Edunex source (`rust/edunex`), ITB source + core helpers (`rust/itb`), the engine runtime + Rust
+differential runner + Rust sync bench (`rust/runtime`). Next: pick the toolkit, then desktop screens by
+sidebar group; alerts + report; the bug ledger's 195 `todo` rows.
 
 ## Real sign-in (Phase 0, step 6)
 
