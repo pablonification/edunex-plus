@@ -1,0 +1,401 @@
+{
+  "actions": [
+    {
+      "name": "signIn edunex",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "name": "signIn six",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    }
+  ],
+  "datasets": {
+    "edunex.account": {
+      "fetchedAt": 0,
+      "hash": "15-1c8sbvg292u"
+    },
+    "edunex.announcements": {
+      "fetchedAt": 0,
+      "hash": "8h-10omkugjbkn"
+    },
+    "edunex.courses": {
+      "fetchedAt": 0,
+      "hash": "m2-3jlk2f7yry"
+    },
+    "edunex.exams": {
+      "fetchedAt": 0,
+      "hash": "1p-6dxze98o68"
+    },
+    "edunex.materials": {
+      "fetchedAt": 0,
+      "hash": "3to-1wcqti1qemj"
+    },
+    "edunex.notifications": {
+      "fetchedAt": 0,
+      "hash": "29j-1y5upalb3dp"
+    },
+    "edunex.outline": {
+      "fetchedAt": 0,
+      "hash": "485-1103nrqlm2d"
+    },
+    "edunex.presence": {
+      "fetchedAt": 0,
+      "hash": "475-uz2cpee6w8"
+    },
+    "edunex.taskThreads": {
+      "fetchedAt": 0,
+      "hash": "j2-1fc2cthiocd"
+    },
+    "edunex.tasks": {
+      "fetchedAt": 0,
+      "hash": "7sr-6uyrj3wttt"
+    },
+    "itb.calendar": {
+      "fetchedAt": 0,
+      "hash": "lw2-hhsbzacw1a"
+    },
+    "itb.catalog": {
+      "fetchedAt": 38000,
+      "hash": "1uzh-12zl9zs4y87"
+    },
+    "local.owner": {
+      "fetchedAt": 0,
+      "hash": "i-7jnl7xdwfk"
+    },
+    "six.bills": {
+      "fetchedAt": 21500,
+      "hash": "1e9-1ntzuwoo317"
+    },
+    "six.checkIn": {
+      "fetchedAt": 10000,
+      "hash": "1h-22giuw1tqao"
+    },
+    "six.classResults": {
+      "fetchedAt": 4000,
+      "hash": "2-24xpth6jso7"
+    },
+    "six.countLog": {
+      "fetchedAt": 4000,
+      "hash": "7j-1a831vrcpx2"
+    },
+    "six.courses": {
+      "fetchedAt": 4000,
+      "hash": "gj-l78v9gfhew"
+    },
+    "six.curriculum": {
+      "fetchedAt": 34500,
+      "hash": "1rk4-1j924qrmfja"
+    },
+    "six.krs": {
+      "fetchedAt": 19500,
+      "hash": "mo-114sca90ohe"
+    },
+    "six.progress": {
+      "fetchedAt": 27000,
+      "hash": "7s0-nqr13xqg58"
+    },
+    "six.schedule": {
+      "fetchedAt": 8000,
+      "hash": "2z0-r23dhsrt7g",
+      "value": [
+        {
+          "activity": "Kuliah",
+          "courseCode": "PL3002",
+          "courseName": "Ekonomi dan Inovasi dalam Perencanaan",
+          "end": 1790821800000,
+          "id": "2194341",
+          "room": "R.SG PWK LT.6",
+          "start": 1790816400000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "DK4073",
+          "courseName": "Komunikasi Pemasaran",
+          "end": 1790834340000,
+          "id": "2153982",
+          "room": "TVST C",
+          "start": 1790827200000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "PL3032",
+          "courseName": "Ekonomi Infrastruktur dan Transportasi",
+          "end": 1790847000000,
+          "id": "2194401",
+          "room": "R.SG PWK LT.6",
+          "start": 1790841600000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "KU5014",
+          "courseName": "Teknik Penyelesaian Masalah Terstruktur",
+          "end": 1790851800000,
+          "id": "2185657",
+          "room": "9134",
+          "start": 1790845200000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "PL3002",
+          "courseName": "Ekonomi dan Inovasi dalam Perencanaan",
+          "end": 1791428400000,
+          "id": "2194342",
+          "room": "R.SG PWK LT.6",
+          "start": 1791421200000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "DK4073",
+          "courseName": "Komunikasi Pemasaran",
+          "end": 1791439140000,
+          "id": "2153983",
+          "room": "TVST C",
+          "start": 1791432000000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "PL3032",
+          "courseName": "Ekonomi Infrastruktur dan Transportasi",
+          "end": 1791451800000,
+          "id": "2194402",
+          "room": "R.SG PWK LT.6",
+          "start": 1791446400000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "KU5014",
+          "courseName": "Teknik Penyelesaian Masalah Terstruktur",
+          "end": 1791456600000,
+          "id": "2185658",
+          "room": "9134",
+          "start": 1791450000000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "PL3002",
+          "courseName": "Ekonomi dan Inovasi dalam Perencanaan",
+          "end": 1792031400000,
+          "id": "2194343",
+          "room": "R.SG PWK LT.6",
+          "start": 1792026000000
+        },
+        {
+          "activity": "UTS",
+          "courseCode": "DK4073",
+          "courseName": "Komunikasi Pemasaran",
+          "end": 1792043940000,
+          "id": "2179909",
+          "room": "TVST C",
+          "start": 1792036800000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "PL3032",
+          "courseName": "Ekonomi Infrastruktur dan Transportasi",
+          "end": 1792056600000,
+          "id": "2194403",
+          "room": "R.SG PWK LT.6",
+          "start": 1792051200000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "KU5014",
+          "courseName": "Teknik Penyelesaian Masalah Terstruktur",
+          "end": 1792061400000,
+          "id": "2185659",
+          "room": "9134",
+          "start": 1792054800000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "II4091",
+          "courseName": "Proposal Tugas Akhir",
+          "end": 1792166400000,
+          "id": "2311195",
+          "room": null,
+          "start": 1792137600000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "PL3002",
+          "courseName": "Ekonomi dan Inovasi dalam Perencanaan",
+          "end": 1792636200000,
+          "id": "2194344",
+          "room": "R.SG PWK LT.6",
+          "start": 1792630800000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "DK4073",
+          "courseName": "Komunikasi Pemasaran",
+          "end": 1792648740000,
+          "id": "2153985",
+          "room": "TVST C",
+          "start": 1792641600000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "PL3032",
+          "courseName": "Ekonomi Infrastruktur dan Transportasi",
+          "end": 1792661400000,
+          "id": "2194404",
+          "room": "R.SG PWK LT.6",
+          "start": 1792656000000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "KU5014",
+          "courseName": "Teknik Penyelesaian Masalah Terstruktur",
+          "end": 1792666200000,
+          "id": "2185660",
+          "room": "9134",
+          "start": 1792659600000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "PL3002",
+          "courseName": "Ekonomi dan Inovasi dalam Perencanaan",
+          "end": 1793241000000,
+          "id": "2194345",
+          "room": "R.SG PWK LT.6",
+          "start": 1793235600000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "DK4073",
+          "courseName": "Komunikasi Pemasaran",
+          "end": 1793253540000,
+          "id": "2153986",
+          "room": "TVST C",
+          "start": 1793246400000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "PL3032",
+          "courseName": "Ekonomi Infrastruktur dan Transportasi",
+          "end": 1793266200000,
+          "id": "2194405",
+          "room": "R.SG PWK LT.6",
+          "start": 1793260800000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "KU5014",
+          "courseName": "Teknik Penyelesaian Masalah Terstruktur",
+          "end": 1793271000000,
+          "id": "2185661",
+          "room": "9134",
+          "start": 1793264400000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "II4091",
+          "courseName": "Proposal Tugas Akhir",
+          "end": 1793379540000,
+          "id": "2243744",
+          "room": null,
+          "start": 1793347200000
+        },
+        {
+          "activity": "Kuliah",
+          "courseCode": "PL3002",
+          "courseName": "Ekonomi dan Inovasi dalam Perencanaan",
+          "end": 1794450600000,
+          "id": "2194360",
+          "room": null,
+          "start": 1794445200000
+        }
+      ]
+    },
+    "six.scheduleMonths": {
+      "fetchedAt": 8000,
+      "hash": "l-24kxxbrxcay"
+    },
+    "six.scheduleUnread": {
+      "fetchedAt": 8000,
+      "hash": "2i-2cu3g38y7n8",
+      "value": [
+        {
+          "code": "II4091",
+          "day": "2026-10-23",
+          "row": "13.00-15.00 II4091 Proposal Tug... (Kuliah)"
+        }
+      ]
+    },
+    "six.skipped": {
+      "fetchedAt": 8000,
+      "hash": "44-1vz9oilp1t0",
+      "value": {
+        "six.schedule": [
+          {"row":"23 · 13.00-15.00 II4091 Proposal Tug... (Kuliah)","why":"SIX jadwal: a meeting without its id, course, time or activity"}
+        ]
+      }
+    },
+    "six.student": {
+      "fetchedAt": 4000,
+      "hash": "41-1z7b5nd7fr3"
+    },
+    "six.transcript": {
+      "fetchedAt": 27000,
+      "hash": "76u-24awk3sb20r"
+    }
+  },
+  "endsAt": 40000,
+  "scenario": "six-other-month",
+  "settings": {
+    "attendanceTarget": 80,
+    "attendanceTargets": {},
+    "autoUpdate": true,
+    "budgetExplained": false,
+    "classSoonAlerts": false,
+    "closeToTray": true,
+    "deadlineReminders": [
+      48,
+      24,
+      3
+    ],
+    "firstScanDone": false,
+    "guideDone": false,
+    "hideGrades": false,
+    "lang": "id",
+    "mutedAlerts": [],
+    "needsAhead": 7,
+    "openWith": {},
+    "phoneQuietHours": {
+      "end": 6,
+      "start": 22
+    },
+    "reportAsked": false,
+    "reportSending": "ask",
+    "theme": "system",
+    "trayExplained": false,
+    "usageData": true
+  },
+  "statuses": [
+    {
+      "detail": null,
+      "source": "edunex",
+      "state": "live",
+      "updatedAt": 0
+    },
+    {
+      "detail": null,
+      "source": "itb",
+      "state": "live",
+      "updatedAt": 0
+    },
+    {
+      "detail": null,
+      "source": "six",
+      "state": "live",
+      "updatedAt": 34500
+    }
+  ],
+  "t0": "2026-10-08T08:12:00+07:00"
+}

@@ -1,0 +1,6 @@
+{
+  // The bench isn't under tsconfig.test.json's "test" folder: `npx tsc -p bench/sync` checks it with the same options.
+  "extends": "../../tsconfig.test.json",
+  "include": ["../../test/differential", "../../test/pretend", "../../test/kit", "../../src/engine", "../../src/core", "./"],
+  "exclude": []
+}

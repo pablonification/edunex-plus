@@ -1,0 +1,238 @@
+{
+  "actions": [
+    {
+      "name": "signIn edunex",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "name": "signIn six",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "name": "refresh six",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    }
+  ],
+  "datasets": {
+    "edunex.account": {
+      "fetchedAt": 0,
+      "hash": "15-1c8sbvg292u"
+    },
+    "edunex.announcements": {
+      "fetchedAt": 0,
+      "hash": "8h-10omkugjbkn"
+    },
+    "edunex.courses": {
+      "fetchedAt": 0,
+      "hash": "m2-3jlk2f7yry"
+    },
+    "edunex.exams": {
+      "fetchedAt": 0,
+      "hash": "1p-6dxze98o68"
+    },
+    "edunex.materials": {
+      "fetchedAt": 0,
+      "hash": "3to-1wcqti1qemj"
+    },
+    "edunex.notifications": {
+      "fetchedAt": 0,
+      "hash": "29j-1y5upalb3dp"
+    },
+    "edunex.outline": {
+      "fetchedAt": 0,
+      "hash": "485-1103nrqlm2d"
+    },
+    "edunex.presence": {
+      "fetchedAt": 0,
+      "hash": "475-uz2cpee6w8"
+    },
+    "edunex.taskThreads": {
+      "fetchedAt": 0,
+      "hash": "j2-1fc2cthiocd"
+    },
+    "edunex.tasks": {
+      "fetchedAt": 0,
+      "hash": "7sr-6uyrj3wttt"
+    },
+    "itb.calendar": {
+      "fetchedAt": 0,
+      "hash": "lw2-hhsbzacw1a"
+    },
+    "itb.catalog": {
+      "fetchedAt": 38000,
+      "hash": "1uzh-12zl9zs4y87"
+    },
+    "local.owner": {
+      "fetchedAt": 0,
+      "hash": "i-7jnl7xdwfk"
+    },
+    "six.bills": {
+      "fetchedAt": 57500,
+      "hash": "1e9-1ntzuwoo317"
+    },
+    "six.checkIn": {
+      "fetchedAt": 49500,
+      "hash": "1h-22giuw1tqao"
+    },
+    "six.classResults": {
+      "fetchedAt": 43500,
+      "hash": "2-24xpth6jso7"
+    },
+    "six.countLog": {
+      "fetchedAt": 43500,
+      "hash": "8q-1ow51g21zee",
+      "value": {
+        "DK4073": [
+          {"at":1791421924000,"attended":4,"held":6}
+        ],
+        "II4091": [
+          {"at":1791421924000,"attended":3,"held":3},
+          {"at":1791421963500,"attended":7,"held":8}
+        ],
+        "KU5014": [
+          {"at":1791421924000,"attended":2,"held":6}
+        ],
+        "PL3002": [
+          {"at":1791421924000,"attended":6,"held":7}
+        ],
+        "PL3032": [
+          {"at":1791421924000,"attended":4,"held":7}
+        ]
+      }
+    },
+    "six.courses": {
+      "fetchedAt": 43500,
+      "hash": "gj-106jss0nr2n",
+      "value": [
+        {
+          "attendance": {"attended":4,"held":6},
+          "classNo": "01",
+          "code": "DK4073",
+          "name": "Komunikasi Pemasaran",
+          "sks": 3
+        },
+        {
+          "attendance": {"attended":7,"held":8},
+          "classNo": "01",
+          "code": "II4091",
+          "name": "Proposal Tugas Akhir",
+          "sks": 2
+        },
+        {
+          "attendance": {"attended":2,"held":6},
+          "classNo": "01",
+          "code": "KU5014",
+          "name": "Teknik Penyelesaian Masalah Terstruktur",
+          "sks": 3
+        },
+        {
+          "attendance": {"attended":6,"held":7},
+          "classNo": "01",
+          "code": "PL3002",
+          "name": "Ekonomi dan Inovasi dalam Perencanaan",
+          "sks": 3
+        },
+        {
+          "attendance": {"attended":4,"held":7},
+          "classNo": "01",
+          "code": "PL3032",
+          "name": "Ekonomi Infrastruktur dan Transportasi",
+          "sks": 3
+        }
+      ]
+    },
+    "six.curriculum": {
+      "fetchedAt": 63500,
+      "hash": "1rk4-1j924qrmfja"
+    },
+    "six.krs": {
+      "fetchedAt": 55500,
+      "hash": "mo-114sca90ohe"
+    },
+    "six.progress": {
+      "fetchedAt": 59500,
+      "hash": "7s0-nqr13xqg58"
+    },
+    "six.schedule": {
+      "fetchedAt": 47500,
+      "hash": "2ue-1m17hsh0pu3"
+    },
+    "six.scheduleMonths": {
+      "fetchedAt": 47500,
+      "hash": "l-24kxxbrxcay"
+    },
+    "six.scheduleUnread": {
+      "fetchedAt": 47500,
+      "hash": "2-1mjsfpb3rfi"
+    },
+    "six.student": {
+      "fetchedAt": 43500,
+      "hash": "41-1z7b5nd7fr3"
+    },
+    "six.transcript": {
+      "fetchedAt": 59500,
+      "hash": "76u-24awk3sb20r"
+    }
+  },
+  "endsAt": 69000,
+  "scenario": "six-count-stuck",
+  "settings": {
+    "attendanceTarget": 80,
+    "attendanceTargets": {},
+    "autoUpdate": true,
+    "budgetExplained": false,
+    "classSoonAlerts": false,
+    "closeToTray": true,
+    "deadlineReminders": [
+      48,
+      24,
+      3
+    ],
+    "firstScanDone": false,
+    "guideDone": false,
+    "hideGrades": false,
+    "lang": "id",
+    "mutedAlerts": [],
+    "needsAhead": 7,
+    "openWith": {},
+    "phoneQuietHours": {
+      "end": 6,
+      "start": 22
+    },
+    "reportAsked": false,
+    "reportSending": "ask",
+    "theme": "system",
+    "trayExplained": false,
+    "usageData": true
+  },
+  "statuses": [
+    {
+      "detail": null,
+      "source": "edunex",
+      "state": "live",
+      "updatedAt": 0
+    },
+    {
+      "detail": null,
+      "source": "itb",
+      "state": "live",
+      "updatedAt": 0
+    },
+    {
+      "detail": null,
+      "source": "six",
+      "state": "live",
+      "updatedAt": 63500
+    }
+  ],
+  "t0": "2026-10-08T08:12:00+07:00"
+}

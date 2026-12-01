@@ -1,0 +1,218 @@
+{
+  "actions": [
+    {
+      "name": "signIn edunex",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "name": "signIn six",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    }
+  ],
+  "datasets": {
+    "edunex.account": {
+      "fetchedAt": 0,
+      "hash": "15-1c8sbvg292u"
+    },
+    "edunex.announcements": {
+      "fetchedAt": 0,
+      "hash": "8h-10omkugjbkn"
+    },
+    "edunex.courses": {
+      "fetchedAt": 0,
+      "hash": "m2-3jlk2f7yry"
+    },
+    "edunex.exams": {
+      "fetchedAt": 0,
+      "hash": "1p-6dxze98o68"
+    },
+    "edunex.materials": {
+      "fetchedAt": 0,
+      "hash": "3to-1wcqti1qemj"
+    },
+    "edunex.notifications": {
+      "fetchedAt": 0,
+      "hash": "29j-1y5upalb3dp"
+    },
+    "edunex.outline": {
+      "fetchedAt": 0,
+      "hash": "48s-1fo5gippng2",
+      "value": {
+        "DK4073": {
+          "credits": 3,
+          "grade": null,
+          "lecturer": "Dra. Joko Hidayat, M.Si.",
+          "modules": [{"courseId":93409,"id":473251,"number":1,"postedAt":1789609403000,"title":"UTS Markom"}],
+          "program": "S1 - Desain Komunikasi Visual",
+          "unopened": []
+        },
+        "II4091": {
+          "credits": 2,
+          "grade": null,
+          "lecturer": "Dr. Hadi Halim, S.T., M.T.",
+          "modules": [{"courseId":95326,"id":450218,"number":1,"postedAt":1787352150000,"title":"List Penawaran Topik TA"},{"courseId":95326,"id":450220,"number":2,"postedAt":1787352150000,"title":"Template Proposal dan Laporan TA - Latex"},{"courseId":95326,"id":450219,"number":3,"postedAt":1787352150000,"title":"01 Pengantar Proposal TA"},{"courseId":95326,"id":450221,"number":4,"postedAt":1787352150000,"title":"02 Penyusunan Proposal TA"},{"courseId":95326,"id":450222,"number":5,"postedAt":1787352150000,"title":"Tugas"},{"courseId":97602,"id":460708,"number":1,"postedAt":1787899774000,"title":"Penawaran Topik TA Dosen"},{"courseId":97602,"id":460710,"number":2,"postedAt":1787899914000,"title":"Template Proposal TA & Laporan TA - Latex"},{"courseId":97602,"id":460709,"number":3,"postedAt":1787899869000,"title":"01 Pengantar Proposal TA"},{"courseId":97602,"id":470775,"number":4,"postedAt":1789095263000,"title":"02 Penyusunan Proposal TA"}],
+          "program": "S1 - Sistem dan Teknologi Informasi",
+          "unopened": [{"courseId":95326,"id":450223,"number":6,"opensAt":null,"title":"Module 06"},{"courseId":95326,"id":450224,"number":7,"opensAt":null,"title":"Module 07"},{"courseId":95326,"id":450225,"number":8,"opensAt":null,"title":"Midex/UTS"},{"courseId":95326,"id":450226,"number":9,"opensAt":null,"title":"Module 09"},{"courseId":95326,"id":450227,"number":10,"opensAt":null,"title":"Module 10"},{"courseId":95326,"id":450228,"number":11,"opensAt":null,"title":"Module 11"},{"courseId":95326,"id":450229,"number":12,"opensAt":null,"title":"Quiz 2"},{"courseId":95326,"id":450230,"number":13,"opensAt":null,"title":"Module 13"},{"courseId":95326,"id":450231,"number":14,"opensAt":null,"title":"Module 14"},{"courseId":95326,"id":450232,"number":15,"opensAt":null,"title":"Module 15"},{"courseId":95326,"id":450233,"number":16,"opensAt":null,"title":"Finex/UAS"}]
+        },
+        "KU5014": {
+          "credits": 3,
+          "grade": null,
+          "lecturer": "Prof. Dr. Ir. Indra Hartono",
+          "modules": [{"courseId":92948,"id":463349,"number":1,"postedAt":1788178743000,"title":"Pengantar Problem Solving"},{"courseId":92948,"id":466684,"number":2,"postedAt":1788430112000,"title":"Problem Statement"},{"courseId":92948,"id":470899,"number":3,"postedAt":1789121154000,"title":"Tugas"},{"courseId":92948,"id":475745,"number":4,"postedAt":1790240291000,"title":"Tugas Problem Solving 5w +2H"}],
+          "program": "Mata Kuliah Umum (MKU)",
+          "unopened": []
+        },
+        "PL3002": {
+          "credits": 3,
+          "grade": {"letter":"A","total":82.5},
+          "lecturer": "Dr. Ir. Maya Saputra, M.Si.",
+          "modules": [{"courseId":95001,"id":470019,"number":1,"postedAt":1788968443000,"title":"Info Awal Perkuliahan, Kontrak Belajar"},{"courseId":95001,"id":470022,"number":2,"postedAt":1788968701000,"title":"Impact of Innovation on the Economy"},{"courseId":95001,"id":470031,"number":3,"postedAt":1788969550000,"title":"Product Innovation"},{"courseId":95001,"id":473117,"number":4,"postedAt":1789565129000,"title":"Production Process Innovation"},{"courseId":95001,"id":477153,"number":5,"postedAt":1790686529000,"title":"Inovasi Kelembagaan Pasar"},{"courseId":95001,"id":477682,"number":6,"postedAt":1790789118000,"title":"Inovasi Keuangan dan Pembayaran"},{"courseId":95001,"id":479884,"number":7,"postedAt":1791412424000,"title":"Inovasi Pelayanan Publik"}],
+          "program": "S1 - Perencanaan Wilayah dan Kota (Kampus Cirebon)",
+          "unopened": []
+        },
+        "PL3032": {
+          "credits": 3,
+          "grade": null,
+          "lecturer": "Prof. Dr. Eng. Tegar Nugroho, S.E, M.Ec.Dev.",
+          "modules": [{"courseId":95059,"id":468757,"number":1,"postedAt":1788825099000,"title":"K2. Teori Eko. Infrastruktur (Pandangan Sisi Permintaan.. Tipologi Infr.)"},{"courseId":95059,"id":468758,"number":2,"postedAt":1788825099000,"title":"K3. Keterkaitan antara infra. dgn Pemb. Eko (Infr. & Pertumb. Ek. kasus)"},{"courseId":95059,"id":468759,"number":3,"postedAt":1788825099000,"title":"K4. Model & Aplikasi Keterkaitan antara Infr. & Eko. (Model Makro, Mikro..)"},{"courseId":95059,"id":468760,"number":4,"postedAt":1788825099000,"title":"K5. Permintaan infrastruktur (Model. Perm. Kontinu & Diskrit)"},{"courseId":95059,"id":468761,"number":5,"postedAt":1788825099000,"title":"K5. Permintaan infrastruktur (Model. Perm. Kontinu & Diskrit)"},{"courseId":95059,"id":468762,"number":6,"postedAt":1788825099000,"title":"Module 06"},{"courseId":95059,"id":468763,"number":7,"postedAt":1788825099000,"title":"Module 07"},{"courseId":95059,"id":468764,"number":8,"postedAt":1788825100000,"title":"Midex/UTS"},{"courseId":95059,"id":468765,"number":9,"postedAt":1788825100000,"title":"Module 09"},{"courseId":95059,"id":468766,"number":10,"postedAt":1788825100000,"title":"Module 10"},{"courseId":95059,"id":468767,"number":11,"postedAt":1788825100000,"title":"Module 11"},{"courseId":95059,"id":468768,"number":12,"postedAt":1788825100000,"title":"Quiz 2"},{"courseId":95059,"id":468769,"number":13,"postedAt":1788825100000,"title":"Module 13"},{"courseId":95059,"id":468770,"number":14,"postedAt":1788825100000,"title":"Module 14"},{"courseId":95059,"id":468771,"number":15,"postedAt":1788825100000,"title":"Module 15"},{"courseId":95059,"id":468772,"number":16,"postedAt":1788825100000,"title":"Finex/UAS"}],
+          "program": "S1 - Perencanaan Wilayah dan Kota (Kampus Cirebon)",
+          "unopened": []
+        }
+      }
+    },
+    "edunex.presence": {
+      "fetchedAt": 0,
+      "hash": "475-uz2cpee6w8"
+    },
+    "edunex.taskThreads": {
+      "fetchedAt": 0,
+      "hash": "j2-1fc2cthiocd"
+    },
+    "edunex.tasks": {
+      "fetchedAt": 0,
+      "hash": "7sr-6uyrj3wttt"
+    },
+    "itb.calendar": {
+      "fetchedAt": 0,
+      "hash": "lw2-hhsbzacw1a"
+    },
+    "itb.catalog": {
+      "fetchedAt": 38000,
+      "hash": "1uzh-12zl9zs4y87"
+    },
+    "local.owner": {
+      "fetchedAt": 0,
+      "hash": "i-7jnl7xdwfk"
+    },
+    "six.bills": {
+      "fetchedAt": 21500,
+      "hash": "1e9-1ntzuwoo317"
+    },
+    "six.checkIn": {
+      "fetchedAt": 10000,
+      "hash": "1h-22giuw1tqao"
+    },
+    "six.classResults": {
+      "fetchedAt": 4000,
+      "hash": "2-24xpth6jso7"
+    },
+    "six.countLog": {
+      "fetchedAt": 4000,
+      "hash": "7j-1a831vrcpx2"
+    },
+    "six.courses": {
+      "fetchedAt": 4000,
+      "hash": "gj-l78v9gfhew"
+    },
+    "six.curriculum": {
+      "fetchedAt": 34500,
+      "hash": "1rk4-1j924qrmfja"
+    },
+    "six.krs": {
+      "fetchedAt": 19500,
+      "hash": "mo-114sca90ohe"
+    },
+    "six.progress": {
+      "fetchedAt": 27000,
+      "hash": "7s0-nqr13xqg58"
+    },
+    "six.schedule": {
+      "fetchedAt": 8000,
+      "hash": "2ue-1m17hsh0pu3"
+    },
+    "six.scheduleMonths": {
+      "fetchedAt": 8000,
+      "hash": "l-24kxxbrxcay"
+    },
+    "six.scheduleUnread": {
+      "fetchedAt": 8000,
+      "hash": "2-1mjsfpb3rfi"
+    },
+    "six.student": {
+      "fetchedAt": 4000,
+      "hash": "41-1z7b5nd7fr3"
+    },
+    "six.transcript": {
+      "fetchedAt": 27000,
+      "hash": "76u-24awk3sb20r"
+    }
+  },
+  "endsAt": 40000,
+  "scenario": "gradebook-published",
+  "settings": {
+    "attendanceTarget": 80,
+    "attendanceTargets": {},
+    "autoUpdate": true,
+    "budgetExplained": false,
+    "classSoonAlerts": false,
+    "closeToTray": true,
+    "deadlineReminders": [
+      48,
+      24,
+      3
+    ],
+    "firstScanDone": false,
+    "guideDone": false,
+    "hideGrades": false,
+    "lang": "id",
+    "mutedAlerts": [],
+    "needsAhead": 7,
+    "openWith": {},
+    "phoneQuietHours": {
+      "end": 6,
+      "start": 22
+    },
+    "reportAsked": false,
+    "reportSending": "ask",
+    "theme": "system",
+    "trayExplained": false,
+    "usageData": true
+  },
+  "statuses": [
+    {
+      "detail": null,
+      "source": "edunex",
+      "state": "live",
+      "updatedAt": 0
+    },
+    {
+      "detail": null,
+      "source": "itb",
+      "state": "live",
+      "updatedAt": 0
+    },
+    {
+      "detail": null,
+      "source": "six",
+      "state": "live",
+      "updatedAt": 34500
+    }
+  ],
+  "t0": "2026-10-08T08:12:00+07:00"
+}

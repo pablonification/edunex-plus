@@ -1,0 +1,209 @@
+{
+  "actions": [
+    {
+      "name": "signIn edunex",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "name": "signIn six",
+      "result": {
+        "ok": true,
+        "value": null
+      }
+    }
+  ],
+  "datasets": {
+    "edunex.account": {
+      "fetchedAt": 0,
+      "hash": "15-1c8sbvg292u"
+    },
+    "edunex.announcements": {
+      "fetchedAt": 0,
+      "hash": "8h-10omkugjbkn"
+    },
+    "edunex.courses": {
+      "fetchedAt": 0,
+      "hash": "m2-3jlk2f7yry"
+    },
+    "edunex.exams": {
+      "fetchedAt": 0,
+      "hash": "1p-6dxze98o68"
+    },
+    "edunex.materials": {
+      "fetchedAt": 0,
+      "hash": "3to-1wcqti1qemj"
+    },
+    "edunex.notifications": {
+      "fetchedAt": 0,
+      "hash": "29j-1y5upalb3dp"
+    },
+    "edunex.outline": {
+      "fetchedAt": 0,
+      "hash": "485-1103nrqlm2d"
+    },
+    "edunex.presence": {
+      "fetchedAt": 0,
+      "hash": "4gq-2caylri1qaf",
+      "value": {
+        "DK4073": [],
+        "II4091": [
+          {"classId":87103,"closesAt":1787734800000,"countsBy":[],"courseId":95326,"end":1787734800000,"id":2243736,"note":null,"opensAt":1787727600000,"recorded":{"at":1787727600000,"present":true},"start":1787727600000,"topic":"01 Pengantar Proposal TA","url":null},
+          {"classId":87103,"closesAt":1789750740000,"countsBy":[{"id":"117001","kind":"assignment"}],"courseId":95326,"end":1789725600000,"id":2243739,"note":"Presensi dengan submit Tugas 01 Bab I","opensAt":1789718400000,"recorded":{"at":1789726573000,"present":true},"start":1789718400000,"topic":"Tugas","url":"https://edunex.itb.ac.id/courses/95326/preview/450222"},
+          {"classId":87103,"closesAt":1791478740000,"countsBy":[{"id":"450218","kind":"module"},{"id":"117010","kind":"assignment"}],"courseId":95326,"end":1791478740000,"id":9000000,"note":null,"opensAt":1791446400000,"recorded":null,"start":1791446400000,"topic":"01 Pengantar Proposal TA","url":"https://edunex.itb.ac.id/courses/95326/preview/450218"},
+          {"classId":87103,"closesAt":1792169940000,"countsBy":[{"id":"117003","kind":"assignment"}],"courseId":95326,"end":1792169940000,"id":2243740,"note":"Presensi dengan submit Tugas 02 Bab II","opensAt":1792137600000,"recorded":null,"start":1792137600000,"topic":"Tugas","url":"https://edunex.itb.ac.id/courses/95326/preview/450222"},
+          {"classId":87103,"closesAt":1793379540000,"countsBy":[{"id":"117010","kind":"assignment"}],"courseId":95326,"end":1793379540000,"id":2243744,"note":"Presensi dengan submit Tugas 03 Bab III","opensAt":1793347200000,"recorded":null,"start":1793347200000,"topic":"Tugas","url":"https://edunex.itb.ac.id/courses/95326/preview/450222"},
+          {"classId":87103,"closesAt":1794589140000,"countsBy":[{"id":"117023","kind":"assignment"}],"courseId":95326,"end":1794589140000,"id":2243746,"note":"Presensi dengan submit Tugas 04 Bab IV & V","opensAt":1794556800000,"recorded":null,"start":1794556800000,"topic":"Tugas","url":"https://edunex.itb.ac.id/courses/95326/preview/450222"},
+          {"classId":87103,"closesAt":1794992400000,"countsBy":[],"courseId":95326,"end":1794992400000,"id":2243748,"note":null,"opensAt":1794985200000,"recorded":null,"start":1794985200000,"topic":null,"url":null},
+          {"classId":87103,"closesAt":1795597200000,"countsBy":[],"courseId":95326,"end":1795597200000,"id":2243749,"note":null,"opensAt":1795590000000,"recorded":null,"start":1795590000000,"topic":null,"url":null},
+          {"classId":87103,"closesAt":1796202000000,"countsBy":[],"courseId":95326,"end":1796202000000,"id":2243750,"note":null,"opensAt":1796194800000,"recorded":null,"start":1796194800000,"topic":null,"url":null}
+        ],
+        "KU5014": [],
+        "PL3002": [
+          {"classId":86778,"closesAt":1787797800000,"countsBy":[],"courseId":95001,"end":1787797800000,"id":2194336,"note":null,"opensAt":1787792400000,"recorded":{"at":1787792400000,"present":true},"start":1787792400000,"topic":"Pendahuluan, CPL,CPMK, Kontrak Belajar","url":null},
+          {"classId":86778,"closesAt":1788402600000,"countsBy":[],"courseId":95001,"end":1788402600000,"id":2194337,"note":null,"opensAt":1788397200000,"recorded":null,"start":1788397200000,"topic":"Inovasi Proses","url":null},
+          {"classId":86778,"closesAt":1789007400000,"countsBy":[],"courseId":95001,"end":1789007400000,"id":2194338,"note":null,"opensAt":1789002000000,"recorded":null,"start":1789002000000,"topic":null,"url":null},
+          {"classId":86778,"closesAt":1789612200000,"countsBy":[],"courseId":95001,"end":1789612200000,"id":2194339,"note":null,"opensAt":1789606800000,"recorded":null,"start":1789606800000,"topic":null,"url":null},
+          {"classId":86778,"closesAt":1790217000000,"countsBy":[],"courseId":95001,"end":1790217000000,"id":2194340,"note":null,"opensAt":1790211600000,"recorded":null,"start":1790211600000,"topic":null,"url":null},
+          {"classId":86778,"closesAt":1790821800000,"countsBy":[],"courseId":95001,"end":1790821800000,"id":2194341,"note":null,"opensAt":1790816400000,"recorded":null,"start":1790816400000,"topic":null,"url":null},
+          {"classId":86778,"closesAt":1791426600000,"countsBy":[],"courseId":95001,"end":1791426600000,"id":2194342,"note":null,"opensAt":1791421200000,"recorded":null,"start":1791421200000,"topic":null,"url":null},
+          {"classId":86778,"closesAt":1792031400000,"countsBy":[],"courseId":95001,"end":1792031400000,"id":2194343,"note":null,"opensAt":1792026000000,"recorded":null,"start":1792026000000,"topic":null,"url":null},
+          {"classId":86778,"closesAt":1792636200000,"countsBy":[],"courseId":95001,"end":1792636200000,"id":2194344,"note":null,"opensAt":1792630800000,"recorded":null,"start":1792630800000,"topic":null,"url":null},
+          {"classId":86778,"closesAt":1793241000000,"countsBy":[],"courseId":95001,"end":1793241000000,"id":2194345,"note":null,"opensAt":1793235600000,"recorded":null,"start":1793235600000,"topic":null,"url":null},
+          {"classId":86778,"closesAt":1793845800000,"countsBy":[],"courseId":95001,"end":1793845800000,"id":2194346,"note":null,"opensAt":1793840400000,"recorded":null,"start":1793840400000,"topic":null,"url":null},
+          {"classId":86778,"closesAt":1794450600000,"countsBy":[],"courseId":95001,"end":1794450600000,"id":2194347,"note":null,"opensAt":1794445200000,"recorded":null,"start":1794445200000,"topic":null,"url":null},
+          {"classId":86778,"closesAt":1795055400000,"countsBy":[],"courseId":95001,"end":1795055400000,"id":2194348,"note":null,"opensAt":1795050000000,"recorded":null,"start":1795050000000,"topic":null,"url":null},
+          {"classId":86778,"closesAt":1795660200000,"countsBy":[],"courseId":95001,"end":1795660200000,"id":2194349,"note":null,"opensAt":1795654800000,"recorded":null,"start":1795654800000,"topic":null,"url":null},
+          {"classId":86778,"closesAt":1796265000000,"countsBy":[],"courseId":95001,"end":1796265000000,"id":2194350,"note":null,"opensAt":1796259600000,"recorded":null,"start":1796259600000,"topic":null,"url":null}
+        ],
+        "PL3032": []
+      }
+    },
+    "edunex.taskThreads": {
+      "fetchedAt": 0,
+      "hash": "j2-1fc2cthiocd"
+    },
+    "edunex.tasks": {
+      "fetchedAt": 0,
+      "hash": "7sr-6uyrj3wttt"
+    },
+    "itb.calendar": {
+      "fetchedAt": 0,
+      "hash": "lw2-hhsbzacw1a"
+    },
+    "itb.catalog": {
+      "fetchedAt": 38000,
+      "hash": "1uzh-12zl9zs4y87"
+    },
+    "local.owner": {
+      "fetchedAt": 0,
+      "hash": "i-7jnl7xdwfk"
+    },
+    "six.bills": {
+      "fetchedAt": 21500,
+      "hash": "1e9-1ntzuwoo317"
+    },
+    "six.checkIn": {
+      "fetchedAt": 10000,
+      "hash": "1h-22giuw1tqao"
+    },
+    "six.classResults": {
+      "fetchedAt": 4000,
+      "hash": "2-24xpth6jso7"
+    },
+    "six.countLog": {
+      "fetchedAt": 4000,
+      "hash": "7j-1a831vrcpx2"
+    },
+    "six.courses": {
+      "fetchedAt": 4000,
+      "hash": "gj-l78v9gfhew"
+    },
+    "six.curriculum": {
+      "fetchedAt": 34500,
+      "hash": "1rk4-1j924qrmfja"
+    },
+    "six.krs": {
+      "fetchedAt": 19500,
+      "hash": "mo-114sca90ohe"
+    },
+    "six.progress": {
+      "fetchedAt": 27000,
+      "hash": "7s0-nqr13xqg58"
+    },
+    "six.schedule": {
+      "fetchedAt": 8000,
+      "hash": "2ue-1m17hsh0pu3"
+    },
+    "six.scheduleMonths": {
+      "fetchedAt": 8000,
+      "hash": "l-24kxxbrxcay"
+    },
+    "six.scheduleUnread": {
+      "fetchedAt": 8000,
+      "hash": "2-1mjsfpb3rfi"
+    },
+    "six.student": {
+      "fetchedAt": 4000,
+      "hash": "41-1z7b5nd7fr3"
+    },
+    "six.transcript": {
+      "fetchedAt": 27000,
+      "hash": "76u-24awk3sb20r"
+    }
+  },
+  "endsAt": 40000,
+  "scenario": "presence-several",
+  "settings": {
+    "attendanceTarget": 80,
+    "attendanceTargets": {},
+    "autoUpdate": true,
+    "budgetExplained": false,
+    "classSoonAlerts": false,
+    "closeToTray": true,
+    "deadlineReminders": [
+      48,
+      24,
+      3
+    ],
+    "firstScanDone": false,
+    "guideDone": false,
+    "hideGrades": false,
+    "lang": "id",
+    "mutedAlerts": [],
+    "needsAhead": 7,
+    "openWith": {},
+    "phoneQuietHours": {
+      "end": 6,
+      "start": 22
+    },
+    "reportAsked": false,
+    "reportSending": "ask",
+    "theme": "system",
+    "trayExplained": false,
+    "usageData": true
+  },
+  "statuses": [
+    {
+      "detail": null,
+      "source": "edunex",
+      "state": "live",
+      "updatedAt": 0
+    },
+    {
+      "detail": null,
+      "source": "itb",
+      "state": "live",
+      "updatedAt": 0
+    },
+    {
+      "detail": null,
+      "source": "six",
+      "state": "live",
+      "updatedAt": 34500
+    }
+  ],
+  "t0": "2026-10-08T08:12:00+07:00"
+}
