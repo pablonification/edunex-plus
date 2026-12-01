@@ -2067,6 +2067,7 @@ name = "edunex-engine"
 version = "0.0.0"
 dependencies = [
  "edunex-core",
+ "libc",
  "proptest",
  "regex",
  "serde",
