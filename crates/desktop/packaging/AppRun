@@ -1,0 +1,5 @@
+#!/bin/sh
+# The AppImage's start: the app from inside it, the viewer page beside its helper, links (edunex-plus://) passed on.
+here="$(dirname "$(readlink -f "$0")")"
+export EDUNEX_VIEWER_DIR="$here/usr/share/edunex-plus/viewer"
+exec "$here/usr/bin/edunex-plus" "$@"

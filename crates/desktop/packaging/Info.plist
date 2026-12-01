@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Edunex Plus</string>
+  <key>CFBundleDisplayName</key><string>Edunex Plus</string>
+  <!-- The Electron app's: the same app to macOS, its updater (checkApp) and the keychain helper (ADR 0003). -->
+  <key>CFBundleIdentifier</key><string>id.edunexplus.desktop</string>
+  <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+  <key>CFBundleVersion</key><string>@VERSION@</string>
+  <key>CFBundleExecutable</key><string>edunex-plus</string>
+  <key>CFBundleIconFile</key><string>icon.icns</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.education</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>CFBundleURLTypes</key>
+  <array><dict>
+    <key>CFBundleURLName</key><string>Edunex Plus</string>
+    <key>CFBundleURLSchemes</key><array><string>edunex-plus</string></array>
+  </dict></array>
+</dict>
+</plist>
