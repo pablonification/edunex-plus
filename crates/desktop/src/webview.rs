@@ -164,7 +164,11 @@ impl Served {
                 .expect("a response")
         };
         match path {
-            "session.json" => reply(StatusCode::OK, "application/json", self.session.clone().into_bytes()),
+            "session.json" => reply(
+                StatusCode::OK,
+                "application/json",
+                self.session.clone().into_bytes(),
+            ),
             "file" => match self.file.as_ref().map(std::fs::read) {
                 Some(Ok(bytes)) => reply(StatusCode::OK, "application/octet-stream", bytes),
                 _ => reply(StatusCode::NOT_FOUND, "text/plain", b"no file".to_vec()),
@@ -186,6 +190,9 @@ impl Served {
         }
     }
 }
+
+/// The page's errors, said to the helper (they end up on its stderr, in the app's log).
+const PAGE_ERRORS: &str = "(() => { const say = (text) => window.ipc && window.ipc.postMessage(JSON.stringify({ type: 'log', text: String(text).slice(0, 2000) })); addEventListener('error', (e) => say(`${e.message} ${e.filename || (e.target && (e.target.src || e.target.href)) || ''}:${e.lineno || ''}`), true); addEventListener('securitypolicyviolation', (e) => say(`refused by the page's policy: ${e.violatedDirective} ${e.blockedURI}`)); addEventListener('unhandledrejection', (e) => say(e.reason && (e.reason.stack ? `${e.reason.message}\\n${e.reason.stack}` : e.reason))); const error = console.error; console.error = (...a) => { say(a.map((x) => (x && x.stack ? `${x.message}\\n${x.stack}` : x)).join(' ')); error(...a); }; })();";
 
 /// The page's address on this system (wry serves a custom protocol as `http://<name>.<host>` on Windows).
 fn page_url() -> &'static str {
@@ -211,7 +218,9 @@ fn flag(args: &[String], name: &str) -> bool {
 }
 
 fn option<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
-    args.windows(2).find(|w| w[0] == name).map(|w| w[1].as_str())
+    args.windows(2)
+        .find(|w| w[0] == name)
+        .map(|w| w[1].as_str())
 }
 
 /// The page's word to the app, as a line on stdout; `close` closes the window.
@@ -219,7 +228,9 @@ fn page_said(raw: &str) -> bool {
     let Ok(message) = serde_json::from_str::<serde_json::Value>(raw) else {
         return false;
     };
-    let text = |key: &str| serde_json::to_string(message[key].as_str().unwrap_or_default()).unwrap_or_default();
+    let text = |key: &str| {
+        serde_json::to_string(message[key].as_str().unwrap_or_default()).unwrap_or_default()
+    };
     match message["type"].as_str() {
         Some("change") => say(&format!("change {}", text("html"))),
         Some("save") => say(&format!("save {}", text("html"))),
@@ -227,6 +238,8 @@ fn page_said(raw: &str) -> bool {
         Some("download") => say("download"),
         Some("link") => say(&format!("link {}", text("url"))),
         Some("close") => return true,
+        // What went wrong in the page, for the app's log (stderr).
+        Some("log") => eprintln!("viewer page: {}", message["text"].as_str().unwrap_or_default()),
         _ => {}
     }
     false
@@ -234,22 +247,42 @@ fn page_said(raw: &str) -> bool {
 
 pub fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let lang = if option(&args, "--lang") == Some("en") { "en" } else { "id" };
+    let lang = if option(&args, "--lang") == Some("en") {
+        "en"
+    } else {
+        "id"
+    };
     let dark = flag(&args, "--dark");
     let mut input = BufReader::new(std::io::stdin());
     // (title, url, sign-in?, what the protocol serves)
-    let (title, url, signin, served): (String, String, bool, Option<Served>) = match args.first().map(String::as_str) {
+    let (title, url, signin, served): (String, String, bool, Option<Served>) = match args
+        .first()
+        .map(String::as_str)
+    {
         Some("signin") => ("Masuk ke Edunex".into(), serve_sign_in_page(), true, None),
         Some("view" | "pdf") => {
-            let file = std::fs::canonicalize(args.get(1).expect("view <file> <name> <kind>")).expect("the file exists");
+            let file = std::fs::canonicalize(args.get(1).expect("view <file> <name> <kind>"))
+                .expect("the file exists");
             let fallback = file
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default();
-            let name = args.get(2).filter(|n| !n.starts_with("--")).cloned().unwrap_or(fallback);
-            let kind = args.get(3).filter(|k| !k.starts_with("--")).cloned().unwrap_or_else(|| "pdf".into());
+            let name = args
+                .get(2)
+                .filter(|n| !n.starts_with("--"))
+                .cloned()
+                .unwrap_or(fallback);
+            let kind = args
+                .get(3)
+                .filter(|k| !k.starts_with("--"))
+                .cloned()
+                .unwrap_or_else(|| "pdf".into());
             let session = serde_json::json!({ "mode": "file", "name": name, "kind": kind, "lang": lang, "platform": platform() });
-            let served = Served { root: viewer_dir(), session: session.to_string(), file: Some(file) };
+            let served = Served {
+                root: viewer_dir(),
+                session: session.to_string(),
+                file: Some(file),
+            };
             (name, page_url().into(), false, Some(served))
         }
         Some("editor") => {
@@ -258,7 +291,11 @@ pub fn main() {
             let draft: serde_json::Value = serde_json::from_str(&first).unwrap_or_default();
             let title = draft["title"].as_str().unwrap_or_default().to_string();
             let session = serde_json::json!({ "mode": "editor", "title": title, "html": draft["html"].as_str().unwrap_or_default(), "lang": lang, "platform": platform() });
-            let served = Served { root: viewer_dir(), session: session.to_string(), file: None };
+            let served = Served {
+                root: viewer_dir(),
+                session: session.to_string(),
+                file: None,
+            };
             (title, page_url().into(), false, Some(served))
         }
         _ => {
@@ -301,7 +338,10 @@ pub fn main() {
         let page_proxy = proxy.clone();
         builder = builder
             .with_custom_protocol("edunex".into(), move |_, request| served.answer(&request))
-            .with_navigation_handler(|to| to.starts_with("edunex://") || to.starts_with("http://edunex."))
+            .with_initialization_script(PAGE_ERRORS)
+            .with_navigation_handler(|to| {
+                to.starts_with("edunex://") || to.starts_with("http://edunex.")
+            })
             .with_ipc_handler(move |message| {
                 let _ = page_proxy.send_event(Wake::Page(message.body().clone()));
             });
@@ -360,7 +400,9 @@ pub fn main() {
                     && serde_json::from_str::<serde_json::Value>(&line).is_ok()
                 {
                     // Checked as JSON first: only data reaches the page, never script.
-                    let _ = view.evaluate_script(&format!("window.edunexViewer && window.edunexViewer.receive({line})"));
+                    let _ = view.evaluate_script(&format!(
+                        "window.edunexViewer && window.edunexViewer.receive({line})"
+                    ));
                 }
             }
             Event::WindowEvent {

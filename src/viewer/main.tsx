@@ -6,10 +6,9 @@ import { createRoot } from "react-dom/client";
 import { I18nProvider, useT } from "../app/i18n";
 import { Button } from "../app/ui/controls";
 import { Icons } from "../app/ui/icons";
-import { Toaster, toast } from "../app/ui/overlays";
+import { Toaster, TooltipProvider, toast } from "../app/ui/overlays";
 import type { RichEditorHandle } from "../app/ui/rich-editor";
 import { type EditorSession, type FileSession, fileBytes, type Incoming, send, session } from "./protocol";
-import "../app/styles.css";
 import "./viewer.css";
 
 const PdfViewer = lazy(() =>
@@ -111,8 +110,10 @@ async function start(root: HTMLElement) {
   else page = <EditorWindow editor={opened} />;
   createRoot(root).render(
     <I18nProvider lang={opened.lang}>
-      <Suspense fallback={null}>{page}</Suspense>
-      <Toaster />
+      <TooltipProvider>
+        <Suspense fallback={null}>{page}</Suspense>
+        <Toaster />
+      </TooltipProvider>
     </I18nProvider>,
   );
 }
