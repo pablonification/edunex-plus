@@ -154,7 +154,7 @@ broke = "a report keeps no number from SIX's role menu, an applicant's number in
 kind = "fast-check"
 test = "a report keeps no number from SIX's role menu, an applicant's number included"
 status = "done"
-rust_test = "todo"
+rust_test = "fix_19b8dfa6_an_applicants_number_leaves_the_report"
 proof = "mutation: src/engine/report/scrub.ts studentNumbers reads no role-menu number (context= links, 'Calon Mahasiswa - …')"
 
 [[bug]]
@@ -165,7 +165,7 @@ broke = "a report's cut row ends in '…' with no half word or number before it"
 kind = "fast-check"
 test = "a report's cut row ends in '…' with no half word or number before it"
 status = "done"
-rust_test = "todo"
+rust_test = "fix_7aeb271b_a_cut_row_keeps_no_half_number"
 proof = "mutation: src/engine/report/report.ts keeps a cut row's half word or number"
 
 [[bug]]
@@ -2031,7 +2031,7 @@ broke = "a problem report keeps the Edunex answer that failed its check, not the
 kind = "fast-check"
 test = "a problem report keeps the Edunex answer that failed its check, not the last answer read"
 status = "done"
-rust_test = "todo"
+rust_test = "fix_8305611f_the_edunex_answer_that_failed_is_kept"
 proof = "mutation: src/engine/report/kept-pages.ts pagesFor ignores the AnswerError's own answer"
 
 [[bug]]
@@ -2042,7 +2042,7 @@ broke = "a problem report never carries the student's name, even inside a file l
 kind = "fast-check"
 test = "a problem report never carries the student's name, even inside a file link"
 status = "done"
-rust_test = "todo"
+rust_test = "fix_b254fbfb_the_students_name_leaves_file_links"
 proof = "mutation: src/engine/report/scrub.ts nameForms leaves out the name joined as file names join it"
 
 [[bug]]
