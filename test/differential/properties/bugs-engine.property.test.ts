@@ -9,6 +9,8 @@ import { type Kept, KeptPages } from "../../../src/engine/report/kept-pages";
 import { buildReport } from "../../../src/engine/report/report";
 import { nameForms, Replacements, studentNumbers } from "../../../src/engine/report/scrub";
 import { createUpdateCheck } from "../../../src/engine/updates";
+import { startEngine } from "../../engine/harness";
+import { PRETEND_TOKEN } from "../../pretend/edunex";
 import { MemoryStorage } from "../../pretend/memory";
 import { type Arbitrary, gen, holds, Random } from "./check";
 
@@ -183,5 +185,35 @@ describe("a cut row in a report (bugs.toml 7aeb271b)", () => {
       expect(sent).not.toContain(`${half}…`);
       expect(/[\s·]…$/.test(sent)).toBe(true);
     });
+  });
+});
+
+describe("the first-run scan after signing out (bugs.toml 83f36e50)", () => {
+  it("signing out of everything resets the first-run scan for the next Student", async () => {
+    // A Student's settings, signed out of one source at a time or all at once.
+    const run = gen.tuple(
+      gen.array(gen.constantFrom("edunex" as const, "six" as const), { maxLength: 2 }),
+      gen.boolean(),
+      gen.constantFrom("light", "dark", "system"),
+    );
+    await holdsAsync(
+      "first scan after sign-out",
+      run,
+      async ([oneByOne, scanned, theme]) => {
+        const h = await startEngine();
+        await h.engine.signIn("edunex", { token: PRETEND_TOKEN });
+        await h.engine.updateSettings({ firstScanDone: scanned, theme: theme as never });
+        // Signing out of one source is the same Student: their first scan stays done.
+        for (const source of oneByOne) {
+          await h.engine.signOut(source);
+          expect(h.engine.snapshot().settings.firstScanDone).toBe(scanned);
+        }
+        // Out of everything: the next Student gets their own first scan; what isn't the Student's stays.
+        await h.engine.signOut();
+        expect(h.engine.snapshot().settings).toMatchObject({ firstScanDone: false, theme });
+        h.engine.stop();
+      },
+      12,
+    );
   });
 });
