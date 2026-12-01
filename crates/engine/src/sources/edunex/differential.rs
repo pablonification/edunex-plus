@@ -57,25 +57,34 @@ impl Run {
 
     /// Runs one feed, then whatever it asked for (each once).
     pub fn feed(&self, name: &str) -> Result<(), EngineError> {
-        let among: Vec<&str> = self.names.iter().map(String::as_str).collect();
-        let outcome = self.context.run(name);
-        let mut asked = self.context.take_asked(&among);
-        asked.dedup();
-        for feed in asked {
-            // Asked again while it runs: the scheduler's run covers it.
-            if feed != name {
-                let _ = self.context.run(&feed);
-            }
-        }
-        outcome
+        self.pass(&[name])
+            .into_iter()
+            .next()
+            .map_or(Ok(()), |(_, result)| result)
     }
 
-    /// Every Edunex feed once, in [`FEEDS`]' order; the first error, if any, after all ran.
+    /// Runs `feeds` one after another, as a start or a refresh does; a feed one of them asks for runs once,
+    /// after them, unless it was still to run anyway (the scheduler folds a run asked for into one pending).
+    pub fn pass(&self, feeds: &[&str]) -> Vec<(String, Result<(), EngineError>)> {
+        let among: Vec<&str> = self.names.iter().map(String::as_str).collect();
+        let mut queue: std::collections::VecDeque<String> =
+            feeds.iter().map(|f| f.to_string()).collect();
+        let mut results = Vec::new();
+        while let Some(feed) = queue.pop_front() {
+            let outcome = self.context.run(&feed);
+            for asked in self.context.take_asked(&among) {
+                if asked != feed && !queue.contains(&asked) {
+                    queue.push_back(asked);
+                }
+            }
+            results.push((feed, outcome));
+        }
+        results
+    }
+
+    /// Every Edunex feed once, in [`FEEDS`]' order.
     pub fn all(&self) -> Vec<(String, Result<(), EngineError>)> {
-        FEEDS
-            .iter()
-            .map(|feed| (feed.to_string(), self.feed(feed)))
-            .collect()
+        self.pass(&FEEDS)
     }
 
     /// An action, as the bridge asks for it.
