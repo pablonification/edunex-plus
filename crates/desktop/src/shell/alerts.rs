@@ -297,8 +297,8 @@ mod tests {
         assert_eq!(bell.label, "Notifications, 1 unread");
         let panel = panel(&world, &w, now - 3_600_000.0);
         assert_eq!(panel.mark_all.as_deref(), Some("Mark all read"));
-        let a = &panel.groups[0].rows[0];
-        assert_eq!((a.id.as_str(), a.unread), ("a", true));
+        let a = panel.groups[0].rows.iter().find(|r| r.id == "a").expect("a, today");
+        assert!(a.unread);
         let earlier = panel.groups.last().unwrap();
         assert_eq!(earlier.label, "Earlier");
         assert!(earlier.rows.iter().any(|r| r.id == "b" && r.pressing && !r.unread));

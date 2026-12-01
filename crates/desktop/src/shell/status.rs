@@ -483,7 +483,7 @@ mod tests {
         let w = Words::new(Lang::En, world.now);
         let panel = panel(&world, &Live::default(), &w);
         let names: Vec<&str> = panel.rows.iter().map(|r| r.name.as_str()).collect();
-        assert_eq!(names, ["Edunex", "SIX", "ITB"]);
+        assert_eq!(names, ["Edunex", "SIX", w.t("source.itb").as_str()]);
         assert!(panel.rows.iter().all(|r| r.fix == Fix::None));
         assert_eq!(panel.refresh_label, "Refresh now");
         assert!(panel.refresh_enabled);

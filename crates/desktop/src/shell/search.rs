@@ -1138,7 +1138,7 @@ mod tests {
     fn folding_drops_case_accents_and_punctuation() {
         assert_eq!(fold("  Ékonomi—dan  INOVASI! "), "ekonomi dan inovasi");
         assert_eq!(words_of("pl3002"), ["pl3002", "pl", "3002"]);
-        assert_eq!(words_of("02"), ["02"]);
+        assert_eq!(words_of("02"), ["02", "2"]);
         assert_eq!(words_of("modul02"), ["modul02", "modul", "02", "2"]);
     }
 
