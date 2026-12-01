@@ -10,7 +10,7 @@
 mod runner;
 
 use edunex_core::models::{AlertHistory, AlertKind, ReportAbout, SourceId};
-use edunex_engine::alerts::{AlertNotice, LocalZone};
+use edunex_engine::alerts::{AlertNotice, LocalZone, ZoneWall};
 use edunex_engine::engine::wiring::{Wiring, WiringDeps};
 use edunex_engine::store::{MemoryStorage, MemoryVault, Storage};
 use edunex_engine::{Clock, Engine, EngineDeps};
