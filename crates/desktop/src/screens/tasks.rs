@@ -440,7 +440,8 @@ thread_local! {
 
 /// Puts the screen on its page, in `lang`.
 pub fn show(window: &AppWindow, data: &vm::Data, lang: Lang) {
-    let _ = data;
+    // Tugas & Ujian comes first in show_all: it keeps the snapshot for the Task and exam pages too.
+    World::take(data);
     LANG.with(|l| l.set(lang));
     wire(window);
     start_on_route(window);
@@ -488,7 +489,7 @@ fn start_on_route(window: &AppWindow) {
 fn render(window: &AppWindow) {
     let lang = LANG.with(Cell::get);
     let state = STATE.with(|s| s.borrow().clone());
-    let view = view(&World::demo(), lang, &state);
+    let view = view(&World::current(), lang, &state);
     slint_rows::put_tasks(&window.global::<TasksPage>(), &view);
 }
 

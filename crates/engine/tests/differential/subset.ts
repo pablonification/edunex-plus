@@ -78,7 +78,14 @@ async function settled(work: () => Promise<unknown>): Promise<RawDump["actions"]
 }
 
 /** firstRead with only the sources given: a source left out isn't signed in to. */
-export async function firstRead(engine: Engine, clock: WorldHandle["clock"], sources: readonly SourceId[], edunex = true, six = true, actions: RawDump["actions"] = []) {
+export async function firstRead(
+  engine: Engine,
+  clock: WorldHandle["clock"],
+  sources: readonly SourceId[],
+  edunex = true,
+  six = true,
+  actions: RawDump["actions"] = [],
+) {
   if (edunex && sources.includes("edunex"))
     actions.push({ name: "signIn edunex", result: await settled(() => until(clock, engine.signIn("edunex", { token: PRETEND_TOKEN }))) });
   if (six && sources.includes("six"))

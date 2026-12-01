@@ -457,7 +457,7 @@ pub fn show(window: &AppWindow, data: &vm::Data, lang: Lang) {
     if route.get_screen() != "exam" {
         return;
     }
-    let page = view(&World::demo(), lang, &route.get_key());
+    let page = view(&World::current(), lang, &route.get_key());
     if let Page::Exam(v) = &page {
         QUESTION.with(|q| {
             *q.borrow_mut() = v

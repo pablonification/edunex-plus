@@ -1,6 +1,7 @@
 //! The few JavaScript built-ins the ported code leans on, with JavaScript's exact meaning, so a reading or a
 //! calculation gives the same number, date or text as the TypeScript one: `Number(text)`, `Date.UTC`,
-//! `toISOString`, `String(n)`, a sort that never panics, and `localeCompare` ([`locale_compare`]).
+//! `toISOString`, `String(n)`, a sort that never panics, `localeCompare` ([`locale_compare`]), `toFixed`,
+//! and a text's length and slices in UTF-16 units.
 
 use std::cmp::Ordering;
 
@@ -320,6 +321,103 @@ pub fn locale_compare(a: &str, b: &str) -> Ordering {
     level(|w| w.primary)
         .then_with(|| level(|w| w.secondary))
         .then_with(|| level(|w| w.tertiary))
+}
+
+/// `text.replace(/\s+/g, " ")`.
+pub fn collapse_spaces(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut space = false;
+    for c in text.chars() {
+        if is_space(c) {
+            if !space {
+                out.push(' ');
+            }
+            space = true;
+        } else {
+            out.push(c);
+            space = false;
+        }
+    }
+    out
+}
+
+/// The UTF-16 length of `text` (`text.length`).
+pub fn js_len(text: &str) -> usize {
+    text.encode_utf16().count()
+}
+
+/// `text.slice(0, n)` by UTF-16 units (a cut surrogate pair keeps its first half's character out).
+pub fn js_slice_to(text: &str, n: usize) -> &str {
+    let mut units = 0;
+    for (i, c) in text.char_indices() {
+        units += c.len_utf16();
+        if units > n {
+            return &text[..i];
+        }
+    }
+    text
+}
+
+/// `x.toFixed(digits)`: the nearest decimal, a tie going to the larger one (Rust's own rounds ties to even).
+pub fn to_fixed(x: f64, digits: usize) -> String {
+    if !x.is_finite() {
+        return crate::json::number_to_string(x);
+    }
+    if x.abs() >= 1e21 {
+        return crate::json::number_to_string(x);
+    }
+    // Exact enough: a double under 1e21 has at most 52 binary places after the point, so 60 decimal
+    // places write its value exactly once it's past 2^-8; smaller values round to 0 anyway at 2 places.
+    let exact = format!("{:.80}", x.abs());
+    let (whole, fraction) = exact.split_once('.').unwrap_or((&exact, ""));
+    let mut digits_out: Vec<u8> = whole
+        .bytes()
+        .chain(fraction.bytes().take(digits))
+        .map(|b| b - b'0')
+        .collect();
+    let rest = &fraction.as_bytes()[digits.min(fraction.len())..];
+    // Half or more of the next place rounds up (n/10^f − x as close to 0 as can be; on a tie, the larger n).
+    if rest.first().is_some_and(|d| *d >= b'5') {
+        let mut i = digits_out.len();
+        loop {
+            if i == 0 {
+                digits_out.insert(0, 1);
+                break;
+            }
+            i -= 1;
+            if digits_out[i] == 9 {
+                digits_out[i] = 0;
+            } else {
+                digits_out[i] += 1;
+                break;
+            }
+        }
+    }
+    let point = digits_out.len() - digits;
+    let mut out = String::new();
+    let negative = x < 0.0;
+    if negative {
+        out.push('-');
+    }
+    for (i, d) in digits_out.iter().enumerate() {
+        if i == point && digits > 0 {
+            out.push('.');
+        }
+        out.push((b'0' + d) as char);
+    }
+    out
+}
+
+/// `Number(value)` for a JSON value: null is 0, true 1, a string as [`number`], anything else NaN.
+pub fn number_of(value: &serde_json::Value) -> f64 {
+    use serde_json::Value;
+    match value {
+        Value::Null => 0.0,
+        Value::Bool(b) => f64::from(u8::from(*b)),
+        Value::Number(n) => n.as_f64().unwrap_or(f64::NAN),
+        Value::String(s) => number(s),
+        _ => f64::NAN,
+    }
 }
 
 #[cfg(test)]

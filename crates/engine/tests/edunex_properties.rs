@@ -136,7 +136,7 @@ proptest! {
     #[test]
     fn fix_891eb35a_task_files_null_read_as_none(names in prop::collection::vec("[A-Za-z0-9 ._-]{0,12}", 0..4), null in any::<bool>()) {
         let files = if null { Value::Null } else {
-            Value::Array(names.iter().enumerate().map(|(i, n)| json!({ "name": n, "file": format!("https://x.blob.core.windows.net/e/{i}") })).collect())
+            Value::Array(names.iter().enumerate().map(|(i, n)| json!({ "name": n, "file": format!("https://x.blob.core.windows.net/edunex/fixture-{i}") })).collect())
         };
         let item = parsed(task_record(files, vec![]));
         let task = to_task(&item, "II4091", 95326.0, None, 1_791_421_920_000).unwrap();

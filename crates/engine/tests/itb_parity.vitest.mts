@@ -15,10 +15,6 @@ export default defineConfig({
     environment: "node",
     alias: { "original-fs": "node:fs" },
     setupFiles: [path.join(here, "itb_parity_setup.ts")],
-    include: [
-      "test/engine/itb-*.test.ts",
-      "test/engine/network-sign-in.test.ts",
-      "test/engine/reachability.test.ts",
-    ],
+    include: ["test/engine/itb-*.test.ts", "test/engine/network-sign-in.test.ts", "test/engine/reachability.test.ts"],
   },
 });

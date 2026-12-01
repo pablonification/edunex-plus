@@ -5,6 +5,10 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[lib]
+name = "edunex_desktop"
+path = "src/lib.rs"
+
 [[bin]]
 name = "edunex-plus"
 path = "src/main.rs"
@@ -15,18 +19,30 @@ name = "edunex-plus-webview"
 path = "src/webview.rs"
 
 [dependencies]
-# Slint 1.19 (crates.io), its default features: the winit backend, the FemtoVG (OpenGL) renderer, AccessKit.
-slint = "1.19"
-serde_json = "1"
-# The view models are worked out by the shared core (models, words, times).
+# Slint 1.19 (crates.io): the winit backend (Wayland and X11), the FemtoVG (OpenGL) renderer, AccessKit, the
+# system tray. Not its default software renderer: FemtoVG draws everything here, and the software one cost ~0.4 MB.
+slint = { version = "1.19", default-features = false, features = ["std", "backend-winit", "renderer-femtovg", "accessibility", "compat-1-2", "system-tray"] }
 edunex-core = { path = "../core" }
+edunex-engine = { path = "../engine" }
+# Sessions and the phone's topic, in the OS keyring (ADR 0019), under the service "edunex-plus".
+keyring = "4"
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 serde = "1"
 regex = "1"
 wry = "0.58"
 tao = "0.38"
 
-[build-dependencies]
-slint-build = "1.19"
+[target.'cfg(unix)'.dependencies]
+# The OS's time zone rules (localtime_r), for times in alert text.
+libc = "0.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# The OS's notifications (org.freedesktop.Notifications); the keyring's Secret Service store links it already.
+zbus = "5"
 
 [dev-dependencies]
+ureq = "3"
 proptest = "1"
+
+[build-dependencies]
+slint-build = "1.19"

@@ -121,7 +121,11 @@ const pick = (k) => median(tours.map((t) => t[k]));
 out.tourMib = pick("tourMib");
 out.afterWebviewsMib = pick("afterWebviewsMib");
 out.peakWithWebviewMib = pick("peakWithWebviewMib");
-out.frames = { p95DrawMs: pick("p95DrawMs"), over50: pick("over50"), runs: tours.map(({ p95DrawMs, over50, frames, summary }) => ({ p95DrawMs, over50, frames, summary })) };
+out.frames = {
+  p95DrawMs: pick("p95DrawMs"),
+  over50: pick("over50"),
+  runs: tours.map(({ p95DrawMs, over50, frames, summary }) => ({ p95DrawMs, over50, frames, summary })),
+};
 
 // The long idle, once.
 if (Number(values["idle-long"]) > 0) {

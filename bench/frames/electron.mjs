@@ -114,6 +114,10 @@ for (let i = 0; i < Number(values.runs); i++) runs.push(await oneRun());
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 const summary = {};
 for (const motion of Object.keys(runs[0])) {
-  summary[motion] = { p95: median(runs.map((r) => r[motion].p95)), over50: median(runs.map((r) => r[motion].over50)), frames: median(runs.map((r) => r[motion].n)) };
+  summary[motion] = {
+    p95: median(runs.map((r) => r[motion].p95)),
+    over50: median(runs.map((r) => r[motion].over50)),
+    frames: median(runs.map((r) => r[motion].n)),
+  };
 }
 console.log(JSON.stringify({ what: "electron-demo-frames", when: new Date().toISOString(), runs: runs.length, summary }));

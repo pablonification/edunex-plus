@@ -1051,7 +1051,7 @@ pub fn show(window: &AppWindow, data: &vm::Data, lang: Lang) {
 fn render(window: &AppWindow) {
     let key = window.global::<Route>().get_key().to_string();
     let state = STATE.with(|s| s.borrow().clone());
-    let page = view(&World::demo(), LANG.with(Cell::get), &key, &state);
+    let page = view(&World::current(), LANG.with(Cell::get), &key, &state);
     slint_task::put(&window.global::<TaskPage>(), &page);
 }
 

@@ -6,7 +6,6 @@ use super::client::EdunexClient;
 use super::feeds::{MINUTE, fetch_courses};
 use super::schema::Schema;
 use super::schema::build::*;
-use super::shared::js_number;
 use super::task_records::{
     EdunexTask, fetch_course_tasks, fetch_open_tasks, num, store_tasks, to_task, write_log,
 };
@@ -15,6 +14,7 @@ use crate::errors::{EngineError, ErrorKind};
 use crate::http::pace::Place;
 use crate::sources::source::{Datasets, Feed, SourceContext};
 use crate::sync::scheduler::Priority;
+use edunex_core::js::number_of as js_number;
 use edunex_core::models::datasets as ds;
 use edunex_core::models::{Course, Task, TaskModule};
 use serde_json::Value;

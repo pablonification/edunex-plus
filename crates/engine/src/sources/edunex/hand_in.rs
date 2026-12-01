@@ -10,13 +10,14 @@ use super::client::{EDUNEX_API, EdunexClient, TIMEOUT_MS, edunex_line};
 use super::feeds::LOGIN_ME;
 use super::schema::Schema;
 use super::schema::build::*;
-use super::shared::{FileProblem, answer_file_problem, js_string, takes_answers};
+use super::shared::{FileProblem, answer_file_problem, takes_answers};
 use super::task_records::{Known, PerEngine, TaskRecord, read_task_record, remember};
 use super::task_threads::{answer_seen, fetch_thread, keep_thread, read_thread_now};
 use crate::errors::{EngineError, ErrorKind};
 use crate::http::pace::Place;
 use crate::http::transport::{FailReason, Method, NetworkError, Request, Transport};
 use crate::sources::source::{Datasets, SourceContext};
+use edunex_core::js::number_to_string as js_string;
 use edunex_core::models::datasets as ds;
 use edunex_core::models::{Task, TaskFile, TaskThread};
 use serde_json::{Map, Value, json};
@@ -930,10 +931,10 @@ mod tests {
     #[test]
     fn only_edunexs_storage() {
         assert!(is_storage_url(
-            "https://edunexfixture.blob.core.windows.net/edunex/x"
+            "https://edunexfixture.blob.core.windows.net/edunex/fixture-x"
         ));
         assert!(!is_storage_url(
-            "http://edunexfixture.blob.core.windows.net/edunex/x"
+            "http://edunexfixture.blob.core.windows.net/edunex/fixture-x"
         ));
         assert!(!is_storage_url("https://files.example.com/x.pdf"));
         assert!(!is_storage_url("not a url"));
@@ -946,8 +947,8 @@ mod tests {
             url: url.into(),
         };
         assert!(same_file(
-            &file("https://X.blob.core.windows.net/e/a%20b.pdf?sig=1"),
-            &file("https://x.blob.core.windows.net/e/a b.pdf")
+            &file("https://X.blob.core.windows.net/edunex/fixture-a%20b.pdf?sig=pretend"),
+            &file("https://x.blob.core.windows.net/edunex/fixture-a b.pdf")
         ));
     }
 }

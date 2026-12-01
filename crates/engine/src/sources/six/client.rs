@@ -81,27 +81,60 @@ fn label(path: &str) -> String {
     }
 }
 
-/// One status read under way: whoever asks meanwhile waits for it (TS's shared promise).
+/// One status read under way: whoever asks meanwhile waits for it (TS's shared promise). When it lands, its
+/// waiters get it one at a time in the order they began waiting, each let go as far as it can on the clock
+/// before the next ([`Clock::settle`]): TS resumes a promise's awaiters in that order, and what each asks
+/// next (its pages in SIX's line) lands in that order too.
 #[derive(Default)]
 struct Flight {
-    done: Mutex<Option<Result<StatusPage, EngineError>>>,
+    state: Mutex<FlightState>,
     over: Condvar,
 }
 
+#[derive(Default)]
+struct FlightState {
+    done: Option<Result<StatusPage, EngineError>>,
+    /// Tickets handed out to waiters, in the order they came.
+    waiting: u64,
+    /// Waiters let go so far: every ticket up to this one.
+    let_go: u64,
+}
+
 impl Flight {
-    fn wait(&self) -> Result<StatusPage, EngineError> {
-        let mut done = self.done.lock().expect("flight");
+    /// A place in the queue of waiters. Taken while the flight is still the one being read.
+    fn join(&self) -> u64 {
+        let mut state = self.state.lock().expect("flight");
+        state.waiting += 1;
+        state.waiting
+    }
+
+    fn wait(&self, ticket: u64) -> Result<StatusPage, EngineError> {
+        let mut state = self.state.lock().expect("flight");
         loop {
-            if let Some(result) = &*done {
+            if let Some(result) = &state.done
+                && state.let_go >= ticket
+            {
                 return result.clone();
             }
-            done = self.over.wait(done).expect("flight");
+            state = self.over.wait(state).expect("flight");
         }
     }
 
-    fn finish(&self, result: Result<StatusPage, EngineError>) {
-        *self.done.lock().expect("flight") = Some(result);
-        self.over.notify_all();
+    /// Hands the result to every waiter, in order. No one joins any more (the flight is no longer listed).
+    fn finish(&self, result: Result<StatusPage, EngineError>, clock: &dyn Clock) {
+        let waiting = {
+            let mut state = self.state.lock().expect("flight");
+            state.done = Some(result);
+            state.waiting
+        };
+        for ticket in 1..=waiting {
+            self.state.lock().expect("flight").let_go = ticket;
+            self.over.notify_all();
+            clock.settle();
+        }
+        if waiting > 0 {
+            clock.settled();
+        }
     }
 }
 
@@ -174,23 +207,23 @@ impl SixClient {
     /// The student status page, read now: who the Student is, this term and its courses. It also keeps
     /// `who()` current (a new term starts mid-session). Callers meanwhile share this read.
     pub fn status(&self) -> Result<StatusPage, EngineError> {
-        let (flight, leads) = {
+        let (flight, ticket) = {
             let mut reading = self.known.reading.lock().expect("known");
             match &*reading {
-                Some(flight) => (flight.clone(), false),
+                Some(flight) => (flight.clone(), Some(flight.join())),
                 None => {
                     let flight = Arc::new(Flight::default());
                     *reading = Some(flight.clone());
-                    (flight, true)
+                    (flight, None)
                 }
             }
         };
-        if !leads {
-            return flight.wait();
+        if let Some(ticket) = ticket {
+            return flight.wait(ticket);
         }
         let result = self.read_status();
         *self.known.reading.lock().expect("known") = None;
-        flight.finish(result.clone());
+        flight.finish(result.clone(), self.clock.as_ref());
         result
     }
 
@@ -372,9 +405,14 @@ impl SixPages for SixClient {
     /// Who is signed in. While the status page is being read, what it says (a new term) rather than what
     /// was known.
     fn who(&self) -> Result<SixIdentity, EngineError> {
-        let flight = self.known.reading.lock().expect("known").clone();
-        if let Some(flight) = flight {
-            flight.wait()?;
+        let waiting = {
+            let reading = self.known.reading.lock().expect("known");
+            reading
+                .as_ref()
+                .map(|flight| (flight.clone(), flight.join()))
+        };
+        if let Some((flight, ticket)) = waiting {
+            flight.wait(ticket)?;
         }
         if let Some(identity) = self.known.identity.lock().expect("known").clone() {
             return Ok(identity);

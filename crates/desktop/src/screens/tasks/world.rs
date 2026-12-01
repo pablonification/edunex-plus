@@ -1,5 +1,5 @@
 //! What Tugas & Ujian, a Task's page and an exam's page read (`src/app/schedule-data.ts`'s `useTodo` and
-//! `useExams`): the demo snapshot's datasets as `crates/core`'s models, and the merged exam list, the one
+//! `useExams`): the snapshot's datasets (the engine's, or the demo's) as `crates/core`'s models, and the merged exam list, the one
 //! list and Done worked out from them by `crates/core`. Course names and colors are the shell's (the same
 //! `derived.termCourses` and `derived.courseColors` the sidebar reads), so a course looks the same everywhere.
 
@@ -12,6 +12,7 @@ use edunex_core::models::{
 };
 use edunex_core::strings::{Var, translate};
 use edunex_core::todo::{DoneLists, TodoInput, TodoItem, done_list, put_off_late, todo_list};
+use edunex_desktop::data::Snapshot;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -73,35 +74,50 @@ pub struct World {
     pub health: Value,
 }
 
-fn dataset<T: DeserializeOwned>(root: &Value, name: &str) -> Option<T> {
-    let value = root["datasets"]
-        .as_array()?
-        .iter()
-        .find(|d| d["name"] == name)?
-        .get("value")?;
+fn dataset<T: DeserializeOwned>(snapshot: &Snapshot, name: &str) -> Option<T> {
+    let value = snapshot.dataset(name)?;
     match serde_json::from_value(value.clone()) {
         Ok(v) => Some(v),
         Err(error) => {
-            eprintln!("tasks: the snapshot's {name} doesn't read ({error})");
+            eprintln!("tasks: {name} doesn't read ({error})");
             None
         }
     }
 }
 
+thread_local! {
+    /// The snapshot the window last drew: what the screens' own callbacks render from.
+    static CURRENT: std::cell::RefCell<Option<World>> = const { std::cell::RefCell::new(None) };
+}
+
 impl World {
-    /// The demo's snapshot (`scripts/rust/demo-snapshot.json`).
+    /// The demo's snapshot (`scripts/rust/demo-snapshot.json`): the tests' data.
     pub fn demo() -> World {
         thread_local! {
-            static DEMO: World = World::from_snapshot(vm::SNAPSHOT);
+            static DEMO: World = World::from_snapshot(&Snapshot::demo());
         }
         DEMO.with(Clone::clone)
     }
 
-    pub fn from_snapshot(json: &str) -> World {
-        let root: Value = serde_json::from_str(json).expect("the snapshot is JSON");
-        let derived = &root["derived"];
+    /// Keeps what the window was handed (the engine's, or the demo's with `--demo`), for the callbacks.
+    pub fn take(data: &vm::Data) -> World {
+        let world = World::from_snapshot(data.snapshot());
+        CURRENT.with(|c| *c.borrow_mut() = Some(world.clone()));
+        world
+    }
+
+    /// What the window drew last, else the demo's.
+    pub fn current() -> World {
+        CURRENT
+            .with(|c| c.borrow().clone())
+            .unwrap_or_else(World::demo)
+    }
+
+    pub fn from_snapshot(snapshot: &Snapshot) -> World {
+        let null = Value::Null;
+        let derived = snapshot.derived.as_deref().unwrap_or(&null);
         let colors = &derived["courseColors"];
-        let courses = derived["termCourses"]
+        let mut courses: Vec<TermCourse> = derived["termCourses"]
             .as_array()
             .into_iter()
             .flatten()
@@ -115,29 +131,62 @@ impl World {
                 })
             })
             .collect();
-        let state = |source: &str| {
-            root["statuses"]
+        // Off the demo there's no `derived` yet (term-courses.ts and course-colors.ts aren't ported): SIX's
+        // courses, then Edunex's, with the palette in order.
+        if courses.is_empty() {
+            let edunex = snapshot
+                .dataset("edunex.courses")
+                .cloned()
+                .unwrap_or_default();
+            let six = snapshot.dataset("six.courses").cloned().unwrap_or_default();
+            for c in six
                 .as_array()
-                .and_then(|all| all.iter().find(|s| s["source"] == source))
+                .into_iter()
+                .flatten()
+                .chain(edunex.as_array().into_iter().flatten())
+            {
+                let Some(code) = c["code"].as_str() else {
+                    continue;
+                };
+                if courses.iter().any(|k| k.code == code) {
+                    continue;
+                }
+                let id = edunex
+                    .as_array()
+                    .and_then(|all| all.iter().find(|e| e["code"] == code))
+                    .and_then(|e| e["edunex"]["courseId"].as_f64());
+                courses.push(TermCourse {
+                    code: code.into(),
+                    name: c["name"].as_str().unwrap_or(code).into(),
+                    color: PALETTE[courses.len() % PALETTE.len()],
+                    edunex_course_id: id,
+                });
+            }
+        }
+        let state = |source: &str| {
+            snapshot
+                .statuses
+                .iter()
+                .find(|s| s["source"] == source)
                 .and_then(|s| s["state"].as_str())
                 .map_or(Connection::SignedOut, Connection::of)
         };
-        let account: Option<Value> = dataset(&root, "edunex.account");
+        let account: Option<Value> = dataset(snapshot, "edunex.account");
         World {
-            now: root["now"].as_f64().expect("the snapshot has its moment"),
-            tasks: dataset(&root, "edunex.tasks"),
-            presence: dataset(&root, "edunex.presence").unwrap_or_default(),
-            threads: dataset(&root, "edunex.taskThreads").unwrap_or_default(),
-            edits: dataset(&root, "edunex.taskEdits").unwrap_or_default(),
-            done: dataset(&root, "local.done").unwrap_or_default(),
-            snoozes: dataset(&root, "local.snoozes").unwrap_or_default(),
-            marks: dataset(&root, "local.examMarks").unwrap_or_default(),
-            schedule: dataset(&root, "six.schedule"),
-            edunex_exams: dataset(&root, "edunex.exams"),
-            outline: dataset(&root, "edunex.outline"),
-            materials: dataset(&root, "edunex.materials").unwrap_or_default(),
-            calendar: dataset(&root, "itb.calendar"),
-            student: dataset(&root, "six.student"),
+            now: snapshot.now as f64,
+            tasks: dataset(snapshot, "edunex.tasks"),
+            presence: dataset(snapshot, "edunex.presence").unwrap_or_default(),
+            threads: dataset(snapshot, "edunex.taskThreads").unwrap_or_default(),
+            edits: dataset(snapshot, "edunex.taskEdits").unwrap_or_default(),
+            done: dataset(snapshot, "local.done").unwrap_or_default(),
+            snoozes: dataset(snapshot, "local.snoozes").unwrap_or_default(),
+            marks: dataset(snapshot, "local.examMarks").unwrap_or_default(),
+            schedule: dataset(snapshot, "six.schedule"),
+            edunex_exams: dataset(snapshot, "edunex.exams"),
+            outline: dataset(snapshot, "edunex.outline"),
+            materials: dataset(snapshot, "edunex.materials").unwrap_or_default(),
+            calendar: dataset(snapshot, "itb.calendar"),
+            student: dataset(snapshot, "six.student"),
             account_name: account
                 .and_then(|a| a["name"].as_str().map(String::from))
                 .unwrap_or_default(),
@@ -211,10 +260,11 @@ pub struct Todo {
     pub now: f64,
 }
 
+const PALETTE: [vm::ColorId; 10] = [
+    "cyan", "indigo", "berry", "blue", "orchid", "magenta", "purple", "pink", "plum", "violet",
+];
+
 fn color_id(id: &str) -> vm::ColorId {
-    const PALETTE: [&str; 10] = [
-        "cyan", "indigo", "berry", "blue", "orchid", "magenta", "purple", "pink", "plum", "violet",
-    ];
     PALETTE.iter().copied().find(|c| *c == id).unwrap_or("cyan")
 }
 

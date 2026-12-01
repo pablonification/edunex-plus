@@ -82,22 +82,34 @@ out.tour = { screens: labels, mib: treeMemory(pid).mib };
 
 // A .docx beside the demo's PDF on Tugas 01 Bab I, then open and close each in the app's viewer.
 const docx = await sampleDocx();
-await app.evaluate(
-  (_e, base64) => {
+await app
+  .evaluate((_e, base64) => {
     const world = globalThis.__edunexPlusDemoWorld;
     const url = "https://edunexfixture.blob.core.windows.net/edunex/fixture-template-bab1";
     world.putFile(url, Uint8Array.from(Buffer.from(base64, "base64")));
     const brief = "https://edunexfixture.blob.core.windows.net/edunex/fixture-brief-v2";
-    world.edunex.editTask(117001, { files: [{ name: "brief-v2.pdf", file: brief }, { name: "template-bab-1.docx", file: url }] });
-  },
-  docx,
-).catch((error) => {
-  out.docxNote = `couldn't add a .docx: ${String(error).split("\n")[0]}`;
-});
+    world.edunex.editTask(117001, {
+      files: [
+        { name: "brief-v2.pdf", file: brief },
+        { name: "template-bab-1.docx", file: url },
+      ],
+    });
+  }, docx)
+  .catch((error) => {
+    out.docxNote = `couldn't add a .docx: ${String(error).split("\n")[0]}`;
+  });
 await nav("Tugas");
-await page.getByRole("radio", { name: /^Selesai/ }).or(page.getByRole("tab", { name: /^Selesai/ })).or(page.getByRole("button", { name: /^Selesai/ })).first().click();
+await page
+  .getByRole("radio", { name: /^Selesai/ })
+  .or(page.getByRole("tab", { name: /^Selesai/ }))
+  .or(page.getByRole("button", { name: /^Selesai/ }))
+  .first()
+  .click();
 await page.waitForTimeout(2000);
-await page.getByText(/Tugas 01/).first().click();
+await page
+  .getByText(/Tugas 01/)
+  .first()
+  .click();
 await wait(3000);
 const opened = [];
 for (const name of ["brief-v2.pdf", "template-bab-1.docx"]) {
