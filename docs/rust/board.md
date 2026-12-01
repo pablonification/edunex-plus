@@ -2,17 +2,17 @@
 
 ## Where things stand
 
-**Tue 2026-12-01 12:45 WIB.** Phase 0 and Phase 1 are done: **Slint** won the bake-off (98.6 to 81.1; table
-below and in ADR 0019). Draft PR #415 is open (unmerged). On `feat/rust`: the whole engine in Rust (SIX, Edunex,
-ITB, scheduler, store, statuses, sign-out, alerts, the problem report), each checked against the TS engine
-(recorded TS calls replayed with zero differences; the differential harness per scenario); the desktop app
-(`crates/desktop`, grown from the Slint slice) with one page global + module per route. Running: the bug ledger
-(`rust/ledger`), the Tugas & Ujian screens (`rust/screen-tasks`), and the wiring (`rust/wiring`: alerts + report
-into the engine, the desktop on the engine's saved data, `--demo`). Known gaps: speed is 3–8× TS, not 100×
-(HTML parsing, the HTTP client and hashing dominate); with all three sources the differential shows request-order
-differences in some Edunex scenarios (Rust doesn't yet wait on a feed it asks to run). Next: the other screens
-(Jadwal + Presensi + Nilai; Beranda + course + Rencana studi; Settings, search, alerts, sign-in flow), OS
-integration, the size round (Slint without its software renderer), packaging and the update path.
+**Wed 2026-12-02 00:10 WIB.** On `feat/rust` (PR #415, draft, CI green but Codacy): the whole engine in Rust,
+wired with alerts and the problem report; the desktop app on Slint starting from the engine's saved data
+(`--demo` for pictures); Tugas & Ujian, a Task's page and an exam's page done. Running: Jadwal + Presensi + Nilai
+(`rust/screen-schedule`, finishing), Beranda's reasoning in Rust + course + Rencana studi (`rust/screen-home`),
+the shell: sign-in flow, Settings, search, alerts, report (`rust/shell`). Next: OS integration + packaging + the
+Electron→Rust update path (Hill 7); speed (Hill 3: HTML parse, hashing, HTTP client; read today's pages first);
+Edunex's feeds waiting like TS (the differential's +1–3 requests); a quiet-machine measuring round; judges
+(Hill 6); the phone module if time allows. Known out of reach: Hill 5 (≈92% of baseline lines, not 50%),
+Hill 3's 100× (3–8× so far). Disk: 20 GB free after removing merged worktrees and old scratch; start no child
+below 15 GB. Accounts: "Claude Dev 2" signed out since 03:40 Tue (the lead runs on "Arqila"); "Dev 1" hit its
+5-hour limit once (17:09 Tue).
 
 ## Real sign-in (Phase 0, step 6)
 
