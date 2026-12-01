@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { UpdateNotice } from "../../../src/core/models";
 import type { Clock } from "../../../src/engine/clock";
 import type { Transport } from "../../../src/engine/http/transport";
-import { studentNumbers } from "../../../src/engine/report/scrub";
+import { nameForms, Replacements, studentNumbers } from "../../../src/engine/report/scrub";
 import { createUpdateCheck } from "../../../src/engine/updates";
 import { MemoryStorage } from "../../pretend/memory";
 import { type Arbitrary, gen, holds, Random } from "./check";
@@ -88,6 +88,31 @@ describe("SIX's role menu in a report (bugs.toml 19b8dfa6)", () => {
       const found = studentNumbers(`<ul class="dropdown-menu" role="menu">${menu}</ul>`);
       // Every role's number is one to take out, whatever it's shaped like.
       for (const [, n] of roles) expect(found).toContain(n);
+    });
+  });
+});
+
+describe("the Student's name in a report's file links (bugs.toml b254fbfb)", () => {
+  it("a problem report never carries the student's name, even inside a file link", () => {
+    // Made-up names; a file link names a file as the website saves it: the name joined by -, _, . or nothing, in any case.
+    const PARTS = ["Wahyu", "Rahmat", "Sakti", "Hidayatullah", "Putri", "Ayunda", "Kusuma", "Wardhana"];
+    const run = gen.tuple(
+      gen.array(gen.constantFrom(...PARTS), { minLength: 2, maxLength: 3 }),
+      gen.constantFrom("-", "_", ".", "", " "),
+      gen.constantFrom("as" as const, "upper" as const, "lower" as const),
+      gen.constantFrom("Tugas 2.pdf", "Laporan.docx", "UTS.zip"),
+    );
+    holds("name in a link", run, ([parts, joint, written, file]) => {
+      const real = [...new Set(parts)].join(" ");
+      if (!real.includes(" ")) return;
+      const joined = real.split(" ").join(joint);
+      const shown = written === "upper" ? joined.toUpperCase() : written === "lower" ? joined.toLowerCase() : joined;
+      const link = `https://edunexfixture.blob.core.windows.net/edunex/fixture-5/${encodeURI(`${shown}_${file}`)}`;
+      const replacements = new Replacements();
+      for (const [form, fake] of nameForms(real, "Dimas Pratama")) replacements.add(form, fake);
+      const sent = replacements.apply(decodeURI(link));
+      // No form of the name is left in the link, however the file joined it.
+      expect(sent.toLowerCase()).not.toContain(joined.toLowerCase());
     });
   });
 });
