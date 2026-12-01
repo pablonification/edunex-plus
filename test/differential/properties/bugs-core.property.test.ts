@@ -1,12 +1,14 @@
 // Bug-ledger rules (docs/rust/bugs.toml) whose code is still TS-only in src/core: held here as properties until
 // crates/core has the function (each row's `rust_test` is owed). Each `it` title is the row's `test`.
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { courseMeetings, wibDay } from "../../../src/core/course-meetings";
 import type { ClassSession, Course, PresenceSession, SixCourse, Task } from "../../../src/core/models";
 import { type HomeWorld, type NeedDraft, needsRange } from "../../../src/core/needs";
 import { snoozable, snoozeChoices } from "../../../src/core/snooze";
 import { dueOn, mergeExams } from "../../../src/core/exams";
 import { termCourses } from "../../../src/core/term-courses";
+import { studentRecord } from "../../../src/core/planner";
+import { type Records, records } from "../../engine/grades-records";
 import { gen, holds } from "./check";
 
 const MINUTE = 60_000;
@@ -194,5 +196,39 @@ describe("a take-home beside an exam's sitting (bugs.toml fa6de4ff)", () => {
       const apart = tasks.map((t) => t.dueAt!).filter((t) => !dueOn(t, sixDays)).sort((a, b) => a - b);
       expect(exam.takeHomeApart).toBe(apart[0] ?? null);
     });
+  });
+});
+
+describe("a D in a program that needs a C (bugs.toml issue 344)", () => {
+  let data: Records;
+  let codes: string[];
+  beforeAll(async () => {
+    data = await records();
+    // Required courses SIX graded, on both the transcript and the progress page.
+    const record = studentRecord({ ...data, term: "2026-1" });
+    const onTranscript = new Set(data.transcript.terms.flatMap((t) => t.courses.map((c) => c.code)));
+    codes = [...record.slots.entries()].filter(([code, slot]) => slot.status === "passed" && onTranscript.has(code)).map(([code]) => code);
+    // Reading the recorded pages takes a while on a busy machine.
+  }, 120_000);
+
+  it("in a program that needs a C, a D counts as not passed in Kurikulum and the plan", () => {
+    const run = gen.tuple(gen.integer({ min: 0, max: 1_000 }), gen.constantFrom("A", "AB", "B", "BC", "C", "D", "E"), gen.boolean());
+    holds(
+      "a D in a C program",
+      run,
+      ([pick, grade, dFails]) => {
+        const code = codes[pick % codes.length]!;
+        const transcript = structuredClone(data.transcript);
+        for (const c of transcript.terms.flatMap((t) => t.courses)) if (c.code === code) c.grade = grade as never;
+        const progress = structuredClone(data.progress);
+        for (const c of progress.stages.flatMap((st) => st.semesters.flatMap((sem) => sem.courses))) if (c.code === code) c.grade = grade as never;
+        const record = studentRecord({ ...data, transcript, progress, term: "2026-1", dFails });
+        const fails = grade === "E" || (dFails && grade === "D");
+        // Passed, or to take again, by the program's rule; and Kurikulum's courses left say the same.
+        expect(record.slots.get(code)).toMatchObject({ status: fails ? "failed" : "passed", grade });
+        expect(record.requiredLeft.some((c) => c.code === code)).toBe(fails);
+      },
+      40,
+    );
   });
 });
