@@ -1,0 +1,8 @@
+/* The viewers are panels over the app's screen; in a window of their own they fill it, and nothing is behind them. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--canvas);
+}
