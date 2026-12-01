@@ -220,6 +220,23 @@ impl Clock for StepClock {
         self.sleep_until(at);
         Duration::ZERO
     }
+
+    fn settle(&self) {
+        let before = thread_cpu_ns();
+        if let Some(me) = current_tid() {
+            self.inner.settling.lock().expect("settling").insert(me);
+        }
+        self.wait_quiet(true);
+        let spent = thread_cpu_ns().saturating_sub(before);
+        self.inner.settle_ns.fetch_add(spent, Ordering::Relaxed);
+    }
+
+    fn settled(&self) {
+        if let Some(me) = current_tid() {
+            self.inner.settling.lock().expect("settling").remove(&me);
+            self.inner.settled.notify_all();
+        }
+    }
 }
 
 impl Timers for StepClock {
@@ -250,22 +267,6 @@ impl Timers for StepClock {
         }
     }
 
-    fn settle(&self) {
-        let before = thread_cpu_ns();
-        if let Some(me) = current_tid() {
-            self.inner.settling.lock().expect("settling").insert(me);
-        }
-        self.wait_quiet(true);
-        let spent = thread_cpu_ns().saturating_sub(before);
-        self.inner.settle_ns.fetch_add(spent, Ordering::Relaxed);
-    }
-
-    fn settled(&self) {
-        if let Some(me) = current_tid() {
-            self.inner.settling.lock().expect("settling").remove(&me);
-            self.inner.settled.notify_all();
-        }
-    }
 }
 
 thread_local! {

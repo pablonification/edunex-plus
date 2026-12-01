@@ -28,14 +28,6 @@ pub trait Timers: Clock {
     }
     /// Forgets a timer that hasn't run; nothing if it has.
     fn clear_timeout(&self, id: TimerId);
-    /// Lets the work started so far go as far as it can before the caller goes on: on the step clock (tests,
-    /// the differential harness), so that what TS starts in order is started in that order here too. Nothing
-    /// on the computer's clock, where order within a moment isn't promised by anything anyway. From the first
-    /// settle until [`Timers::settled`], answers wait: TS handles an answer only once what runs at once has
-    /// started.
-    fn settle(&self) {}
-    /// Done starting things in order: answers held meanwhile go on.
-    fn settled(&self) {}
 }
 
 /// The computer's clock with timers: one thread keeps them, in order of when they're due.
