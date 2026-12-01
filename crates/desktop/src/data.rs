@@ -402,7 +402,7 @@ fn offset_at(at: f64) -> Option<f64> {
     // SAFETY: localtime_r writes only into `tm`, which lives on this stack frame.
     let mut tm: libc::tm = unsafe { std::mem::zeroed() };
     let done = unsafe { libc::localtime_r(&seconds, &mut tm) };
-    (!done.is_null()).then(|| tm.tm_gmtoff as f64 * 1000.0)
+    (!done.is_null()).then_some(tm.tm_gmtoff as f64 * 1000.0)
 }
 
 #[cfg(not(unix))]

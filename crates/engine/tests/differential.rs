@@ -29,9 +29,10 @@ use serde_json::Value;
 /// said, not failed. Each names what would fix it.
 const KNOWN: &[(&str, &str)] = &[(
     "six-rate-limit",
-    "after SIX's pause, the record feeds waiting on the status read (six/client.rs Flight) all wake at once \
-     and race into SIX's line; TS resumes them in the order they began waiting. Fix: Flight hands its result \
-     to its waiters one at a time, each let go as far as it can first (a settle on the clock)",
+    "after SIX's pause the record feeds waiting on the status read now go in the order they began waiting \
+     (six/client.rs Flight), but TS's six.curriculum asks who() one async function deeper (fetchCurriculum), so \
+     its microtasks put the curriculum list after KRS and the bills; Rust lets it go first. Fix: a waiter that \
+     TS reaches through more awaits joins behind the others (a depth on Flight's tickets)",
 )];
 
 #[test]
