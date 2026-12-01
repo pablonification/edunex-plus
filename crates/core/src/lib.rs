@@ -2,6 +2,7 @@
 //! their content hash, JSON written as JavaScript writes it, and the words on screen.
 
 pub mod attendance;
+pub mod attendance_health;
 pub mod check_in;
 pub mod done;
 pub mod exams;
