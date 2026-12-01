@@ -236,6 +236,9 @@ pub struct KrsOverlap {
     pub upcoming: bool,
 }
 
+/// Two course codes, sorted.
+type Pair = (String, String);
+
 /// Overlapping classes between the plan's courses, worst (most collisions) first.
 pub fn krs_overlaps(codes: &[String], schedule: &[ClassSession], now: f64) -> Vec<KrsOverlap> {
     let wanted: HashSet<&str> = codes.iter().map(String::as_str).collect();
@@ -247,7 +250,7 @@ pub fn krs_overlaps(codes: &[String], schedule: &[ClassSession], now: f64) -> Ve
         cmp(a.start, b.start)
     });
     // In the order each pair was first met, as a Map keeps it.
-    let mut pairs: Vec<((String, String), Vec<(f64, f64)>)> = Vec::new();
+    let mut pairs: Vec<(Pair, Vec<(f64, f64)>)> = Vec::new();
     for (i, a) in sessions.iter().enumerate() {
         for b in sessions[i + 1..].iter().take_while(|b| b.start < a.end) {
             if b.course_code == a.course_code {

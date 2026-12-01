@@ -311,6 +311,8 @@ pub struct ExamSitting {
     pub source: SittingSource,
 }
 
+// A screenful of items, made once per snapshot: their sizes don't matter, and boxing would only add noise.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum NeedFacts {
     Presence {
@@ -568,8 +570,8 @@ pub fn slot_change_in(marks: &SlotMarks, session: &ClassSession) -> Option<SlotC
     let usual_day =
         day_start(&week_start(&wib_day(session.start))) + moved.usual.weekday as f64 * DAY;
     Some(SlotChange {
-        usual_start: retimed.then(|| usual_day + moved.usual.start * MINUTE),
-        usual_end: retimed.then(|| usual_day + moved.usual.end * MINUTE),
+        usual_start: retimed.then_some(usual_day + moved.usual.start * MINUTE),
+        usual_end: retimed.then_some(usual_day + moved.usual.end * MINUTE),
         usual_room: if moved.kinds.contains(&MoveKind::Room) {
             moved.usual.room.clone()
         } else {
