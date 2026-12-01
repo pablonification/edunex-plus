@@ -7,7 +7,7 @@
 //!   cargo test -p edunex-desktop --test data -- --ignored --nocapture
 
 #[path = "../../engine/tests/differential/runner.rs"]
-#[allow(dead_code, unused_imports)]
+#[allow(unused_imports)]
 mod runner;
 
 use edunex_core::models::SourceId;

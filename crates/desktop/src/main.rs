@@ -93,11 +93,14 @@ fn show(window: &AppWindow, data: &vm::Data, lang: Lang) {
     screens::show_all(window, data, lang);
 }
 
+/// Draws a snapshot the engine published, on the window's thread.
+type Apply = Box<dyn Fn(edunex_desktop::data::Snapshot)>;
+
 thread_local! {
     /// A scripted run waits here while a webview window is open.
     static WEBVIEW_OPEN: Cell<bool> = const { Cell::new(false) };
     /// Draws a snapshot the engine published (set once the window is up).
-    static APPLY: RefCell<Option<Box<dyn Fn(edunex_desktop::data::Snapshot)>>> = const { RefCell::new(None) };
+    static APPLY: RefCell<Option<Apply>> = const { RefCell::new(None) };
 }
 
 /// Opens a webview window; in a scripted run it closes itself, and the script goes on once its processes are gone.
