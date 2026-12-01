@@ -1,4 +1,5 @@
 // Beranda.
+import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { DayData, NowData, NeedData, ChangeData, CourseRowData } from "../data.slint";
 import { Icon, Mid, FocusRing, Dot, Button, Separator, StatusLine } from "../widgets.slint";
@@ -624,3 +625,60 @@ export component Beranda inherits VerticalLayout {
 }
 
 // The data status panel: each source in words, and the bake-off's own two ways into a webview window.
+
+// Beranda's data, set by src/screens/home.rs.
+export global HomePage {
+    in property <string> greeting;
+    in property <string> exam-week;
+    in property <string> exam-week-said;
+    in property <string> now-label;
+    in property <NowData> now;
+    in property <string> today-title;
+    in property <[DayData]> today;
+    in property <string> tomorrow-title;
+    in property <[DayData]> tomorrow;
+    in property <string> needs-title;
+    in property <[NeedData]> needs;
+    in property <string> changes-title;
+    in property <string> changes-all;
+    in property <[ChangeData]> changes;
+    in property <string> changes-empty;
+    in property <string> courses-title;
+    in property <string> budget-label;
+    in property <[CourseRowData]> courses;
+    // Instrumentation (BAKEOFF_SCROLL, the scripted run): how far down Beranda is, 0–1.
+    in property <float> scroll-share;
+    callback step-clicked(int);
+}
+
+export component HomeScreen inherits ScrollView {
+    content-width: self.visible-width;
+    content-height: beranda.preferred-height;
+    content-y: -HomePage.scroll-share * max(0px, self.content-height - self.visible-height);
+    beranda := Beranda {
+        height: self.preferred-height;
+        width: min(parent.width, 1040px);
+        x: (parent.width - self.width) / 2;
+        greeting: HomePage.greeting;
+        exam-week: HomePage.exam-week;
+        exam-week-said: HomePage.exam-week-said;
+        now-label: HomePage.now-label;
+        now: HomePage.now;
+        today-title: HomePage.today-title;
+        today: HomePage.today;
+        tomorrow-title: HomePage.tomorrow-title;
+        tomorrow: HomePage.tomorrow;
+        needs-title: HomePage.needs-title;
+        needs: HomePage.needs;
+        changes-title: HomePage.changes-title;
+        changes-all: HomePage.changes-all;
+        changes: HomePage.changes;
+        changes-empty: HomePage.changes-empty;
+        courses-title: HomePage.courses-title;
+        budget-label: HomePage.budget-label;
+        courses: HomePage.courses;
+        step-clicked(i) => {
+            HomePage.step-clicked(i);
+        }
+    }
+}

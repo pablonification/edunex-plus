@@ -3,138 +3,23 @@
 //! Ctrl+Shift+P the PDF). Measurement hooks: see `script.rs`.
 
 mod launcher;
+mod route;
+mod screens;
 mod script;
+mod ui;
 mod vm;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use slint::{Color, ComponentHandle, Image, ModelRc, VecModel};
-use vm::{Icon, Lang, Pip, Tone};
+use slint::ComponentHandle;
+use ui::{course_color, filled, icon, model};
+use vm::Lang;
 
 slint::include_modules!();
 
-/// The ten course colors, light and dark (`--course-<id>` in src/app/styles.css).
-fn course_color(id: &str) -> (Color, Color) {
-    let (light, dark) = match id {
-        "cyan" => (0x028dab, 0x06bfe7),
-        "indigo" => (0x6e46fb, 0x8370ff),
-        "berry" => (0xa80165, 0xd44d8e),
-        "blue" => (0x015f98, 0x3c8bc8),
-        "orchid" => (0xbe49d8, 0xeb95ff),
-        "magenta" => (0xb10ca6, 0xdc4ece),
-        "purple" => (0x8500c2, 0xa551dd),
-        "pink" => (0xd6459b, 0xff7ac3),
-        "plum" => (0x843e8b, 0xac69b2),
-        _ => (0x8d61bf, 0xb381ed),
-    };
-    (
-        Color::from_argb_encoded(0xff00_0000 | light),
-        Color::from_argb_encoded(0xff00_0000 | dark),
-    )
-}
-
-fn icon(icon: Icon) -> Image {
-    let svg: &[u8] = match icon {
-        Icon::Home => include_bytes!("../icons/home.svg"),
-        Icon::ListChecks => include_bytes!("../icons/list-checks.svg"),
-        Icon::Calendar => include_bytes!("../icons/calendar.svg"),
-        Icon::Hand => include_bytes!("../icons/hand.svg"),
-        Icon::GraduationCap => include_bytes!("../icons/graduation-cap.svg"),
-        Icon::BookOpen => include_bytes!("../icons/book-open.svg"),
-        Icon::Palette => include_bytes!("../icons/palette.svg"),
-        Icon::Settings => include_bytes!("../icons/settings.svg"),
-        Icon::Search => include_bytes!("../icons/search.svg"),
-        Icon::Bell => include_bytes!("../icons/bell.svg"),
-        Icon::MapPin => include_bytes!("../icons/map-pin.svg"),
-        Icon::CalendarClock => include_bytes!("../icons/calendar-clock.svg"),
-        Icon::Alarm => include_bytes!("../icons/alarm.svg"),
-        Icon::Video => include_bytes!("../icons/video.svg"),
-        Icon::FileText => include_bytes!("../icons/file-text.svg"),
-        Icon::ArrowUpRight => include_bytes!("../icons/arrow-up-right.svg"),
-        Icon::AlertTriangle => include_bytes!("../icons/alert-triangle.svg"),
-        Icon::Target => include_bytes!("../icons/target.svg"),
-        // Status lines use the 16 px hand.
-        Icon::Overlap => include_bytes!("../icons/overlap.svg"),
-    };
-    Image::load_from_svg_data(svg).expect("the icon is SVG")
-}
-
-fn filled(i: Icon) -> Image {
-    match i {
-        Icon::Home => {
-            Image::load_from_svg_data(include_bytes!("../icons/home-fill.svg")).expect("SVG")
-        }
-        other => icon(other),
-    }
-}
-
-fn model<T: Clone + 'static>(items: Vec<T>) -> ModelRc<T> {
-    ModelRc::new(VecModel::from(items))
-}
-
-fn tone(t: Tone) -> i32 {
-    match t {
-        Tone::Plain => 0,
-        Tone::Muted => 1,
-        Tone::Warning => 2,
-        Tone::Danger => 3,
-        Tone::Success => 4,
-    }
-}
-
-fn statuses(list: &[vm::Status]) -> ModelRc<StatusData> {
-    model(
-        list.iter()
-            .map(|s| StatusData {
-                text: s.text.clone().into(),
-                tone: tone(s.tone),
-                icon: s
-                    .icon
-                    .map(|i| {
-                        if i == Icon::Hand {
-                            Image::load_from_svg_data(include_bytes!("../icons/hand-16.svg"))
-                                .expect("SVG")
-                        } else {
-                            icon(i)
-                        }
-                    })
-                    .unwrap_or_default(),
-                has_icon: s.icon.is_some(),
-                explained: s.explained,
-            })
-            .collect(),
-    )
-}
-
-fn day(row: &vm::DayRow) -> DayData {
-    let (light, dark) = course_color(row.color);
-    let words: Vec<&str> = row.statuses.iter().map(|s| s.text.as_str()).collect();
-    DayData {
-        start: row.start.clone().into(),
-        end: row.end.clone().into(),
-        title: row.title.clone().into(),
-        code: row.code.clone().into(),
-        light,
-        dark,
-        room: row.room.clone().unwrap_or_default().into(),
-        statuses: statuses(&row.statuses),
-        note: row.note.clone().unwrap_or_default().into(),
-        join: row.join.clone().unwrap_or_default().into(),
-        said: vm::row_label(&[
-            &format!("{}–{}", row.start, row.end),
-            &row.title,
-            &row.code,
-            row.room.as_deref().unwrap_or(""),
-            &words.join(", "),
-            row.note.as_deref().unwrap_or(""),
-        ])
-        .into(),
-    }
-}
-
-/// Puts the view model's words and rows on the window, in `lang`.
+/// Puts the shell's words (sidebar, top bar, data status) on the window, in `lang`; then the screens'.
 fn show(window: &AppWindow, data: &vm::Data, lang: Lang) {
     let shell = data.shell(lang);
     window.set_nav(model(
@@ -202,110 +87,7 @@ fn show(window: &AppWindow, data: &vm::Data, lang: Lang) {
             })
             .collect(),
     ));
-
-    let b = data.beranda(lang);
-    window.set_greeting(b.greeting.into());
-    window.set_exam_week(b.exam_week.unwrap_or_default().into());
-    window.set_exam_week_said(b.exam_week_said.unwrap_or_default().into());
-    window.set_now_label(b.now_label.into());
-    window.set_now(match &b.now {
-        Some(card) => {
-            let (light, dark) = course_color(card.color);
-            NowData {
-                shown: true,
-                start: card.start.clone().into(),
-                end: card.end.clone().into(),
-                live: card.live,
-                eyebrow: card.eyebrow.clone().into(),
-                title: card.title.clone().into(),
-                code: card.code.clone().into(),
-                light,
-                dark,
-                room: card.room.clone().unwrap_or_default().into(),
-                statuses: statuses(&card.statuses),
-                steps: model(
-                    card.steps
-                        .iter()
-                        .map(|s| StepData {
-                            six: s.source == vm::Source::Six,
-                            label: s.label.clone().into(),
-                            status: s.status.clone().into(),
-                            left: s.left.unwrap_or_default(),
-                            has_bar: s.left.is_some(),
-                            button: s.button.clone().into(),
-                            button_said: s.button_label.clone().into(),
-                            primary: s.primary,
-                        })
-                        .collect(),
-                ),
-            }
-        }
-        None => NowData::default(),
-    });
-    window.set_today_title(b.today_title.into());
-    window.set_today(model(b.today.iter().map(day).collect()));
-    window.set_tomorrow_title(b.tomorrow_title.into());
-    window.set_tomorrow(model(b.tomorrow.iter().map(day).collect()));
-    window.set_needs_title(b.needs_title.into());
-    window.set_needs(model(
-        b.needs
-            .iter()
-            .map(|n| NeedData {
-                title: n.title.clone().into(),
-                meta: n.meta.join(" · ").into(),
-                when: n.when.clone().into(),
-                snooze: n.snooze.clone().into(),
-            })
-            .collect(),
-    ));
-    window.set_changes_title(b.changes_title.into());
-    window.set_changes_all(b.changes_all.into());
-    window.set_changes(model(
-        b.changes
-            .iter()
-            .map(|c| {
-                let (light, dark) = course_color(c.color);
-                ChangeData {
-                    kind: c.kind.clone().into(),
-                    code: c.code.clone().into(),
-                    light,
-                    dark,
-                    when: c.when.clone().into(),
-                }
-            })
-            .collect(),
-    ));
-    window.set_changes_empty(b.changes_empty.unwrap_or_default().into());
-    window.set_courses_title(b.courses_title.into());
-    window.set_budget_label(b.budget_label.into());
-    window.set_course_rows(model(
-        b.courses
-            .iter()
-            .map(|c| {
-                let (light, dark) = course_color(c.color);
-                CourseRowData {
-                    code: c.code.clone().into(),
-                    name: c.name.clone().into(),
-                    light,
-                    dark,
-                    pips: model(
-                        c.pips
-                            .iter()
-                            .map(|p| match p {
-                                Pip::Used => 0,
-                                Pip::Left => 1,
-                                Pip::Over => 2,
-                            })
-                            .collect(),
-                    ),
-                    full: c.full,
-                    word: c.word.clone().into(),
-                    tone: tone(c.tone),
-                    said: c.said.clone().into(),
-                }
-            })
-            .collect(),
-    ));
+    screens::show_all(window, data, lang);
 }
 
 thread_local! {
@@ -378,7 +160,7 @@ fn main() -> Result<(), slint::PlatformError> {
             Duration::from_millis(300),
             move || {
                 if let Some(w) = weak.upgrade() {
-                    w.invoke_scroll_to(scroll);
+                    w.global::<HomePage>().set_scroll_share(scroll);
                 }
             },
         );
@@ -387,12 +169,18 @@ fn main() -> Result<(), slint::PlatformError> {
     let scripted = script::scripted();
     let screens = vm::SCREENS;
     {
+        let data = data.clone();
+        let lang = lang.clone();
+        route::wire(&window, move |w| screens::show_all(w, &data, lang.get()));
+    }
+    {
         let weak = window.as_weak();
         window.on_navigate(move |i| {
             if let Some(w) = weak.upgrade()
-                && (0..screens.len() as i32).contains(&i)
+                && let Some(route) = route::of_place(i as usize)
             {
-                w.set_selected(i);
+                w.global::<Route>()
+                    .invoke_go(route.into(), "".into(), "".into());
             }
         });
     }
@@ -422,7 +210,7 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     window.on_sign_in(move |_| open_window(launcher::Kind::SignIn, false));
     window.on_open_pdf(move || open_window(launcher::Kind::Pdf, false));
-    window.on_step_clicked(|i| {
+    window.global::<HomePage>().on_step_clicked(|i| {
         eprintln!("step {i}: would open Edunex or SIX (no real host in the slice)")
     });
 
@@ -494,7 +282,7 @@ fn main() -> Result<(), slint::PlatformError> {
                         let i = screens.iter().position(|s| *s == screen).unwrap_or(0) as i32;
                         w.invoke_navigate(i);
                     }
-                    script::Step::Scroll(share) => w.invoke_scroll_to(share),
+                    script::Step::Scroll(share) => w.global::<HomePage>().set_scroll_share(share),
                     script::Step::Theme => w.invoke_toggle_theme(),
                     script::Step::Language => w.invoke_toggle_language(),
                     script::Step::Pdf | script::Step::SignIn => {

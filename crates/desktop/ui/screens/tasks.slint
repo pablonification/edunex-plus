@@ -1,0 +1,21 @@
+// Tasks: a placeholder until its screen child builds it (src/app/screens/ in Electron is the reference).
+// Owner: the screen child for this route. Data comes from TasksPage, set by src/screens/tasks.rs.
+import { Theme } from "../theme.slint";
+
+export global TasksPage {
+    in property <string> title;
+}
+
+export component TasksScreen inherits VerticalLayout {
+    padding-left: 40px;
+    padding-top: 32px;
+    alignment: start;
+    Text {
+        text: TasksPage.title;
+        font-size: Theme.display;
+        font-weight: 600;
+        letter-spacing: -0.56px;
+        color: Theme.fg;
+        accessible-role: text;
+    }
+}

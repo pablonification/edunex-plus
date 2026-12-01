@@ -1,13 +1,32 @@
 // The window: the shell around the screen the sidebar picks. Each screen lives in ui/screens/.
-import { ScrollView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { NavData, CourseData, DayData, NowData, NeedData, ChangeData, CourseRowData, SourceData } from "data.slint";
+import { NavData, CourseData, SourceData } from "data.slint";
 import { Sidebar, TopBar } from "shell.slint";
-import { Beranda } from "screens/home.slint";
+import { HomeScreen, HomePage } from "screens/home.slint";
+import { TasksScreen, TasksPage } from "screens/tasks.slint";
+import { TaskScreen, TaskPage } from "screens/task.slint";
+import { ExamScreen, ExamPage } from "screens/exam.slint";
+import { CourseScreen, CoursePage } from "screens/course.slint";
+import { ScheduleScreen, SchedulePage } from "screens/schedule.slint";
+import { PresenceScreen, PresencePage } from "screens/presence.slint";
+import { GradesScreen, GradesPage } from "screens/grades.slint";
+import { PlanScreen, PlanPage } from "screens/plan.slint";
+import { Route } from "route.slint";
 
 export { Theme } from "theme.slint";
 export { NavData, CourseData, StatusData, DayData, StepData, NowData, NeedData, ChangeData, CourseRowData, SourceData } from "data.slint";
 import { StatusPanel } from "status-panel.slint";
+export { Route } from "route.slint";
+export { HomePage } from "screens/home.slint";
+export { TasksPage } from "screens/tasks.slint";
+export { TaskPage } from "screens/task.slint";
+export { ExamPage } from "screens/exam.slint";
+export { CoursePage } from "screens/course.slint";
+export { SchedulePage } from "screens/schedule.slint";
+export { PresencePage } from "screens/presence.slint";
+export { GradesPage } from "screens/grades.slint";
+export { PlanPage } from "screens/plan.slint";
+
 
 // ---------------------------------------------------------------- the window
 
@@ -30,31 +49,12 @@ export component AppWindow inherits Window {
     in property <[SourceData]> sources;
     in property <string> pdf-label;
     // Beranda.
-    in property <string> greeting;
-    in property <string> exam-week;
-    in property <string> exam-week-said;
-    in property <string> now-label;
-    in property <NowData> now;
-    in property <string> today-title;
-    in property <[DayData]> today;
-    in property <string> tomorrow-title;
-    in property <[DayData]> tomorrow;
-    in property <string> needs-title;
-    in property <[NeedData]> needs;
-    in property <string> changes-title;
-    in property <string> changes-all;
-    in property <[ChangeData]> changes;
-    in property <string> changes-empty;
-    in property <string> courses-title;
-    in property <string> budget-label;
-    in property <[CourseRowData]> course-rows;
 
     callback navigate(int);
     callback toggle-theme;
     callback toggle-language;
     callback sign-in(int);
     callback open-pdf;
-    callback step-clicked(int);
 
     title: "Edunex Plus (Slint)";
     preferred-width: 1280px;
@@ -65,10 +65,6 @@ export component AppWindow inherits Window {
     default-font-size: Theme.body;
 
     /// Scrolls Beranda to a share of its height (the scripted run).
-    public function scroll-to(share: float) {
-        page.content-y = -share * max(0px, page.content-height - page.visible-height);
-    }
-
     keys := FocusScope {
         key-pressed(event) => {
             if event.modifiers.control && !event.modifiers.shift {
@@ -115,55 +111,15 @@ export component AppWindow inherits Window {
                         panel.show();
                     }
                 }
-                page := ScrollView {
-                    vertical-stretch: 1;
-                    content-width: self.visible-width;
-                    content-height: selected == 0 ? home.preferred-height : other.preferred-height;
-                    home := Beranda {
-                        visible: selected == 0;
-                        height: self.preferred-height;
-                        width: min(parent.width, 1040px);
-                        x: (parent.width - self.width) / 2;
-                        greeting: greeting;
-                        exam-week: exam-week;
-                        exam-week-said: exam-week-said;
-                        now-label: now-label;
-                        now: now;
-                        today-title: today-title;
-                        today: today;
-                        tomorrow-title: tomorrow-title;
-                        tomorrow: tomorrow;
-                        needs-title: needs-title;
-                        needs: needs;
-                        changes-title: changes-title;
-                        changes-all: changes-all;
-                        changes: changes;
-                        changes-empty: changes-empty;
-                        courses-title: courses-title;
-                        budget-label: budget-label;
-                        courses: course-rows;
-                        step-clicked(i) => {
-                            step-clicked(i);
-                        }
-                    }
-                    // Every other place: its title only (not in the slice).
-                    other := VerticalLayout {
-                        visible: selected != 0;
-                        height: self.preferred-height;
-                        width: min(parent.width, 1040px);
-                        x: (parent.width - self.width) / 2;
-                        padding-left: 40px;
-                        padding-top: 32px;
-                        Text {
-                            text: selected >= 0 && selected < nav.length ? nav[selected].label : "";
-                            font-size: Theme.display;
-                            font-weight: 600;
-                            letter-spacing: -0.56px;
-                            color: Theme.fg;
-                            accessible-role: text;
-                        }
-                    }
-                }
+                if Route.screen == "home": HomeScreen { vertical-stretch: 1; }
+                if Route.screen == "tasks": TasksScreen { vertical-stretch: 1; }
+                if Route.screen == "task": TaskScreen { vertical-stretch: 1; }
+                if Route.screen == "exam": ExamScreen { vertical-stretch: 1; }
+                if Route.screen == "course": CourseScreen { vertical-stretch: 1; }
+                if Route.screen == "schedule": ScheduleScreen { vertical-stretch: 1; }
+                if Route.screen == "presence": PresenceScreen { vertical-stretch: 1; }
+                if Route.screen == "grades": GradesScreen { vertical-stretch: 1; }
+                if Route.screen == "plan": PlanScreen { vertical-stretch: 1; }
             }
         }
     }

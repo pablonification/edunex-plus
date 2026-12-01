@@ -1,0 +1,11 @@
+// Which screen shows, as src/core/route.ts says it: a screen name plus its key (a task id, an exam id, a course
+// code) and tab. Rust owns it (src/route.rs): every move goes through `go`, so the sidebar, links, keys and the
+// back button agree. Screens read it; they never set it directly.
+export global Route {
+    // home | tasks | task | exam | course | schedule | presence | grades | plan
+    in-out property <string> screen: "home";
+    in-out property <string> key;
+    in-out property <string> tab;
+    callback go(/* screen */ string, /* key */ string, /* tab */ string);
+    callback back();
+}

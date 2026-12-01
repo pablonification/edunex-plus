@@ -44,7 +44,8 @@ Read with [ADR 0019](../adr/0019-native-rust-desktop.md) and `board.md` (the sco
 | lead | root `Cargo.toml` (except adding your member), `docs/rust/board.md`, ADRs, `.github/workflows/rust.yml`, `AGENTS.md`, `README.md` |
 | engine foundation | `crates/core/**`, `crates/engine/**`, `scripts/rust/strings.mjs` |
 | harness + ledger | `test/differential/**`, `bench/sync/**`, `crates/ledger/**`, `docs/rust/bugs.toml`, `docs/rust/parity.md` |
-| lead (until screens are assigned) | `crates/desktop/**` (the Slint app; per-screen files go to screen children: `ui/screens/<screen>.slint`, `src/vm/<screen>.rs`), `scripts/rust/demo-snapshot.mjs` |
+| lead | `crates/desktop/**` except each screen's pair below: `ui/app.slint` (routes), `ui/route.slint`, `ui/theme.slint`, `ui/widgets.slint`, `ui/shell.slint`, `src/main.rs`, `src/route.rs`, `src/screens/mod.rs`, `src/ui.rs`; `scripts/rust/demo-snapshot.mjs` |
+| a screen child | its route's pair: `crates/desktop/ui/screens/<route>.slint` (its `<Route>Page` global and `<Route>Screen`) and `crates/desktop/src/screens/<route>.rs` (`show`, its view model, its callbacks), plus new files under `ui/screens/<route>/` and `src/screens/<route>/`. Shared widgets it needs: put them in its own files and name them in the hand-back; the lead moves them to `widgets.slint`. |
 | later: sources, desktop screens, phone module | assigned in their briefs |
 
 Never edit another owner's files. Write what you'd change there in your hand-back instead.
