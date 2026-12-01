@@ -1,0 +1,191 @@
+// What Jadwal's Rust side (src/screens/schedule.rs) puts on SchedulePage. Icons are numbers (view::Glyph's
+// order: 0 clock, 1 map pin, 2 user, 3 info, 4 history, 5 plus, 6 clash, 7 hand, 8 video, 9 upload, 10 check,
+// 11 calendar, 12 book, 13 flag, 14 arrow on, 15 arrow out, 16 dashed ring; -1 none); tones are Kit.tone's.
+
+export struct ActionData {
+    label: string,
+    primary: bool,
+    icon: int,
+    onward: bool,
+    // "route|course|PL3002|", "url|https://…", "week|2026-10-08", "signin|six".
+    target: string,
+}
+
+export struct FactData {
+    icon: int,
+    text: string,
+    tone: int,
+    strong: bool,
+    big: bool,
+    why: string,
+    sub: string,
+}
+
+export struct RowData {
+    time: string,
+    icon: int,
+    icon-tone: int,
+    has-color: bool,
+    light: color,
+    dark: color,
+    code: string,
+    title: string,
+    strong: bool,
+    tone: int,
+    sub: string,
+    clash: string,
+}
+
+export struct DetailsData {
+    code: string,
+    has-color: bool,
+    light: color,
+    dark: color,
+    kind: string,
+    title: string,
+    period: string,
+    lead: string,
+    facts: [FactData],
+    rows: [RowData],
+    has-presence: bool,
+    presence: string,
+    presence-why: string,
+    presence-action: ActionData,
+    actions: [ActionData],
+    said: string,
+}
+
+export struct WordData {
+    text: string,
+    tone: int,
+    strong: bool,
+}
+
+export struct BlockData {
+    // 0 a class, 1 an exam, 2 a meeting only Edunex knows.
+    kind: int,
+    from: float,
+    to: float,
+    column: int,
+    columns: int,
+    depth: int,
+    lines: int,
+    has-color: bool,
+    light: color,
+    dark: color,
+    stripe-dashed: bool,
+    stripe-faded: bool,
+    live: bool,
+    past: bool,
+    uncertain: bool,
+    narrow: bool,
+    short: string,
+    start: string,
+    end: string,
+    code: string,
+    name: string,
+    room: string,
+    room-none: bool,
+    show-room: bool,
+    uncertain-word: string,
+    clash-line: string,
+    words: [WordData],
+    icon-moved: bool,
+    icon-extra: bool,
+    icon-clash: bool,
+    online-word: string,
+    online-icon: bool,
+    not-in-six: string,
+    join: string,
+    join-target: string,
+    said: string,
+    details: int,
+}
+
+export struct ChipData {
+    // 0 a window to hand in, 1 a window done, 2 a deadline, 3 classes the app couldn't read.
+    kind: int,
+    time: string,
+    code: string,
+    has-color: bool,
+    light: color,
+    dark: color,
+    text: string,
+    said: string,
+    details: int,
+}
+
+export struct GridDayData {
+    key: string,
+    said: string,
+    weekday: string,
+    date: string,
+    today: bool,
+    wide: bool,
+    // 0 none, 1 today, 2 a period without regular lectures.
+    tone: int,
+    note: string,
+    has-unread: bool,
+    unread: ChipData,
+    lane: [ChipData],
+    blocks: [BlockData],
+    has-now: bool,
+    now: float,
+}
+
+export struct BandData {
+    row: int,
+    // Columns before it and in it, wide and slim, to place it over its days.
+    wide-before: int,
+    slim-before: int,
+    wide-in: int,
+    slim-in: int,
+    name: string,
+    span: string,
+    uncertain: string,
+    said: string,
+}
+
+export struct MarkData {
+    minute: float,
+    label: string,
+}
+
+export struct MonthLineData {
+    icon: int,
+    tag: string,
+    text: string,
+    full: string,
+    tone: int,
+    strong: bool,
+}
+
+export struct MonthCellData {
+    day: string,
+    number: string,
+    in-month: bool,
+    today: bool,
+    period: bool,
+    named: string,
+    lines: [MonthLineData],
+    more: string,
+    routine: string,
+    clash-quiet: bool,
+    clash-loud: string,
+    said: string,
+    details: int,
+}
+
+export struct MonthWeekData {
+    cells: [MonthCellData],
+}
+
+export struct NoteData {
+    title: string,
+    body: string,
+    rows: [string],
+    // 1 warning, 4 neutral (Notice); 5 the slim "needs SIX" line.
+    tone: int,
+    has-button: bool,
+    button: ActionData,
+}

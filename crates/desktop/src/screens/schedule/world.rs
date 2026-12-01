@@ -165,11 +165,13 @@ impl World {
     pub fn with_changed_page(json: &mut Value, datasets: &[&str]) {
         if let Some(all) = json["statuses"].as_array_mut() {
             for s in all.iter_mut().filter(|s| s["source"] == "six") {
-                s["changedPages"] = serde_json::json!([{ "datasets": datasets, "detail": "layout" }]);
+                s["changedPages"] =
+                    serde_json::json!([{ "datasets": datasets, "detail": "layout" }]);
             }
         }
     }
 
+    #[allow(dead_code)] // Presensi's and Nilai's.
     pub fn settings(&self) -> Option<Settings> {
         serde_json::from_value(self.root["settings"].clone()).ok()
     }
@@ -241,13 +243,29 @@ impl Words {
     }
 
     pub fn t(&self, key: &str) -> String {
+        asked(key);
         translate(self.lang, key, &[])
     }
 
     pub fn tv(&self, key: &str, vars: &[(&str, Var)]) -> String {
+        asked(key);
         translate(self.lang, key, vars)
     }
 }
+
+#[cfg(test)]
+thread_local! {
+    /// Every key the screens asked for while a test ran: each React key must be one of them.
+    pub static ASKED: std::cell::RefCell<std::collections::BTreeSet<String>> = Default::default();
+}
+
+#[cfg(test)]
+fn asked(key: &str) {
+    ASKED.with(|a| a.borrow_mut().insert(key.to_string()));
+}
+
+#[cfg(not(test))]
+fn asked(_: &str) {}
 
 /// `factsLabel`: the facts as one line, joined with " · ", blanks dropped, so it never starts, ends or doubles
 /// the separator.
