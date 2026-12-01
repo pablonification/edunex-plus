@@ -13,6 +13,11 @@ use crate::clock::Millis;
 use crate::errors::EngineError;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
+/// When set (the sync bench), the CPU time of every feed run is added up in [`RUN_CPU_NS`].
+pub static MEASURE_RUNS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The CPU time feed runs took on their own threads (ns), while [`MEASURE_RUNS`] is set.
+pub static RUN_CPU_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 pub const FIRST_RETRY_MS: Millis = 30_000;
 pub const MAX_BACKOFF_MS: Millis = 15 * 60_000;
 
@@ -455,7 +460,18 @@ impl Scheduler {
         let begun = self.shared.clock.mark();
         let (me, done) = (self.clone(), running.clone());
         std::thread::spawn(move || {
+            use std::sync::atomic::Ordering;
+            let measure = MEASURE_RUNS.load(Ordering::Relaxed);
+            let before = if measure {
+                super::step_clock::thread_cpu_ns()
+            } else {
+                0
+            };
             let result = run();
+            if measure {
+                let spent = super::step_clock::thread_cpu_ns().saturating_sub(before);
+                RUN_CPU_NS.fetch_add(spent, Ordering::Relaxed);
+            }
             let mut state = me.state();
             let started = state.started;
             let mut failed = None;

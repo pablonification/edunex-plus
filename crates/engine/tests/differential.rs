@@ -14,6 +14,7 @@
 //!   milliseconds (ITB's catalog shares SIX's line, so without it the rest lands at other moments): every
 //!   dataset's hash and the order of every request must still match; more or fewer requests at the end
 //!   (a retry landing inside or after the run) are said, not failed.
+//!
 //! Scenarios with the Student's own actions (`act`) and the in-memory-only ones are skipped, as the README
 //! says.
 

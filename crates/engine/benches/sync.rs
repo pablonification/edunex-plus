@@ -15,9 +15,11 @@ mod runner;
 
 use edunex_engine::Clock;
 use edunex_engine::engine::source_name;
+use edunex_engine::sync::scheduler::{MEASURE_RUNS, RUN_CPU_NS};
 use edunex_engine::sync::step_clock::thread_cpu_ns;
-use runner::{Options, Server, World, first_read, registered, start_engine};
+use runner::{HTTP_CPU_NS, Options, Server, World, first_read, registered, start_engine};
 use std::sync::Arc;
+use std::sync::atomic::Ordering::Relaxed;
 
 const MINUTE: i64 = 60_000;
 /// Long enough for a start's every feed to have read (SIX's 7 record pages and its timetable, 2 s apart).
@@ -50,6 +52,9 @@ fn engine_cpu_ms(world: &World, work: impl FnOnce()) -> f64 {
 
 struct Run {
     first: f64,
+    /// Of the first read: the feeds' runs (parsing, reading, storing, the HTTP client), and of those the HTTP client.
+    first_runs: f64,
+    first_http: f64,
     warm: f64,
     phone: f64,
     requests: usize,
@@ -68,9 +73,12 @@ fn once(server: &Server) -> Run {
         Arc::clone(&storage),
         Arc::clone(&vault),
     );
+    let (runs_before, http_before) = (RUN_CPU_NS.load(Relaxed), HTTP_CPU_NS.load(Relaxed));
     let first_cpu = engine_cpu_ms(&world, || {
         first_read(&first, &world, true, true, &mut Vec::new())
     });
+    let first_runs = (RUN_CPU_NS.load(Relaxed) - runs_before) as f64 / 1e6;
+    let first_http = (HTTP_CPU_NS.load(Relaxed) - http_before) as f64 / 1e6;
     let requests = world.log().len();
     first.stop();
 
@@ -108,6 +116,8 @@ fn once(server: &Server) -> Run {
     let _ = world.clock.now();
     Run {
         first: first_cpu,
+        first_runs,
+        first_http,
         warm: warm_cpu,
         phone: phone_cpu,
         requests,
@@ -128,6 +138,7 @@ fn main() {
         .position(|a| a == "--runs")
         .and_then(|at| args.get(at + 1)?.parse().ok())
         .unwrap_or(5usize);
+    MEASURE_RUNS.store(true, Relaxed);
     let server = Server::start();
     // One run first that isn't counted, as TS's (caches warm, the world's recordings read).
     once(&server);
@@ -146,6 +157,8 @@ fn main() {
             "requests": pick(|r| r.requests as f64),
             "warmRequests": pick(|r| r.warm_requests as f64),
             "wallMsPerRun": pick(|r| r.wall_ms as f64),
+            "firstReadFeedRunsCpuMs": pick(|r| r.first_runs),
+            "firstReadHttpClientCpuMs": pick(|r| r.first_http),
             "runs": runs,
         })
     );

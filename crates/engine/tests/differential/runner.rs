@@ -109,6 +109,9 @@ pub struct Wire {
     clock: StepClock,
 }
 
+/// The CPU time (ns) the HTTP client took on the engine's threads, for the sync bench's breakdown.
+pub static HTTP_CPU_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 impl Wire {
     pub fn new(base: &str, clock: StepClock) -> Self {
         Self {
@@ -149,7 +152,12 @@ impl Transport for Wire {
             );
         }
         wired.redirect = Redirect::Manual;
+        let before = edunex_engine::sync::step_clock::thread_cpu_ns();
         let answer = self.inner.request(&wired);
+        HTTP_CPU_NS.fetch_add(
+            edunex_engine::sync::step_clock::thread_cpu_ns().saturating_sub(before),
+            std::sync::atomic::Ordering::Relaxed,
+        );
         // What runs at once starts before any answer is handled, as in TS.
         self.clock.hold_answer();
         let mut response = answer?;

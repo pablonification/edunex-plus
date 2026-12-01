@@ -407,8 +407,12 @@ impl Engine {
     }
 
     fn emit(&self, event: Event) {
-        (self.deps().emit)(&event);
-        self.inner.hooks.observe(&event);
+        self.emit_ref(&event);
+    }
+
+    fn emit_ref(&self, event: &Event) {
+        (self.deps().emit)(event);
+        self.inner.hooks.observe(event);
     }
 
     fn store_event(&self, event: StoreEvent) {
@@ -416,7 +420,8 @@ impl Engine {
             StoreEvent::Dataset(dataset) => Event::Dataset { dataset },
             StoreEvent::Removed(name) => Event::DatasetRemoved { name },
         };
-        self.emit(event.clone());
+        // By reference: a dataset's value can be SIX's whole curriculum.
+        self.emit_ref(&event);
         self.follow_student(&event);
     }
 
