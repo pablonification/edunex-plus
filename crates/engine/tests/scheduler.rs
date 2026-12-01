@@ -1,20 +1,21 @@
-//! The feeds' timetable (`src/engine/sync/scheduler.rs`), on the fake clock: per-feed cadence with
-//! jitter, per-feed back-off, and a failing or slow feed never delays another.
+//! The feeds' timetable (`src/engine/sync/scheduler.rs`, ported from `scheduler.ts`), on the step clock:
+//! per-feed cadence with jitter, per-feed back-off, turns by priority, and a failing or slow feed never
+//! delays another. The step clock lands every run on its exact millisecond, as the TS engine's would.
 
+use edunex_engine::sync::StepClock;
 use edunex_engine::sync::scheduler::{
     FIRST_RETRY_MS, FeedSpec, MAX_BACKOFF_MS, Priority, Scheduler, delay_after,
 };
-use edunex_engine::{Clock, EngineError, ErrorKind, FakeClock, Millis};
+use edunex_engine::{Clock, EngineError, ErrorKind, Millis};
 use proptest::prelude::*;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 type Log = Arc<Mutex<Vec<(String, Millis)>>>;
 
 fn feed(
     name: &str,
     every: Millis,
-    clock: &FakeClock,
+    clock: &StepClock,
     log: &Log,
     outcome: impl Fn() -> Result<(), EngineError> + Send + Sync + 'static,
 ) -> FeedSpec {
@@ -34,41 +35,39 @@ fn runs_of(log: &Log, name: &str) -> Vec<Millis> {
         .collect()
 }
 
-/// Lets the fake clock run `ms` in steps, giving the threads a moment at each.
-fn play(clock: &FakeClock, ms: Millis, step: Millis) {
-    for _ in 0..ms / step {
-        clock.advance(step);
-        std::thread::sleep(Duration::from_millis(1));
-    }
+fn scheduler(clock: &StepClock) -> Scheduler {
+    Scheduler::new(Arc::new(clock.clone()), |_, _| {}, || 0.5, |_| false)
 }
 
-fn settle() {
-    std::thread::sleep(Duration::from_millis(30));
+#[test]
+fn starting_runs_every_feed_on_the_clock_not_before() {
+    let clock = StepClock::new(0);
+    let log: Log = Arc::default();
+    let scheduler = scheduler(&clock);
+    scheduler.add(feed("six.schedule", 60_000, &clock, &log, || Ok(())));
+    scheduler.start(|_| 0);
+    assert!(runs_of(&log, "six.schedule").is_empty());
+    clock.advance(0);
+    assert_eq!(runs_of(&log, "six.schedule"), [0]);
 }
 
 #[test]
 fn each_feed_keeps_its_own_cadence() {
-    let clock = FakeClock::new(0);
+    let clock = StepClock::new(0);
     let log: Log = Arc::default();
-    let scheduler = Scheduler::new(Arc::new(clock.clone()), |_, _| {}, || 0.5, |_| false);
+    let scheduler = scheduler(&clock);
     scheduler.add(feed("six.schedule", 60_000, &clock, &log, || Ok(())));
     scheduler.add(feed("edunex.tasks", 300_000, &clock, &log, || Ok(())));
     scheduler.start(|_| 0);
-    settle();
-    play(&clock, 600_000, 1_000);
-    settle();
-    let six = runs_of(&log, "six.schedule");
-    let tasks = runs_of(&log, "edunex.tasks");
-    assert_eq!(tasks.len(), 3, "{tasks:?}");
-    assert!((10..=11).contains(&six.len()), "{six:?}");
-    for pair in six.windows(2) {
-        assert!((60_000..=61_000).contains(&(pair[1] - pair[0])), "{six:?}");
-    }
+    clock.advance(600_000);
+    let minutes: Vec<Millis> = (0..=10).map(|m| m * 60_000).collect();
+    assert_eq!(runs_of(&log, "six.schedule"), minutes);
+    assert_eq!(runs_of(&log, "edunex.tasks"), [0, 300_000, 600_000]);
 }
 
 #[test]
 fn a_failing_feed_backs_off_alone_and_never_delays_another() {
-    let clock = FakeClock::new(0);
+    let clock = StepClock::new(0);
     let log: Log = Arc::default();
     let errors = Arc::new(Mutex::new(0));
     let counted = errors.clone();
@@ -83,27 +82,24 @@ fn a_failing_feed_backs_off_alone_and_never_delays_another() {
     }));
     scheduler.add(feed("six.schedule", 60_000, &clock, &log, || Ok(())));
     scheduler.start(|_| 0);
-    settle();
-    play(&clock, 20 * 60_000, 1_000);
-    settle();
+    clock.advance(40 * 60_000);
     let failing = runs_of(&log, "six.bills");
     let gaps: Vec<Millis> = failing.windows(2).map(|p| p[1] - p[0]).collect();
     // 30 s, 1, 2, 4, 8 min, then 15 min at most.
-    let expected = [30_000, 60_000, 120_000, 240_000, 480_000];
-    for (gap, want) in gaps.iter().zip(expected) {
-        assert!((want..=want + 1_000).contains(gap), "{gaps:?}");
-    }
-    assert!(gaps.iter().all(|g| *g <= MAX_BACKOFF_MS + 1_000));
+    assert_eq!(
+        gaps,
+        [30_000, 60_000, 120_000, 240_000, 480_000, MAX_BACKOFF_MS]
+    );
     assert_eq!(*errors.lock().unwrap(), failing.len());
     // The other feed on the same source kept its minute.
-    assert!(runs_of(&log, "six.schedule").len() >= 19);
+    assert_eq!(runs_of(&log, "six.schedule").len(), 41);
 }
 
 #[test]
 fn a_slow_feed_holds_up_no_other() {
-    let clock = FakeClock::new(0);
+    let clock = StepClock::new(0);
     let log: Log = Arc::default();
-    let scheduler = Scheduler::new(Arc::new(clock.clone()), |_, _| {}, || 0.5, |_| false);
+    let scheduler = scheduler(&clock);
     let slow_clock = clock.clone();
     scheduler.add(feed("itb.catalog", 3_600_000, &clock, &log, move || {
         slow_clock.sleep(10 * 60_000);
@@ -111,17 +107,15 @@ fn a_slow_feed_holds_up_no_other() {
     }));
     scheduler.add(feed("edunex.tasks", 60_000, &clock, &log, || Ok(())));
     scheduler.start(|_| 0);
-    settle();
-    play(&clock, 5 * 60_000, 1_000);
-    settle();
-    assert!(runs_of(&log, "edunex.tasks").len() >= 5);
+    clock.advance(5 * 60_000);
+    assert_eq!(runs_of(&log, "edunex.tasks").len(), 6);
 }
 
 #[test]
 fn a_feed_whose_data_is_fresh_waits_until_its_due() {
-    let clock = FakeClock::new(0);
+    let clock = StepClock::new(0);
     let log: Log = Arc::default();
-    let scheduler = Scheduler::new(Arc::new(clock.clone()), |_, _| {}, || 0.5, |_| false);
+    let scheduler = scheduler(&clock);
     scheduler.add(feed("six.grades", 3_600_000, &clock, &log, || Ok(())));
     scheduler.start(|spec| {
         if spec.name == "six.grades" {
@@ -130,39 +124,102 @@ fn a_feed_whose_data_is_fresh_waits_until_its_due() {
             0
         }
     });
-    settle();
     assert!(scheduler.is_planned("six.grades"));
-    play(&clock, 119_000, 1_000);
-    settle();
+    clock.advance(119_000);
     assert!(runs_of(&log, "six.grades").is_empty());
-    play(&clock, 2_000, 1_000);
-    settle();
+    clock.advance(2_000);
     assert_eq!(runs_of(&log, "six.grades"), [120_000]);
 }
 
 #[test]
-fn a_refresh_runs_in_turns_and_waits_for_them() {
-    let clock = FakeClock::new(0);
+fn a_refresh_runs_in_turns_most_frequent_first_and_waits_for_them() {
+    let clock = StepClock::new(0);
     let log: Log = Arc::default();
-    let scheduler = Scheduler::new(Arc::new(clock.clone()), |_, _| {}, || 0.5, |_| false);
+    let scheduler = scheduler(&clock);
     scheduler
         .add(feed("six.records", 86_400_000, &clock, &log, || Ok(())).priority(Priority::Later));
     scheduler.add(feed("six.status", 3_600_000, &clock, &log, || Ok(())).priority(Priority::Now));
     scheduler.add(feed("six.schedule", 60_000, &clock, &log, || Ok(())).priority(Priority::Now));
     scheduler.add(feed("six.bills", 600_000, &clock, &log, || Ok(())));
+    scheduler.add(feed("edunex.tasks", 300_000, &clock, &log, || Ok(())));
     scheduler.run_now(|name| name.starts_with("six."));
     let order: Vec<String> = log.lock().unwrap().iter().map(|(n, _)| n.clone()).collect();
-    // The "now" turn together (most frequent first), then "soon", then "later".
-    assert_eq!(&order[2..], ["six.bills", "six.records"]);
-    assert!(
-        order[..2].contains(&"six.schedule".to_string())
-            && order[..2].contains(&"six.status".to_string())
+    assert_eq!(
+        order,
+        ["six.schedule", "six.status", "six.bills", "six.records"]
     );
 }
 
 #[test]
+fn a_refresh_waits_for_a_run_already_going_instead_of_starting_another() {
+    let clock = StepClock::new(0);
+    let log: Log = Arc::default();
+    let scheduler = Arc::new(scheduler(&clock));
+    let slow = clock.clone();
+    scheduler.add(feed("six.status", 3_600_000, &clock, &log, move || {
+        slow.sleep(5_000);
+        Ok(())
+    }));
+    scheduler.start(|_| 0);
+    clock.advance(1_000);
+    let refresh = {
+        let scheduler = scheduler.clone();
+        std::thread::spawn(move || scheduler.run_now(|_| true))
+    };
+    clock.advance(1_000);
+    assert!(!refresh.is_finished());
+    clock.advance(4_000);
+    refresh.join().unwrap();
+    assert_eq!(runs_of(&log, "six.status"), [0]);
+}
+
+#[test]
+fn a_feed_added_while_running_waits_its_cadence_and_replaces_the_old_one() {
+    let clock = StepClock::new(0);
+    let log: Log = Arc::default();
+    let scheduler = scheduler(&clock);
+    scheduler.start(|_| 0);
+    clock.advance(1_000);
+    scheduler.add(feed("six.status", 10_000, &clock, &log, || Ok(())));
+    scheduler.add(feed("six.status", 20_000, &clock, &log, || Ok(())));
+    clock.advance(30_000);
+    assert_eq!(runs_of(&log, "six.status"), [21_000]);
+}
+
+#[test]
+fn a_feed_removed_while_it_runs_isnt_planned_again() {
+    let clock = StepClock::new(0);
+    let log: Log = Arc::default();
+    let scheduler = scheduler(&clock);
+    let slow = clock.clone();
+    scheduler.add(feed("six.status", 10_000, &clock, &log, move || {
+        slow.sleep(1_000);
+        Ok(())
+    }));
+    scheduler.start(|_| 0);
+    clock.advance(500);
+    scheduler.remove("six.status");
+    clock.advance(60_000);
+    assert_eq!(runs_of(&log, "six.status"), [0]);
+    assert!(!scheduler.is_planned("six.status"));
+}
+
+#[test]
+fn stopping_plans_nothing_more() {
+    let clock = StepClock::new(0);
+    let log: Log = Arc::default();
+    let scheduler = scheduler(&clock);
+    scheduler.add(feed("six.status", 10_000, &clock, &log, || Ok(())));
+    scheduler.start(|_| 0);
+    clock.advance(15_000);
+    scheduler.stop();
+    clock.advance(60_000);
+    assert_eq!(runs_of(&log, "six.status"), [0, 10_000]);
+}
+
+#[test]
 fn when_a_whole_turn_cant_reach_the_site_the_rest_waits_its_own_schedule() {
-    let clock = FakeClock::new(0);
+    let clock = StepClock::new(0);
     let log: Log = Arc::default();
     let scheduler = Scheduler::new(
         Arc::new(clock.clone()),
@@ -178,12 +235,11 @@ fn when_a_whole_turn_cant_reach_the_site_the_rest_waits_its_own_schedule() {
     );
     scheduler.add(feed("edunex.tasks", 300_000, &clock, &log, || Ok(())));
     scheduler.start(|_| 0);
-    settle();
+    clock.advance(0);
     assert!(runs_of(&log, "edunex.tasks").is_empty());
     assert!(scheduler.is_planned("edunex.tasks"));
-    play(&clock, FIRST_RETRY_MS, 1_000);
-    settle();
-    assert_eq!(runs_of(&log, "edunex.tasks").len(), 1);
+    clock.advance(FIRST_RETRY_MS);
+    assert_eq!(runs_of(&log, "edunex.tasks"), [FIRST_RETRY_MS]);
 }
 
 proptest! {
