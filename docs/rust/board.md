@@ -78,7 +78,31 @@ target was met without them), and every unmerged or dirty one.
 | Phone: Hermes sync cost, Redroid RAM | before the phone work starts (the desktop work doesn't change the phone) | demo release APK from CI run 46331848593, downloaded |
 | App-side sync cost, Node / Hermes | pending: `bench/sync` (harness child), Redroid + demo release APK (downloaded) | |
 
+## Bake-off (Phase 1): Slint wins, 98.6 to 81.1
+
+Release builds (`opt-level = "s"`, fat LTO, `codegen-units = 1`, `panic = "abort"`, strip), headless sway on the Intel
+HD 610, 1280×800, demo data, `bench/tools/hiprio.sh node bench/ram/rust.mjs <binary> --runs 3 --idle-long 600`
+(the same compositor, priority and PSS-over-the-tree count as Electron's baseline). Accessibility: each slice's
+`tools/headless.sh … a11y` (own D-Bus session). Weights and scoring were fixed in ADR 0019 before measuring.
+
+| | Electron (baseline) | Slint 1.19.1 | GPUI 0.3.15 + gpui-component |
+| --- | --- | --- | --- |
+| Binary, stripped (+ webview helper) | 276.3 MiB unpacked | 16.3 MB (+ 0.8) | 21.3 MB (+ 0.8) |
+| RAM, 60 s idle on Beranda | 394.8 MiB | **72.1 MiB** (18%) | 80.9 MiB (20%) |
+| RAM after the tour | 419.1 MiB | 72.8 MiB | 80.9 MiB |
+| RAM while the PDF window is open (peak) / after it closes | — / 437.5 MiB | 324.6 / **73.2 MiB** | 338.4 / 74.8 MiB |
+| RAM after 10 minutes idle | 264.2 MiB | 72.0 MiB | 80.6 MiB |
+| Cold start to first frame with data (median of 3) | 5,732 ms | **140 ms** | 10,553 ms |
+| Draw time p95 over the scripted motions (frames > 50 ms) | (rAF p95 16.8–19.2 ms) | 2.3 ms (0) | 3.3 ms (1 in 1 run) |
+| Screen reader: rows named; focusable | 18 unnamed; 49 | 0 unnamed; 29 | 0 unnamed; 23 |
+| Lines (window code) / hours / rebuild | — | 2,069 / 1.1 h / 1–3 min | 1,612 / 1.3 h / 4–5 min |
+
+Draw time is the app's own render time per frame, not the frame interval Electron's rAF gives; frame intervals for
+the full app come in Hill 4's rounds. The slices embed the demo snapshot, so "cold start" here doesn't yet read saved
+data from disk.
+
 ## Rounds
 
 | Time (WIB) | Commit | Hill 1 parity | Hill 2 size / RAM | Hill 3 speed | Hill 4 frames | Hill 5 lines | Hill 6 judges | Hill 7 update | Hill 8 bugs | What changed | Reverted |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Tue 09:30 | (this commit) | SIX + Edunex: every harness scenario's datasets match TS | Slint slice 16.3 MB; 72 MiB idle | SIX parse+read 6–8× faster than TS | slice draw p95 2.3 ms | — | — | — | 96/291 done | bake-off: Slint picked; GPUI slice deleted | — |

@@ -13,7 +13,7 @@ independent feeds, per-source status, explicit-only writes, the security baselin
 
 ## Decision
 
-- **No Tauri.** The desktop draws natively with **GPUI or Slint**, picked by a measured bake-off (below).
+- **No Tauri.** The desktop draws natively with **Slint**, picked over GPUI by a measured bake-off (below).
   Office files, PDFs and the answer editor open in a **wry webview only while in use**, as its own top-level
   window, and close with it.
 - **Sign-in** is a wry top-level window on a throwaway session, as in Electron: Edunex's `localStorage.auth`
@@ -65,8 +65,26 @@ before measuring: per criterion the better toolkit gets the full weight and the 
 higher is better). Release builds, headless sway on the Intel GPU, 1280×800, demo data, 3 runs, median. Numbers and the
 pick: `docs/rust/board.md`. The loser's code is deleted.
 
+**Result (2026-12-01 09:30 WIB): Slint, 98.6 to 81.1.**
+
+| Criterion (weight) | Slint 1.19.1 | GPUI (gpui-pre 0.3.15 + gpui-component `8bf19770`) | Score Slint / GPUI |
+| --- | --- | --- | --- |
+| RAM, 60 s idle on Beranda, PSS tree (30) | 72.1 MiB | 80.9 MiB | 30 / 26.7 |
+| Binary + webview helper, stripped (15) | 16.3 + 0.8 MB | 21.3 + 0.8 MB | 15 / 11.6 |
+| Smoothness, p95 draw over the scripted motions (20) | 2.3 ms (0 > 50 ms) | 3.3 ms (1 > 50 ms in 1 of 3 runs) | 20 / 14.1 |
+| Accessibility: rows named; keyboard reach (15) | every row named; 29 focusable | every row named; 23 focusable | 15 / 13.4 |
+| Effort: lines, hours, rebuild after an edit (20) | 2,069; 1.1 h; 1–3 min | 1,612; 1.3 h; 4–5 min | 18.6 / 15.3 |
+
+Not weighted but decisive on its own: cold start to the first frame with data was **140 ms** for Slint and
+**10.6 s** for GPUI (median of 3; GPUI's first launch 42.5 s), against Hill 3's ≤ 300 ms. Neither has a
+rich-text editor, so the answer editor stays the existing Tiptap one in an on-demand wry window, as planned.
+After the PDF and sign-in windows close, both return to idle RAM (webview processes gone).
+
 ## Consequences
 
 - One engine for desktop and phone; the phone's JS bundle loses what the native module replaces.
 - The desktop no longer ships Chromium; webviews exist only while a file or the editor is open.
-- GPUI has no released screen-reader support yet; if it wins, that is a known gap written in the PR.
+- Slint is used under its **Royalty-free Licence 2.0** (desktop and mobile, no fee), whose one condition is
+  attribution: the app's About (Settings) shows Slint's `AboutSlint` mark, and the README credits it. The
+  alternative, GPLv3, would bind the whole app; the commercial licence isn't needed.
+- GPUI's slice is deleted (its code is in git history at `199eb07e`).

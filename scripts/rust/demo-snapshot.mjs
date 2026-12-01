@@ -1,4 +1,4 @@
-// The demo's snapshot for the Rust UI bake-off (crates/bakeoff-gpui, crates/bakeoff-slint): the real
+// The demo's snapshot for the Rust UI bake-off (crates/bakeoff-slint; GPUI's twin was deleted after the bake-off): the real
 // engine signs in to the pretend Edunex, SIX and ITB exactly as `npm run demo` does (test/pretend/demo.ts),
 // then everything it publishes (every dataset, both sources' status, the settings) and the demo's
 // clock are written once as JSON. Made-up student data only; nothing leaves the machine.
