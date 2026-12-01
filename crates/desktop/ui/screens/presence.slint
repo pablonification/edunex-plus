@@ -1,21 +1,583 @@
-// Presence: a placeholder until its screen child builds it (src/app/screens/ in Electron is the reference).
-// Owner: the screen child for this route. Data comes from PresencePage, set by src/screens/presence.rs.
+// Presensi (src/app/screens/presence.tsx), "absences left": am I OK, and what do I do? Under the title the next
+// class day in one sentence; then what needs the Student now; the key to the bars on a first visit; every course
+// grouped by what it asks; and how it's counted, closed until opened.
+// Owner: the presence screen child. Data comes from PresencePage, set by src/screens/presence.rs.
+import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { Kit, Icons, Glyph, LiveDot, KitButton, IconButton, Notice, Skeleton, CourseDot, PageHeader, Ring } from "schedule/kit.slint";
+import { PGroup, PRow, PWindow, PResult, PClash, PCheckIn, PKeyExample, PTarget } from "presence/data.slint";
+import { CourseRow, WindowCard, ClashLine, KeyCard, WhyButton, GroupIcon, TargetsButton } from "presence/parts.slint";
 
 export global PresencePage {
     in property <string> title;
+    in property <bool> loading;
+    in property <string> day-line;
+    // The header's Targets button: "Target" and "80%"; empty without one.
+    in property <string> targets-label;
+    in property <string> targets-value;
+    in property <string> targets-title;
+    in property <string> targets-hint;
+    in property <string> targets-default-name;
+    in property <string> targets-default-hint;
+    in property <string> targets-default-value;
+    in property <string> targets-own-tag;
+    in property <[PTarget]> targets;
+    // The key is closed: the header's info button opens it again.
+    in property <string> key-button;
+    in property <string> why-prefix;
+    // SIX's page changed: its data stays as last read.
+    in property <string> note-title;
+    in property <string> note-body;
+    in property <string> note-button;
+    in property <string> note-url;
+    in property <string> now-label;
+    in property <string> open-label;
+    in property <string> check-in-label;
+    in property <string> sign-in-title;
+    in property <string> sign-in-why;
+    in property <string> sign-in-button;
+    in property <bool> sign-in-quiet;
+    in property <[PCheckIn]> check-ins;
+    in property <[PWindow]> windows;
+    in property <[PResult]> results;
+    in property <[string]> receipt;
+    in property <[PClash]> clashes;
+    in property <string> week-note;
+    in property <string> week-note-why;
+    in property <string> key-title;
+    in property <string> key-lead;
+    in property <string> key-got-it;
+    in property <[PKeyExample]> key-examples;
+    in property <string> empty-title;
+    in property <string> empty-hint;
+    in property <[PGroup]> groups;
+    in property <string> how-title;
+    in property <[string]> how-items;
+    in property <string> how-button;
+    in property <string> how-url;
+    // The window's clock (ms): the countdown bars read it.
+    in property <float> now;
+    // How far down the screen is, 0–1 (pictures: BAKEOFF_SCROLL).
+    in property <float> scroll-share;
+    callback open-course(string);
+    callback open-url(string);
+    callback open-task(string);
+    callback sign-in-six();
+    callback close-key();
+    callback open-key();
 }
 
-export component PresenceScreen inherits VerticalLayout {
+// A card that sits on the page, lifted a little (Card raised).
+component Raised inherits Rectangle {
+    border-radius: Kit.r-dialog;
+    border-width: 1px;
+    border-color: Theme.edge;
+    background: Theme.raised;
+    drop-shadow-blur: 24px;
+    drop-shadow-offset-y: 8px;
+    drop-shadow-color: Kit.shadow;
+}
+
+component Presensi inherits Rectangle {
+    property <bool> how-open;
+    min-height: content.preferred-height;
+    preferred-height: content.preferred-height;
+
+  content := VerticalLayout {
     padding-left: 40px;
+    padding-right: 40px;
     padding-top: 32px;
+    padding-bottom: 96px;
+    spacing: 0px;
     alignment: start;
-    Text {
-        text: PresencePage.title;
-        font-size: Theme.display;
-        font-weight: 600;
-        letter-spacing: -0.56px;
-        color: Theme.fg;
-        accessible-role: text;
+
+    PageHeader {
+        title: PresencePage.title;
+        description: PresencePage.day-line;
+        actions-top: true;
+        if PresencePage.key-button != "": IconButton {
+            icon: Icons.info;
+            label: PresencePage.key-button;
+            clicked => { PresencePage.open-key(); }
+        }
+        if PresencePage.targets-label != "": TargetsButton {
+            label: PresencePage.targets-label;
+            value: PresencePage.targets-value;
+            said: PresencePage.targets-title + " " + PresencePage.targets-value;
+            clicked => { panel.show(); }
+        }
+    }
+
+    if PresencePage.loading: VerticalLayout {
+        padding-top: 32px;
+        spacing: 12px;
+        Skeleton {
+            height: 20px;
+            width: 384px;
+        }
+        Skeleton {
+            height: 384px;
+            border-radius: Theme.r-card;
+        }
+    }
+
+    // Under the header (mb-8 = 32 px), the note, what needs the Student now, then the groups 40 px apart.
+    if PresencePage.note-title != "": VerticalLayout {
+        padding-top: 32px;
+        Notice {
+            tone: 1;
+            title: PresencePage.note-title;
+            body: PresencePage.note-body;
+            KitButton {
+                text: PresencePage.note-button;
+                size: 1;
+                clicked => { PresencePage.open-url(PresencePage.note-url); }
+            }
+        }
+    }
+
+    now := VerticalLayout {
+        padding-top: (PresencePage.sign-in-title != "" || PresencePage.check-ins.length > 0 || PresencePage.windows.length > 0 || PresencePage.results.length > 0 || PresencePage.receipt.length > 0 || PresencePage.clashes.length > 0 || PresencePage.week-note != "") ? 32px : 0px;
+        spacing: 12px;
+
+        if PresencePage.sign-in-title != "": Raised {
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                padding-top: 16px;
+                padding-bottom: 16px;
+                spacing: 24px;
+                HorizontalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 8px;
+                    alignment: start;
+                    Text {
+                        text: PresencePage.sign-in-title;
+                        font-size: Theme.title;
+                        font-weight: 600;
+                        color: Theme.fg;
+                        vertical-alignment: center;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        WhyButton {
+                            why: PresencePage.sign-in-why;
+                            prefix: PresencePage.why-prefix;
+                        }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    KitButton {
+                        text: PresencePage.sign-in-button;
+                        variant: PresencePage.sign-in-quiet ? 0 : 1;
+                        clicked => { PresencePage.sign-in-six(); }
+                    }
+                }
+            }
+        }
+
+        for check in PresencePage.check-ins: Raised {
+            accessible-role: groupbox;
+            accessible-label: PresencePage.check-in-label;
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                padding-top: 16px;
+                padding-bottom: 16px;
+                spacing: 24px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        VerticalLayout {
+                            alignment: center;
+                            LiveDot { }
+                        }
+                        Text {
+                            text: check.title;
+                            font-size: Theme.title;
+                            font-weight: 600;
+                            color: Theme.fg;
+                        }
+                    }
+                    Text {
+                        text: check.line;
+                        font-size: Theme.small;
+                        color: Theme.muted;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    KitButton {
+                        text: check.button;
+                        said: check.said;
+                        variant: 1;
+                        has-icon: true;
+                        icon: Icons.arrow-up-right;
+                        clicked => { PresencePage.open-url(check.url); }
+                    }
+                }
+            }
+        }
+
+        for window in PresencePage.windows: WindowCard {
+            card: window;
+            why-prefix: PresencePage.why-prefix;
+            label: PresencePage.open-label;
+            act(card) => {
+                if card.task { PresencePage.open-task(card.task-id); } else { PresencePage.open-url(card.url); }
+            }
+        }
+
+        for result in PresencePage.results: Notice {
+            tone: result.danger ? 2 : 1;
+            title: result.title;
+            body: result.body;
+            if result.button != "": KitButton {
+                text: result.button;
+                size: 1;
+                has-icon: true;
+                icon: Icons.arrow-up-right;
+                clicked => { PresencePage.open-url(result.url); }
+            }
+        }
+
+        if PresencePage.receipt.length > 0: VerticalLayout {
+            spacing: 4px;
+            for line in PresencePage.receipt: HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                VerticalLayout {
+                    padding-top: 2px;
+                    Glyph {
+                        source: Icons.check-circle-fill;
+                        size: 14px;
+                        tint: Theme.success-fg;
+                    }
+                }
+                Text {
+                    text: line;
+                    font-size: Theme.small;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        for clash in PresencePage.clashes: ClashLine {
+            clash: clash;
+        }
+
+        if PresencePage.week-note != "": HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            VerticalLayout {
+                alignment: center;
+                Glyph {
+                    source: Icons.graduation-cap-fill;
+                    size: 14px;
+                    tint: Kit.itb-fg;
+                }
+            }
+            Text {
+                text: PresencePage.week-note;
+                font-size: Theme.small;
+                color: Theme.muted;
+                vertical-alignment: center;
+            }
+            WhyButton {
+                why: PresencePage.week-note-why;
+                prefix: PresencePage.why-prefix;
+            }
+        }
+    }
+
+    if PresencePage.key-title != "": VerticalLayout {
+        padding-top: 40px;
+        KeyCard {
+            title: PresencePage.key-title;
+            lead: PresencePage.key-lead;
+            got-it: PresencePage.key-got-it;
+            examples: PresencePage.key-examples;
+            close => { PresencePage.close-key(); }
+        }
+    }
+
+    if PresencePage.empty-title != "": VerticalLayout {
+        padding-top: 40px;
+        Rectangle {
+            border-radius: Theme.r-card;
+            background: Theme.sunken;
+            VerticalLayout {
+                padding-top: 44px;
+                padding-bottom: 44px;
+                padding-left: 24px;
+                padding-right: 24px;
+                spacing: 12px;
+                alignment: center;
+                HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 20px;
+                        background: Theme.surface;
+                        Glyph {
+                            source: Icons.hand-20;
+                            size: 20px;
+                            tint: Theme.muted;
+                        }
+                    }
+                }
+                Text {
+                    text: PresencePage.empty-title;
+                    font-size: Theme.body;
+                    font-weight: 600;
+                    color: Theme.fg;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: PresencePage.empty-hint;
+                    font-size: Theme.small;
+                    color: Theme.muted;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+
+    for group in PresencePage.groups: VerticalLayout {
+        padding-top: 40px;
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            VerticalLayout {
+                alignment: center;
+                GroupIcon {
+                    kind: group.icon;
+                }
+            }
+            Text {
+                text: group.title;
+                font-size: Theme.title;
+                font-weight: 600;
+                letter-spacing: -0.16px;
+                color: Theme.fg;
+                vertical-alignment: center;
+            }
+            Text {
+                text: group.count;
+                font-size: Theme.title;
+                font-weight: 500;
+                color: Theme.faint;
+                vertical-alignment: center;
+            }
+        }
+        // A plain list: its rows reach 16 px past the page's edge, so their words line up with the headings.
+        VerticalLayout {
+            padding-left: -16px;
+            padding-right: -16px;
+            for row[i] in group.rows: CourseRow {
+                item: row;
+                first: i == 0;
+                why-prefix: PresencePage.why-prefix;
+                open(code) => { PresencePage.open-course(code); }
+                open-url(url) => { PresencePage.open-url(url); }
+                change-target(code) => { panel.show(); }
+            }
+        }
+    }
+
+    if PresencePage.how-title != "": VerticalLayout {
+        padding-top: 32px;
+        spacing: 12px;
+        HorizontalLayout {
+            alignment: start;
+            Rectangle {
+                min-width: summary.preferred-width;
+                height: 22px;
+                accessible-role: button;
+                accessible-label: PresencePage.how-title;
+                accessible-action-default => { root.how-open = !root.how-open; }
+                summary := HorizontalLayout {
+                    spacing: 6px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: Icons.chevron-right;
+                            colorize: how-touch.has-hover ? Theme.fg : Theme.muted;
+                            width: 14px;
+                            height: 14px;
+                            transform-rotation: root.how-open ? 90deg : 0deg;
+                            animate transform-rotation { duration: Theme.quick; }
+                        }
+                    }
+                    Text {
+                        text: PresencePage.how-title;
+                        font-size: Theme.small;
+                        font-weight: 500;
+                        color: how-touch.has-hover ? Theme.fg : Theme.muted;
+                        vertical-alignment: center;
+                    }
+                }
+                how-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.how-open = !root.how-open; }
+                }
+            }
+        }
+        if root.how-open: VerticalLayout {
+            padding-left: 20px;
+            spacing: 4px;
+            for item in PresencePage.how-items: HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: "•";
+                    font-size: Theme.small;
+                    color: Theme.muted;
+                }
+                Text {
+                    text: item;
+                    font-size: Theme.small;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                    max-width: 620px;
+                    horizontal-stretch: 1;
+                }
+            }
+            if PresencePage.how-button != "": HorizontalLayout {
+                padding-top: 8px;
+                alignment: start;
+                KitButton {
+                    text: PresencePage.how-button;
+                    size: 1;
+                    has-icon: true;
+                    icon: Icons.arrow-up-right;
+                    clicked => { PresencePage.open-url(PresencePage.how-url); }
+                }
+            }
+        }
+    }
+  }
+
+    panel := PopupWindow {
+        x: root.width - 340px - 40px;
+        y: 84px;
+        width: 340px;
+        Rectangle {
+            border-radius: Theme.r-card;
+            border-width: 1px;
+            border-color: Theme.edge;
+            background: Theme.raised;
+            drop-shadow-blur: 40px;
+            drop-shadow-offset-y: 16px;
+            drop-shadow-color: #0000004d;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 4px;
+                Text {
+                    text: PresencePage.targets-title;
+                    font-size: Theme.title;
+                    font-weight: 600;
+                    color: Theme.fg;
+                }
+                Text {
+                    text: PresencePage.targets-hint;
+                    font-size: Theme.small;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    padding-top: 10px;
+                    padding-bottom: 10px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        Text {
+                            text: PresencePage.targets-default-name;
+                            font-size: Theme.small;
+                            font-weight: 600;
+                            color: Theme.fg;
+                        }
+                        Text {
+                            text: PresencePage.targets-default-hint;
+                            font-size: Theme.caption;
+                            color: Theme.muted;
+                        }
+                    }
+                    Text {
+                        text: PresencePage.targets-default-value;
+                        font-size: Theme.small;
+                        font-weight: 600;
+                        color: Theme.fg;
+                        vertical-alignment: center;
+                    }
+                }
+                for course in PresencePage.targets: VerticalLayout {
+                    Rectangle {
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                    HorizontalLayout {
+                        padding-top: 10px;
+                        padding-bottom: 10px;
+                        spacing: 12px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            HorizontalLayout {
+                                spacing: 6px;
+                                alignment: start;
+                                VerticalLayout {
+                                    alignment: center;
+                                    CourseDot {
+                                        light: course.light;
+                                        dark: course.dark;
+                                    }
+                                }
+                                Text {
+                                    text: course.code;
+                                    font-size: Theme.small;
+                                    font-weight: 600;
+                                    color: Theme.fg;
+                                }
+                                if course.own: Text {
+                                    text: PresencePage.targets-own-tag;
+                                    font-size: Theme.caption;
+                                    color: Theme.neutral-fg;
+                                }
+                            }
+                            Text {
+                                text: course.name;
+                                font-size: Theme.caption;
+                                color: Theme.muted;
+                                overflow: elide;
+                            }
+                        }
+                        Text {
+                            text: course.value;
+                            font-size: Theme.small;
+                            font-weight: 600;
+                            color: Theme.fg;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component PresenceScreen inherits ScrollView {
+    content-width: self.visible-width;
+    content-height: page.preferred-height;
+    content-y: -PresencePage.scroll-share * max(0px, self.content-height - self.visible-height);
+    page := Presensi {
+        height: self.preferred-height;
+        width: min(parent.width, 1040px);
+        x: (parent.width - self.width) / 2;
     }
 }

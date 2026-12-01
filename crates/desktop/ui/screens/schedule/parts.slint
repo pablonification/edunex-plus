@@ -1,0 +1,1267 @@
+// Jadwal's pieces (src/app/screens/schedule/{week,month,details}.tsx, src/app/ui/time-grid.tsx): the week's
+// time grid with its blocks and chips, the month's cells, and the panel a block opens.
+import { Theme } from "../../theme.slint";
+import { Kit, Icons, Glyphs, Glyph, LiveDot, KitButton, CourseDot, Explained, Ring, Tag } from "kit.slint";
+import {
+    ActionData, FactData, RowData, DetailsData, WordData, BlockData, ChipData, GridDayData, BandData, MarkData,
+    MonthCellData, MonthWeekData, NoteData
+} from "data.slint";
+
+export global Grid {
+    // A grid hour (week.tsx's HOUR_HEIGHT) and the time axis's width (time-grid.tsx's AXIS).
+    out property <length> hour: 46px;
+    out property <length> axis: 48px;
+    out property <length> slim: 40px;
+    // How far right a block that starts over another is moved, per level.
+    out property <length> indent: 14px;
+}
+
+// A dashed edge (CSS's `border-dashed`): 4 px dashes, 3 px gaps, along each side of its box.
+export component Dashes inherits Rectangle {
+    in property <color> ink;
+    property <length> dash: 4px;
+    property <length> gap: 3px;
+    for i in Math.ceil(root.width / (dash + gap)): Rectangle {
+        x: i * (dash + gap);
+        y: 0px;
+        width: min(dash, root.width - self.x);
+        height: 1px;
+        background: root.ink;
+    }
+    for i in Math.ceil(root.width / (dash + gap)): Rectangle {
+        x: i * (dash + gap);
+        y: root.height - 1px;
+        width: min(dash, root.width - self.x);
+        height: 1px;
+        background: root.ink;
+    }
+    for i in Math.ceil(root.height / (dash + gap)): Rectangle {
+        x: 0px;
+        y: i * (dash + gap);
+        width: 1px;
+        height: min(dash, root.height - self.y);
+        background: root.ink;
+    }
+    for i in Math.ceil(root.height / (dash + gap)): Rectangle {
+        x: root.width - 1px;
+        y: i * (dash + gap);
+        width: 1px;
+        height: min(dash, root.height - self.y);
+        background: root.ink;
+    }
+}
+
+// The course's color down a block's left edge; dashed for a meeting only Edunex announced.
+component Stripe inherits Rectangle {
+    in property <bool> known;
+    in property <color> light;
+    in property <color> dark;
+    in property <bool> dashed;
+    in property <bool> faded;
+    property <color> ink: Theme.dark ? dark : light;
+    opacity: faded ? 0.5 : 1;
+    visible: known;
+    if !dashed: Rectangle {
+        background: root.ink;
+    }
+    if dashed: Rectangle {
+        clip: true;
+        for i in Math.ceil(root.height / 8px): Rectangle {
+            x: 0px;
+            y: i * 8px;
+            width: 3px;
+            height: 5px;
+            background: root.ink;
+        }
+    }
+}
+
+// One 15 px line of a block's text.
+component Line inherits Text {
+    height: 15px;
+    font-size: Theme.caption;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+// A class or an exam session on SIX's timetable, or a meeting only Edunex knows (ClassBlock, MeetingBlock).
+export component Block inherits Rectangle {
+    in property <BlockData> b;
+    callback clicked;
+    callback join;
+    property <color> quiet: b.past || b.uncertain ? Theme.muted : Theme.fg;
+    accessible-role: button;
+    accessible-label: b.said;
+    accessible-action-default => { clicked(); }
+
+    // The live class's ring (ring-2 ring-live/50), outside its edge.
+    if b.live: Rectangle {
+        x: -2px;
+        y: -2px;
+        width: parent.width + 4px;
+        height: parent.height + 4px;
+        border-radius: Kit.r-item + 2px;
+        border-width: 2px;
+        border-color: Theme.dark ? #2fbf6c80 : #22a35a80;
+    }
+    box := Rectangle {
+        border-radius: Kit.r-item;
+        clip: true;
+        background: b.past || b.uncertain ? Theme.sunken : b.kind == 1 ? Theme.raised : Theme.surface;
+        border-width: b.kind == 2 ? 0px : 1px;
+        border-color: b.uncertain ? Kit.track : touch.has-hover ? Kit.track : Theme.edge;
+        drop-shadow-blur: b.kind == 1 ? 8px : 0px;
+        drop-shadow-offset-y: 2px;
+        drop-shadow-color: b.kind == 1 ? #10182818 : transparent;
+        animate border-color { duration: Theme.quick; }
+
+        // A lecture that may not run: hatched (repeating-linear-gradient 135deg).
+        if b.uncertain: Path {
+            x: 0px;
+            y: 0px;
+            width: 1200px;
+            height: 1200px;
+            viewbox-width: 1200;
+            viewbox-height: 1200;
+            stroke: Kit.fill;
+            stroke-width: 6px;
+            commands: "M0 12L12 0M0 29L29 0M0 46L46 0M0 63L63 0M0 80L80 0M0 97L97 0M0 114L114 0M0 131L131 0M0 148L148 0M0 165L165 0M0 182L182 0M0 199L199 0M0 216L216 0M0 233L233 0M0 250L250 0M0 267L267 0M0 284L284 0M0 301L301 0M0 318L318 0M0 335L335 0M0 352L352 0M0 369L369 0M0 386L386 0M0 403L403 0M0 420L420 0M0 437L437 0M0 454L454 0M0 471L471 0M0 488L488 0M0 505L505 0M0 522L522 0M0 539L539 0M0 556L556 0M0 573L573 0M0 590L590 0M0 607L607 0M0 624L624 0M0 641L641 0M0 658L658 0M0 675L675 0M0 692L692 0M0 709L709 0M0 726L726 0M0 743L743 0M0 760L760 0M0 777L777 0M0 794L794 0M0 811L811 0M0 828L828 0M0 845L845 0M0 862L862 0M0 879L879 0M0 896L896 0M0 913L913 0M0 930L930 0M0 947L947 0M0 964L964 0M0 981L981 0M0 998L998 0M0 1015L1015 0M0 1032L1032 0M0 1049L1049 0M0 1066L1066 0M0 1083L1083 0M0 1100L1100 0M0 1117L1117 0M0 1134L1134 0M0 1151L1151 0M0 1168L1168 0M0 1185L1185 0";
+        }
+        Stripe {
+            x: 0px;
+            y: 0px;
+            width: 3px;
+            height: parent.height;
+            known: b.has-color;
+            light: b.light;
+            dark: b.dark;
+            dashed: b.stripe-dashed;
+            faded: b.stripe-faded;
+        }
+
+        // A class.
+        if b.kind == 0: VerticalLayout {
+            padding-left: 10px;
+            padding-right: 6px;
+            padding-top: 4px;
+            alignment: start;
+            HorizontalLayout {
+                height: 15px;
+                spacing: 4px;
+                if b.lines < 2: Line {
+                    text: b.short;
+                    font-weight: 600;
+                    color: root.quiet;
+                    horizontal-stretch: 1;
+                }
+                if b.lines >= 2: Line {
+                    text: b.start + "–" + b.end;
+                    font-weight: 600;
+                    color: root.quiet;
+                    horizontal-stretch: 1;
+                }
+                if b.live: VerticalLayout {
+                    alignment: center;
+                    LiveDot { }
+                }
+                if b.uncertain-word != "" && !b.narrow: Line {
+                    text: b.uncertain-word;
+                    font-size: Theme.micro;
+                    font-weight: 500;
+                    color: Theme.muted;
+                    overflow: clip;
+                }
+                if b.icon-moved: Glyph {
+                    source: Icons.history-fill;
+                    size: 12px;
+                    tint: Theme.muted;
+                }
+                if b.icon-extra: Glyph {
+                    source: Icons.plus-fill;
+                    size: 12px;
+                    tint: Theme.muted;
+                }
+                if b.icon-clash: Glyph {
+                    source: Icons.overlap-fill;
+                    size: 12px;
+                    tint: Theme.warning-fg;
+                }
+            }
+            if b.lines >= 2: HorizontalLayout {
+                height: 15px;
+                spacing: 4px;
+                Line {
+                    text: b.code;
+                    font-weight: 600;
+                    color: root.quiet;
+                    overflow: clip;
+                }
+                if !b.narrow: Line {
+                    text: b.name;
+                    color: Theme.muted;
+                    horizontal-stretch: 1;
+                }
+                if b.narrow: Rectangle {
+                    horizontal-stretch: 1;
+                }
+                if b.narrow && b.uncertain-word != "": Line {
+                    text: b.uncertain-word;
+                    font-size: Theme.micro;
+                    color: Theme.muted;
+                }
+            }
+            if b.clash-line != "": HorizontalLayout {
+                height: 15px;
+                spacing: 4px;
+                Glyph {
+                    source: Icons.overlap-fill;
+                    size: 12px;
+                    tint: Theme.warning-fg;
+                }
+                Line {
+                    text: b.clash-line;
+                    font-weight: 600;
+                    color: Theme.warning-fg;
+                    horizontal-stretch: 1;
+                }
+            }
+            if b.show-room: HorizontalLayout {
+                height: 15px;
+                spacing: 4px;
+                Glyph {
+                    source: Icons.map-pin;
+                    size: 12px;
+                    tint: Theme.muted;
+                }
+                Line {
+                    text: b.room;
+                    color: Theme.muted;
+                    font-italic: b.room-none;
+                    horizontal-stretch: 1;
+                }
+            }
+            for w in b.words: Line {
+                text: w.text;
+                color: Kit.tone(w.tone);
+                font-weight: w.strong ? 600 : 500;
+            }
+        }
+
+        // An exam session: what it is, the room big, the time.
+        if b.kind == 1: VerticalLayout {
+            padding-left: 10px;
+            padding-right: 6px;
+            padding-top: 4px;
+            alignment: start;
+            Line {
+                text: b.name;
+                font-weight: 700;
+                color: b.past ? Theme.muted : Theme.fg;
+            }
+            if b.lines >= 2: Text {
+                text: b.room;
+                font-size: Theme.title;
+                font-weight: 600;
+                color: b.past ? Theme.muted : Theme.fg;
+                height: 18px;
+                overflow: elide;
+            }
+            if b.lines >= 3: Line {
+                text: b.start + "–" + b.end;
+                color: Theme.muted;
+            }
+        }
+
+        // A meeting only Edunex knows.
+        if b.kind == 2: VerticalLayout {
+            padding-left: 10px;
+            padding-right: 6px;
+            padding-top: 4px;
+            alignment: start;
+            HorizontalLayout {
+                height: 15px;
+                spacing: 4px;
+                Line {
+                    text: b.lines < 2 ? b.short : b.start + "–" + b.end;
+                    font-weight: 600;
+                    color: b.past ? Theme.muted : Theme.fg;
+                    horizontal-stretch: 1;
+                }
+                if b.online-icon: Glyph {
+                    source: Icons.video;
+                    size: 14px;
+                    tint: Theme.muted;
+                }
+            }
+            if b.lines >= 2: HorizontalLayout {
+                height: 15px;
+                spacing: 4px;
+                Line {
+                    text: b.code;
+                    font-weight: 600;
+                    color: b.past ? Theme.muted : Theme.fg;
+                    overflow: clip;
+                }
+                Line {
+                    text: b.name;
+                    color: Theme.muted;
+                    horizontal-stretch: 1;
+                }
+            }
+            if b.online-word != "": Line {
+                text: b.online-word;
+                color: Theme.muted;
+            }
+            if b.not-in-six != "": Line {
+                text: b.not-in-six;
+                font-weight: 500;
+                color: Theme.muted;
+            }
+        }
+    }
+    // A meeting's edge is dashed, in the faint grey.
+    if b.kind == 2: Dashes {
+        ink: touch.has-hover ? Theme.faint : Theme.dark ? #97979db3 : #68686eb3;
+    }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    Ring {
+        on: focus.has-focus;
+        radius: Kit.r-item;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            focus.focus();
+            root.clicked();
+        }
+    }
+    // Gabung: the meeting's online-class link, on its corner.
+    if b.join != "": Rectangle {
+        x: parent.width - self.width - 4px;
+        y: parent.height - self.height - 4px;
+        height: 24px;
+        width: join-row.preferred-width;
+        border-radius: Kit.r-item;
+        background: join-touch.has-hover ? Theme.accent-hover : Theme.accent;
+        drop-shadow-blur: 2px;
+        drop-shadow-offset-y: 1px;
+        drop-shadow-color: #1018281f;
+        accessible-role: button;
+        accessible-label: b.join;
+        accessible-action-default => { root.join(); }
+        join-row := HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            spacing: 4px;
+            Glyph {
+                source: Icons.video-fill;
+                size: 12px;
+                tint: Theme.on-accent;
+            }
+            Text {
+                text: b.join;
+                font-size: Theme.micro;
+                font-weight: 600;
+                color: Theme.on-accent;
+                vertical-alignment: center;
+            }
+        }
+        join-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.join(); }
+        }
+    }
+}
+
+// A chip in the lane (a hand-in window, a deadline) or under a date (classes the app couldn't read).
+export component Chip inherits Rectangle {
+    in property <ChipData> chip;
+    callback clicked;
+    border-radius: Kit.r-item;
+    background: touch.has-hover ? Theme.hover : chip.kind == 2 ? transparent : Theme.surface;
+    min-height: row.preferred-height;
+    accessible-role: button;
+    accessible-label: chip.said;
+    accessible-action-default => { clicked(); }
+    if chip.kind != 2: Dashes {
+        ink: chip.kind == 0 ? (Theme.dark ? #7aa2ff80 : #2862d680) : chip.kind == 1 ? (Theme.dark ? #80e0a966 : #16624066) : Theme.edge;
+    }
+    row := HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+        spacing: 6px;
+        VerticalLayout {
+            padding-top: 2px;
+            alignment: start;
+            Glyph {
+                size: 12px;
+                source: chip.kind == 0 ? Icons.upload-fill : chip.kind == 1 ? Icons.check-circle-fill : chip.kind == 2 ? Icons.clock-fill : Icons.info-fill;
+                tint: chip.kind == 0 ? Theme.accent-fg : chip.kind == 1 ? Theme.success-fg : Theme.muted;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                spacing: 4px;
+                if chip.time != "": Text {
+                    text: chip.time;
+                    font-size: Theme.caption;
+                    font-weight: 600;
+                    color: Theme.fg;
+                }
+                if chip.kind == 2: VerticalLayout {
+                    alignment: center;
+                    CourseDot {
+                        known: chip.has-color;
+                        light: chip.light;
+                        dark: chip.dark;
+                    }
+                }
+                if chip.code != "": Text {
+                    text: chip.code;
+                    font-size: Theme.caption;
+                    font-weight: 600;
+                    color: chip.kind == 1 ? Theme.success-fg : Theme.fg;
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            Text {
+                text: chip.text;
+                font-size: Theme.caption;
+                color: chip.kind == 1 ? Theme.success-fg : Theme.fg;
+                wrap: word-wrap;
+                overflow: elide;
+                max-height: chip.kind == 2 ? 15px : 45px;
+            }
+        }
+    }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    Ring {
+        on: focus.has-focus;
+        radius: Kit.r-item;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            focus.focus();
+            root.clicked();
+        }
+    }
+}
+
+// A day's head: its short weekday and its date, today's in a blue circle (DayHead).
+component DayHead inherits VerticalLayout {
+    in property <GridDayData> day;
+    padding-left: 6px;
+    padding-right: 6px;
+    padding-top: 4px;
+    padding-bottom: 8px;
+    alignment: start;
+    HorizontalLayout {
+        alignment: day.wide ? start : center;
+        Text {
+            text: day.weekday;
+            font-size: Theme.caption;
+            font-weight: 500;
+            color: day.today ? Theme.accent-fg : Theme.muted;
+        }
+    }
+    HorizontalLayout {
+        alignment: day.wide ? start : center;
+        padding-top: 2px;
+        Rectangle {
+            height: 28px;
+            width: max(28px, date.preferred-width + (day.today ? 12px : 0px));
+            border-radius: 14px;
+            background: day.today ? Theme.accent : transparent;
+            // Centred in its 28 px box (place-items-center); a wide day's box sits a pixel left (-ml-px).
+            date := Text {
+                x: (parent.width - self.width) / 2 - (day.wide && !day.today ? 1px : 0px);
+                text: day.date;
+                font-size: Theme.title;
+                font-weight: 600;
+                color: day.today ? Theme.on-accent : day.wide ? Theme.fg : Theme.muted;
+            }
+        }
+    }
+}
+
+// A column's tint: today, or a period without regular lectures.
+component Tint inherits Rectangle {
+    in property <int> tone;
+    background: tone == 1 ? (Theme.dark ? #1b274273 : #e6eefe73) : tone == 2 ? (Theme.dark ? #271d3a66 : #f3ecfd66) : transparent;
+}
+
+// The week as a time grid (TimeGrid + WeekView).
+export component WeekGrid inherits VerticalLayout {
+    in property <[GridDayData]> days;
+    in property <[BandData]> bands;
+    in property <int> band-rows;
+    in property <[MarkData]> marks;
+    in property <float> from;
+    in property <float> to;
+    in property <bool> has-lane;
+    in property <string> lane-label;
+    in property <int> wide-count: 5;
+    in property <int> slim-count: 2;
+    // Each day's width: wide days share what's left.
+    out property <length> wide: (root.width - Grid.axis - slim-count * Grid.slim) / max(1, wide-count);
+    out property <length> body-height: (to - from) * Grid.hour / 60;
+    // Where the week opens (minutes after midnight; -1 the top), and that line's place from the grid's top.
+    in property <float> focus-minute: -1;
+    out property <length> focus-y: (band-rows > 0 ? band-rows * 28px + 2px : 0px) + heads.height + lane.height + (focus-minute < 0 ? 0px : root.y-of(focus-minute));
+    callback open(/* details */ int, /* x, y, width, height of what opened it */ length, length, length, length);
+    callback act(string);
+
+    pure function y-of(minute: float) -> length {
+        return (Math.min(Math.max(minute, root.from), root.to) - root.from) * Grid.hour / 60;
+    }
+
+    // ITB's periods over the days.
+    if band-rows > 0: Rectangle {
+        height: band-rows * 24px + (band-rows - 1) * 4px + 6px;
+        for band in bands: Rectangle {
+            x: Grid.axis + band.wide-before * root.wide + band.slim-before * Grid.slim;
+            y: band.row * 28px;
+            width: band.wide-in * root.wide + band.slim-in * Grid.slim;
+            height: 24px;
+            border-radius: Kit.r-item;
+            background: Kit.itb-bg;
+            accessible-role: text;
+            accessible-label: band.said;
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                spacing: 6px;
+                Glyph {
+                    source: Icons.flag-fill;
+                    size: 12px;
+                    tint: Kit.itb-fg;
+                }
+                Text {
+                    text: band.name + (band.span != "" ? " · " + band.span : "") + (band.uncertain != "" ? " · " : "");
+                    font-size: Theme.caption;
+                    font-weight: 600;
+                    color: Kit.itb-fg;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if band.uncertain != "": Text {
+                    text: band.uncertain;
+                    font-size: Theme.caption;
+                    color: Kit.itb-fg;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+                if band.uncertain == "": Rectangle { horizontal-stretch: 1; }
+            }
+        }
+    }
+
+    // The day heads.
+    heads := HorizontalLayout {
+        Rectangle { width: Grid.axis; }
+        for day[i] in days: Rectangle {
+            width: day.wide ? root.wide : Grid.slim;
+            accessible-role: none;
+            Tint { tone: day.tone; }
+            VerticalLayout {
+                DayHead { day: day; }
+                if day.has-unread: VerticalLayout {
+                    padding-left: 6px;
+                    padding-right: 6px;
+                    padding-bottom: 8px;
+                    unread := Chip {
+                        chip: day.unread;
+                        clicked => {
+                            root.open(day.unread.details, self.absolute-position.x, self.absolute-position.y, self.width, self.height);
+                        }
+                    }
+                }
+            }
+            Rectangle { x: 0px; width: 1px; background: Theme.line; }
+            if i == days.length - 1: Rectangle { x: parent.width - 1px; width: 1px; background: Theme.line; }
+            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+        }
+    }
+
+    // The lane: what isn't a place to be (deadlines, hand-in windows).
+    lane := HorizontalLayout {
+        visible: root.has-lane;
+        height: root.has-lane ? self.preferred-height : 0px;
+        Rectangle {
+            width: Grid.axis;
+            Text {
+                x: parent.width - self.width - 8px;
+                text: root.lane-label;
+                font-size: Theme.micro;
+                font-weight: 500;
+                color: Theme.faint;
+            }
+        }
+        for day[i] in days: Rectangle {
+            width: day.wide ? root.wide : Grid.slim;
+            Tint { tone: day.tone; }
+            VerticalLayout {
+                padding: 4px;
+                spacing: 4px;
+                for chip in day.lane: Chip {
+                    chip: chip;
+                    clicked => {
+                        root.open(chip.details, self.absolute-position.x, self.absolute-position.y, self.width, self.height);
+                    }
+                }
+            }
+            Rectangle { x: 0px; width: 1px; background: Theme.line; }
+            if i == days.length - 1: Rectangle { x: parent.width - 1px; width: 1px; background: Theme.line; }
+            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+        }
+    }
+
+    // The hours and the days' blocks.
+    HorizontalLayout {
+        height: root.body-height;
+        Rectangle {
+            width: Grid.axis;
+            for mark[i] in marks: Text {
+                x: parent.width - self.width - 8px;
+                y: i == 0 ? 0px : root.y-of(mark.minute) - self.height / 2;
+                text: mark.label;
+                font-size: Theme.micro;
+                color: Theme.faint;
+            }
+        }
+        for day[i] in days: Rectangle {
+            width: day.wide ? root.wide : Grid.slim;
+            accessible-role: list;
+            accessible-label: day.said;
+            Tint { tone: day.tone; }
+            for mark in marks: Rectangle {
+                y: root.y-of(mark.minute);
+                height: 1px;
+                background: Theme.line;
+            }
+            if day.note != "": Text {
+                y: 8px;
+                width: parent.width;
+                text: day.note;
+                font-size: Theme.caption;
+                color: Theme.faint;
+                horizontal-alignment: center;
+            }
+            // Now: blue, behind the blocks (the class going on shows it itself).
+            if day.has-now: Rectangle {
+                y: root.y-of(day.now) - 1px;
+                height: 2px;
+                background: Theme.accent;
+            }
+            if day.has-now: Rectangle {
+                x: -4px;
+                y: root.y-of(day.now) - 4px;
+                width: 8px;
+                height: 8px;
+                border-radius: 4px;
+                background: Theme.accent;
+            }
+            for b in day.blocks: Rectangle {
+                property <length> share: parent.width / max(1, b.columns);
+                property <length> top: root.y-of(b.from);
+                x: b.column * self.share + b.depth * Grid.indent + 3px;
+                y: self.top + 1px;
+                width: self.share - b.depth * Grid.indent - 6px;
+                height: max(22px, root.y-of(b.to) - self.top) - 1px;
+                Block {
+                    b: b;
+                    clicked => {
+                        root.open(b.details, self.absolute-position.x, self.absolute-position.y, self.width, self.height);
+                    }
+                    join => {
+                        root.act(b.join-target);
+                    }
+                }
+            }
+            Rectangle { x: 0px; width: 1px; background: Theme.line; }
+            if i == days.length - 1: Rectangle { x: parent.width - 1px; width: 1px; background: Theme.line; }
+        }
+    }
+}
+
+// While SIX's timetable is on its way: the shape of a week (GridSkeleton).
+export component GridSkeleton inherits HorizontalLayout {
+    padding-top: 8px;
+    property <length> day: (root.width - 48px - 72px) / 5;
+    Rectangle { width: 48px; }
+    for i in 7: Rectangle {
+        width: i < 5 ? root.day : 36px;
+        height: 420px;
+        Rectangle { x: 0px; width: 1px; background: Theme.line; }
+        VerticalLayout {
+            padding-left: 6px;
+            padding-right: 6px;
+            padding-top: 4px;
+            spacing: 8px;
+            alignment: start;
+            Rectangle { width: 32px; height: 12px; border-radius: Kit.r-item; background: Kit.fill; }
+            Rectangle { width: 24px; height: 24px; border-radius: 12px; background: Kit.fill; }
+            if i < 5 && Math.mod(i, 2) == 1: Rectangle { height: 104px; background: transparent; Rectangle { y: 24px; height: 80px; border-radius: Kit.r-item; background: Kit.fill; } }
+            if i < 5 && Math.mod(i, 2) == 0: Rectangle { height: 160px; background: transparent; Rectangle { y: 96px; height: 64px; border-radius: Kit.r-item; background: Kit.fill; } }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- the month
+
+// A day of the month: its date, what's unusual, the routine as a quiet count (MonthView's cell).
+component MonthCell inherits Rectangle {
+    in property <MonthCellData> cell;
+    in property <bool> last-column;
+    in property <bool> last-row;
+    callback clicked;
+    min-height: max(104px, top.preferred-height + foot.preferred-height + 3px);
+    background: cell.period ? (touch.has-hover ? Kit.itb-bg : (cell.in-month ? (Theme.dark ? #271d3ab3 : #f3ecfdb3) : (Theme.dark ? #271d3a66 : #f3ecfd66))) : cell.in-month ? (touch.has-hover ? Theme.hover : transparent) : Theme.sunken;
+    accessible-role: button;
+    accessible-label: cell.said;
+    accessible-action-default => { clicked(); }
+    animate background { duration: Theme.quick; }
+    top := VerticalLayout {
+        y: 0px;
+        height: self.preferred-height;
+        padding: 6px;
+        padding-bottom: 0px;
+        spacing: 3px;
+        alignment: start;
+        HorizontalLayout {
+            spacing: 6px;
+            Rectangle {
+                height: 24px;
+                width: max(24px, num.preferred-width + 8px);
+                border-radius: 12px;
+                background: cell.today ? Theme.accent : transparent;
+                num := Text {
+                    x: (parent.width - self.width) / 2;
+                    text: cell.number;
+                    font-size: Theme.caption;
+                    font-weight: 600;
+                    color: cell.today ? Theme.on-accent : cell.in-month ? Theme.fg : Theme.faint;
+                }
+            }
+            if cell.named != "": Text {
+                text: cell.named;
+                font-size: Theme.micro;
+                font-weight: 600;
+                color: Kit.itb-fg;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+            if cell.named == "": Rectangle { horizontal-stretch: 1; }
+        }
+        for line in cell.lines: HorizontalLayout {
+            spacing: 4px;
+            if line.tag != "": Tag {
+                text: line.tag;
+                height: 15px;
+            }
+            if line.tag == "" && line.icon == 16: VerticalLayout {
+                alignment: center;
+                Dashes {
+                    width: 8px;
+                    height: 8px;
+                    ink: Kit.tone(line.tone);
+                }
+            }
+            if line.tag == "" && line.icon >= 0 && line.icon != 16: VerticalLayout {
+                alignment: center;
+                Glyph {
+                    source: Glyphs.of(line.icon, true);
+                    size: 12px;
+                    tint: Kit.tone(line.tone);
+                }
+            }
+            Text {
+                text: line.text;
+                font-size: Theme.micro;
+                font-weight: line.strong ? 600 : 400;
+                color: Kit.tone(line.tone);
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+        }
+        if cell.more != "": Text {
+            text: cell.more;
+            font-size: Theme.micro;
+            color: Theme.faint;
+        }
+    }
+    // The day's classes, then the clash among them, at the cell's foot (mt-auto).
+    foot := VerticalLayout {
+        y: parent.height - self.height;
+        height: self.preferred-height;
+        padding: 6px;
+        padding-top: 0px;
+        spacing: 3px;
+        if cell.routine != "" || cell.clash-quiet: HorizontalLayout {
+            spacing: 4px;
+            if cell.routine != "": Text {
+                text: cell.routine;
+                font-size: Theme.micro;
+                color: Theme.faint;
+                overflow: elide;
+            }
+            if cell.clash-quiet: VerticalLayout {
+                alignment: center;
+                Glyph {
+                    source: Icons.overlap-fill;
+                    size: 12px;
+                    tint: Theme.muted;
+                }
+            }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        if cell.clash-loud != "": HorizontalLayout {
+            spacing: 4px;
+            VerticalLayout {
+                alignment: center;
+                Glyph {
+                    source: Icons.overlap-fill;
+                    size: 12px;
+                    tint: Theme.warning-fg;
+                }
+            }
+            Text {
+                text: cell.clash-loud;
+                font-size: Theme.micro;
+                font-weight: 600;
+                color: Theme.warning-fg;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+        }
+    }
+    if !last-column: Rectangle { x: parent.width - 1px; width: 1px; background: Theme.line; }
+    if !last-row: Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    Ring {
+        on: focus.has-focus;
+        radius: 0px;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            focus.focus();
+            root.clicked();
+        }
+    }
+}
+
+// The month: Monday-first weeks in one frame, weekends narrower (MonthView).
+export component MonthGrid inherits VerticalLayout {
+    in property <[string]> weekdays;
+    in property <[MonthWeekData]> weeks;
+    callback open(int, length, length, length, length);
+    // Weekends hold little: they give their width to the weekdays (5 × 1fr, 2 × 0.7fr).
+    property <length> unit: root.width / 6.4;
+    HorizontalLayout {
+        padding-bottom: 6px;
+        for name[i] in weekdays: HorizontalLayout {
+            width: i < 5 ? root.unit : root.unit * 0.7;
+            padding-left: 8px;
+            Text {
+                text: name;
+                font-size: Theme.caption;
+                font-weight: 600;
+                color: Theme.muted;
+                overflow: elide;
+            }
+        }
+    }
+    Rectangle {
+        border-radius: Theme.r-card;
+        border-width: 1px;
+        border-color: Theme.line;
+        background: Theme.surface;
+        clip: true;
+        VerticalLayout {
+            for week[r] in weeks: HorizontalLayout {
+                for cell[i] in week.cells: MonthCell {
+                    width: i < 5 ? root.unit : root.unit * 0.7;
+                    cell: cell;
+                    last-column: i == 6;
+                    last-row: r == weeks.length - 1;
+                    clicked => {
+                        root.open(cell.details, self.absolute-position.x, self.absolute-position.y, self.width, self.height);
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- what a block says, opened
+
+component ActionButton inherits KitButton {
+    in property <ActionData> action;
+    callback act(string);
+    text: action.label;
+    variant: action.primary ? 1 : 0;
+    size: 1;
+    has-icon: action.icon >= 0;
+    icon: Glyphs.of(action.icon, false);
+    has-trailing: action.onward;
+    trailing: Icons.arrow-right;
+    clicked => { act(action.target); }
+}
+
+// The panel a block, a chip or a day opens over the grid (details.tsx; month.tsx's DayDetails).
+export component DetailsPanel inherits Rectangle {
+    in property <DetailsData> d;
+    callback act(string);
+    width: 340px;
+    border-radius: Theme.r-card;
+    border-width: 1px;
+    border-color: Theme.edge;
+    background: Theme.raised;
+    drop-shadow-blur: 40px;
+    drop-shadow-offset-y: 20px;
+    drop-shadow-color: Theme.dark ? #00000080 : #0000003d;
+    accessible-role: groupbox;
+    accessible-label: d.said;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 0px;
+        // The head: the course, what kind, its title.
+        if d.code != "" || d.kind != "": HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            if d.code != "": VerticalLayout {
+                alignment: center;
+                CourseDot {
+                    known: d.has-color;
+                    light: d.light;
+                    dark: d.dark;
+                }
+            }
+            if d.code != "": Text {
+                text: d.code;
+                font-size: Theme.caption;
+                font-weight: 600;
+                color: Theme.fg;
+            }
+            if d.code != "" && d.kind != "": Text {
+                text: "·";
+                font-size: Theme.caption;
+                color: Theme.faint;
+            }
+            if d.kind != "": Text {
+                text: d.kind;
+                font-size: Theme.caption;
+                font-weight: 600;
+                color: Theme.muted;
+            }
+        }
+        Text {
+            text: d.title;
+            font-size: Theme.title;
+            font-weight: 600;
+            color: Theme.fg;
+            wrap: word-wrap;
+        }
+        if d.period != "": Text {
+            text: d.period;
+            font-size: Theme.small;
+            font-weight: 500;
+            color: Kit.itb-fg;
+        }
+        if d.lead != "": VerticalLayout {
+            padding-top: 4px;
+            Text {
+                text: d.lead;
+                font-size: Theme.small;
+                color: Theme.muted;
+                wrap: word-wrap;
+            }
+        }
+        if d.facts.length > 0: VerticalLayout {
+            padding-top: 12px;
+            spacing: 6px;
+            for f in d.facts: HorizontalLayout {
+                spacing: 8px;
+                VerticalLayout {
+                    padding-top: 2px;
+                    alignment: start;
+                    Glyph {
+                        source: Glyphs.of(f.icon, false);
+                        size: 14px;
+                        tint: f.tone == 0 ? Theme.muted : Kit.tone(f.tone);
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    if f.why == "": Text {
+                        text: f.text;
+                        font-size: f.big ? Theme.title : Theme.small;
+                        font-weight: f.strong ? 600 : 400;
+                        color: Kit.tone(f.tone);
+                        wrap: word-wrap;
+                    }
+                    if f.why != "": HorizontalLayout {
+                        alignment: start;
+                        Explained {
+                            text: f.text;
+                            why: f.why;
+                            tint: Kit.tone(f.tone);
+                            font-weight: f.strong ? 600 : 400;
+                        }
+                    }
+                    if f.sub != "": Text {
+                        text: f.sub;
+                        font-size: Theme.small;
+                        font-weight: 600;
+                        color: Theme.success-fg;
+                    }
+                }
+            }
+        }
+        if d.rows.length > 0: VerticalLayout {
+            padding-top: 12px;
+            spacing: 8px;
+            for r in d.rows: HorizontalLayout {
+                spacing: 10px;
+                if r.time != "": Text {
+                    width: 86px;
+                    text: r.time;
+                    font-size: Theme.caption;
+                    font-weight: 600;
+                    color: r.time == "-" ? Theme.faint : Theme.fg;
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        if r.icon >= 0: VerticalLayout {
+                            alignment: center;
+                            Glyph {
+                                source: Glyphs.of(r.icon, false);
+                                size: 14px;
+                                tint: Kit.tone(r.icon-tone);
+                            }
+                        }
+                        if r.code != "": VerticalLayout {
+                            alignment: center;
+                            CourseDot {
+                                known: r.has-color;
+                                light: r.light;
+                                dark: r.dark;
+                            }
+                        }
+                        if r.code != "": Text {
+                            text: r.code;
+                            font-size: Theme.small;
+                            font-weight: 600;
+                            color: Theme.fg;
+                        }
+                        Text {
+                            text: r.title;
+                            font-size: r.code == "" && r.time == "" ? Theme.caption : Theme.small;
+                            font-weight: r.strong ? 600 : 400;
+                            color: Kit.tone(r.tone);
+                            wrap: word-wrap;
+                            horizontal-stretch: 1;
+                        }
+                    }
+                    if r.sub != "" || r.clash != "": HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        if r.sub != "": Text {
+                            text: r.sub;
+                            font-size: Theme.caption;
+                            color: Theme.muted;
+                            wrap: word-wrap;
+                        }
+                        if r.sub != "" && r.clash != "": Text {
+                            text: "·";
+                            font-size: Theme.caption;
+                            color: Theme.faint;
+                        }
+                        if r.clash != "": Text {
+                            text: r.clash;
+                            font-size: Theme.caption;
+                            font-weight: 600;
+                            color: Theme.warning-fg;
+                        }
+                    }
+                }
+            }
+        }
+        // An Edunex Presence window open now: until when, and the place in Edunex where it counts.
+        if d.has-presence: VerticalLayout {
+            padding-top: 12px;
+            Rectangle {
+                border-radius: Theme.r-control;
+                background: Kit.success-bg;
+                accessible-role: groupbox;
+                accessible-label: d.presence + ". " + d.presence-why;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    padding-top: 10px;
+                    padding-bottom: 10px;
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        LiveDot { }
+                    }
+                    Text {
+                        text: d.presence;
+                        font-size: Theme.small;
+                        font-weight: 600;
+                        color: Theme.success-fg;
+                        vertical-alignment: center;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                    }
+                    ActionButton {
+                        action: d.presence-action;
+                        act(t) => { root.act(t); }
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            padding-top: 16px;
+            spacing: 8px;
+            alignment: end;
+            for a in d.actions: ActionButton {
+                action: a;
+                act(t) => { root.act(t); }
+            }
+        }
+    }
+}
+
+// A note above the grid: SIX changed its page (Notice), the rows it couldn't read, or the slim "needs SIX" line.
+export component NoteLine inherits Rectangle {
+    in property <NoteData> note;
+    callback act(string);
+    border-radius: note.tone == 5 ? Theme.r-control : Theme.r-card;
+    background: note.tone == 5 ? Theme.sunken : note.tone == 1 ? Theme.warning-bg : Kit.fill;
+    border-width: note.tone == 5 ? 1px : 0px;
+    border-color: Theme.edge;
+    accessible-role: groupbox;
+    accessible-label: note.title;
+    if note.tone == 5: HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 6px;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Glyph { source: Icons.lock; size: 14px; tint: Theme.muted; }
+        }
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            spacing: 6px;
+            Text {
+                text: note.title;
+                font-size: Theme.small;
+                font-weight: 600;
+                color: Theme.fg;
+                vertical-alignment: center;
+            }
+            Text {
+                text: "·";
+                font-size: Theme.small;
+                color: Theme.faint;
+                vertical-alignment: center;
+            }
+            Text {
+                text: note.body;
+                font-size: Theme.small;
+                color: Theme.muted;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+        }
+        if note.has-button: KitButton {
+            text: note.button.label;
+            size: 1;
+            clicked => { root.act(note.button.target); }
+        }
+    }
+    if note.tone != 5: HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 12px;
+        VerticalLayout {
+            padding-top: 2px;
+            alignment: start;
+            Glyph {
+                source: note.tone == 1 ? Icons.alert-triangle-fill : Icons.info-fill;
+                tint: note.tone == 1 ? Theme.warning-fg : Theme.fg;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text {
+                text: note.title;
+                font-size: Theme.body;
+                font-weight: 600;
+                color: note.tone == 1 ? Theme.warning-fg : Theme.fg;
+                wrap: word-wrap;
+            }
+            Text {
+                text: note.body;
+                font-size: Theme.small;
+                color: note.tone == 1 ? Theme.warning-fg : Theme.fg;
+                wrap: word-wrap;
+            }
+            for row in note.rows: Text {
+                text: row;
+                font-size: Theme.caption;
+                color: Theme.fg;
+                wrap: word-wrap;
+            }
+        }
+        if note.has-button: VerticalLayout {
+            alignment: start;
+            KitButton {
+                text: note.button.label;
+                size: 1;
+                clicked => { root.act(note.button.target); }
+            }
+        }
+    }
+}
