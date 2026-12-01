@@ -60,7 +60,10 @@ fn tell(file: &Path, args: &[String]) -> bool {
         return false;
     };
     let mut lines = text.lines();
-    let (Some(port), Some(token)) = (lines.next().and_then(|p| p.parse::<u16>().ok()), lines.next()) else {
+    let (Some(port), Some(token)) = (
+        lines.next().and_then(|p| p.parse::<u16>().ok()),
+        lines.next(),
+    ) else {
         return false;
     };
     let Ok(mut stream) = TcpStream::connect_timeout(
@@ -81,7 +84,11 @@ fn tell(file: &Path, args: &[String]) -> bool {
 
 /// Becomes the one copy, or tells the one running (`args`: this launch's, a link among them) and says so.
 /// `heard` gets each later launch's arguments, on a thread of its own.
-pub fn start(dir: &Path, args: &[String], heard: impl Fn(Asked) + Send + 'static) -> io::Result<Start> {
+pub fn start(
+    dir: &Path,
+    args: &[String],
+    heard: impl Fn(Asked) + Send + 'static,
+) -> io::Result<Start> {
     fs::create_dir_all(dir)?;
     let file = dir.join(FILE);
     if tell(&file, args) {
@@ -110,7 +117,11 @@ pub fn start(dir: &Path, args: &[String], heard: impl Fn(Asked) + Send + 'static
                 }
                 let args = message["args"]
                     .as_array()
-                    .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|v| v.as_str().map(String::from))
+                            .collect()
+                    })
                     .unwrap_or_default();
                 let _ = (&stream).write_all(b"ok\n");
                 heard(Asked { args });
@@ -122,7 +133,9 @@ pub fn start(dir: &Path, args: &[String], heard: impl Fn(Asked) + Send + 'static
 impl Drop for Primary {
     fn drop(&mut self) {
         // Only this copy's own file: a later copy may have taken over.
-        if fs::read_to_string(&self.file).is_ok_and(|t| t.lines().nth(1) == Some(self.token.as_str())) {
+        if fs::read_to_string(&self.file)
+            .is_ok_and(|t| t.lines().nth(1) == Some(self.token.as_str()))
+        {
             let _ = fs::remove_file(&self.file);
         }
     }

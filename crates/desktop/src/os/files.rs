@@ -86,7 +86,9 @@ pub fn safe_name(name: &str) -> String {
     let replaced: String = name
         .chars()
         .map(|c| {
-            if matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || (c as u32) < 0x20 {
+            if matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|')
+                || (c as u32) < 0x20
+            {
                 '_'
             } else {
                 c

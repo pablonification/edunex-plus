@@ -28,7 +28,10 @@ pub fn desktop_entry(exe: &Path) -> String {
 pub fn launch_agent(exe: &Path) -> String {
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict><key>Label</key><string>id.edunexplus.desktop</string><key>ProgramArguments</key><array><string>{}</string><string>{HIDDEN}</string></array><key>RunAtLoad</key><true/></dict></plist>\n",
-        exe.display().to_string().replace('&', "&amp;").replace('<', "&lt;")
+        exe.display()
+            .to_string()
+            .replace('&', "&amp;")
+            .replace('<', "&lt;")
     )
 }
 
@@ -44,7 +47,9 @@ fn config_home() -> Option<PathBuf> {
 pub fn set(on: bool) -> io::Result<()> {
     let exe = std::env::current_exe()?;
     // An AppImage runs from a temporary mount: the entry names the AppImage itself.
-    let exe = std::env::var_os("APPIMAGE").map(PathBuf::from).unwrap_or(exe);
+    let exe = std::env::var_os("APPIMAGE")
+        .map(PathBuf::from)
+        .unwrap_or(exe);
     set_for(&exe, on)
 }
 
@@ -117,7 +122,12 @@ pub fn is_on() -> bool {
     #[cfg(windows)]
     {
         std::process::Command::new("reg.exe")
-            .args(["query", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "Edunex Plus"])
+            .args([
+                "query",
+                r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
+                "/v",
+                "Edunex Plus",
+            ])
             .output()
             .is_ok_and(|o| o.status.success())
     }

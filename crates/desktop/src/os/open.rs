@@ -20,7 +20,10 @@ pub fn is_web_link(url: &str) -> bool {
     if lower.starts_with("mailto:") {
         return true;
     }
-    let Some(rest) = lower.strip_prefix("https://").or_else(|| lower.strip_prefix("http://")) else {
+    let Some(rest) = lower
+        .strip_prefix("https://")
+        .or_else(|| lower.strip_prefix("http://"))
+    else {
         return false;
     };
     let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
@@ -38,7 +41,10 @@ pub fn open_with_system(path: &Path) -> io::Result<()> {
 /// Opens a web page in the browser; anything but a web link is refused.
 pub fn open_url(url: &str) -> io::Result<()> {
     if !is_web_link(url) {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "not a web link"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "not a web link",
+        ));
     }
     open_target(std::ffi::OsStr::new(url))
 }
@@ -73,7 +79,10 @@ fn open_target(target: &std::ffi::OsStr) -> io::Result<()> {
     if result as isize > 32 {
         Ok(())
     } else {
-        Err(io::Error::other(format!("ShellExecuteW answered {}", result as isize)))
+        Err(io::Error::other(format!(
+            "ShellExecuteW answered {}",
+            result as isize
+        )))
     }
 }
 
@@ -162,7 +171,9 @@ pub fn file_uri(path: &Path) -> String {
     let mut out = String::from("file://");
     for byte in text.as_bytes() {
         match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'/' | b'-' | b'_' | b'.' | b'~' => out.push(*byte as char),
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'/' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(*byte as char)
+            }
             _ => out.push_str(&format!("%{byte:02X}")),
         }
     }

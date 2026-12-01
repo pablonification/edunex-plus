@@ -64,26 +64,28 @@ impl PartialOrd for Version {
 
 impl Ord for Version {
     fn cmp(&self, other: &Self) -> Ordering {
-        self.core.cmp(&other.core).then_with(|| match (self.pre.is_empty(), other.pre.is_empty()) {
-            (true, true) => Ordering::Equal,
-            // A release comes after its pre-releases.
-            (true, false) => Ordering::Greater,
-            (false, true) => Ordering::Less,
-            (false, false) => {
-                for (a, b) in self.pre.iter().zip(&other.pre) {
-                    let order = match (a.parse::<u64>(), b.parse::<u64>()) {
-                        (Ok(x), Ok(y)) => x.cmp(&y),
-                        (Ok(_), Err(_)) => Ordering::Less,
-                        (Err(_), Ok(_)) => Ordering::Greater,
-                        (Err(_), Err(_)) => a.cmp(b),
-                    };
-                    if order != Ordering::Equal {
-                        return order;
+        self.core
+            .cmp(&other.core)
+            .then_with(|| match (self.pre.is_empty(), other.pre.is_empty()) {
+                (true, true) => Ordering::Equal,
+                // A release comes after its pre-releases.
+                (true, false) => Ordering::Greater,
+                (false, true) => Ordering::Less,
+                (false, false) => {
+                    for (a, b) in self.pre.iter().zip(&other.pre) {
+                        let order = match (a.parse::<u64>(), b.parse::<u64>()) {
+                            (Ok(x), Ok(y)) => x.cmp(&y),
+                            (Ok(_), Err(_)) => Ordering::Less,
+                            (Err(_), Ok(_)) => Ordering::Greater,
+                            (Err(_), Err(_)) => a.cmp(b),
+                        };
+                        if order != Ordering::Equal {
+                            return order;
+                        }
                     }
+                    self.pre.len().cmp(&other.pre.len())
                 }
-                self.pre.len().cmp(&other.pre.len())
-            }
-        })
+            })
     }
 }
 
@@ -105,7 +107,11 @@ pub enum Arch {
 
 impl Arch {
     pub fn this() -> Arch {
-        if cfg!(target_arch = "aarch64") { Arch::Arm64 } else { Arch::X64 }
+        if cfg!(target_arch = "aarch64") {
+            Arch::Arm64
+        } else {
+            Arch::X64
+        }
     }
 }
 
@@ -162,13 +168,17 @@ pub fn is_plain_name(name: &str) -> bool {
     let mut chars = name.chars();
     matches!(chars.next(), Some(c) if c.is_ascii_alphanumeric() || c == '_' || c == '-')
         && name.len() <= 200
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
 }
 
 fn is_sha512(value: &str) -> bool {
     value.len() == 88
         && value.ends_with("==")
-        && value[..86].chars().all(|c| c.is_ascii_alphanumeric() || c == '+' || c == '/')
+        && value[..86]
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '+' || c == '/')
 }
 
 /// Reads the short, fixed shape electron-builder writes (`files:` then `- url:` items with `sha512:` and `size:`).
@@ -176,7 +186,8 @@ pub fn parse_info(yml: &str) -> Option<UpdateInfo> {
     let mut version = None;
     let mut files = Vec::new();
     let mut current: Option<(String, Option<String>, Option<u64>)> = None;
-    let flush = |current: &mut Option<(String, Option<String>, Option<u64>)>, files: &mut Vec<Listed>| {
+    let flush = |current: &mut Option<(String, Option<String>, Option<u64>)>,
+                 files: &mut Vec<Listed>| {
         if let Some((name, Some(sha512), Some(size))) = current.take()
             && is_plain_name(&name)
             && is_sha512(&sha512)
@@ -266,7 +277,9 @@ impl Feed {
         if self.loopback {
             return url.starts_with(&self.base);
         }
-        host_of(url).is_some_and(|(scheme, authority)| scheme == "https" && DOWNLOAD_HOSTS.contains(&authority))
+        host_of(url).is_some_and(|(scheme, authority)| {
+            scheme == "https" && DOWNLOAD_HOSTS.contains(&authority)
+        })
     }
 
     pub fn url(&self, name: &str) -> String {
@@ -322,7 +335,12 @@ pub fn check(feed: &Feed, current: &str, kind: Kind, arch: Arch) -> io::Result<O
     if new <= now {
         return Ok(None);
     }
-    let Some(file) = info.files.iter().find(|f| is_update_file(&f.name, kind, arch)).cloned() else {
+    let Some(file) = info
+        .files
+        .iter()
+        .find(|f| is_update_file(&f.name, kind, arch))
+        .cloned()
+    else {
         return Ok(None);
     };
     let map_name = format!("{}.chunks.json", file.name);
@@ -349,7 +367,10 @@ fn gear() -> &'static [u32; 256] {
     GEAR.get_or_init(|| {
         let mut table = [0u32; 256];
         for (byte, slot) in table.iter_mut().enumerate() {
-            let digest = ring::digest::digest(&ring::digest::SHA256, format!("edunex-plus gear {byte}").as_bytes());
+            let digest = ring::digest::digest(
+                &ring::digest::SHA256,
+                format!("edunex-plus gear {byte}").as_bytes(),
+            );
             let b = digest.as_ref();
             *slot = u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
         }
@@ -388,7 +409,10 @@ impl Default for Chunker {
 
 impl Chunker {
     fn cut(&mut self) {
-        let hash = std::mem::replace(&mut self.hash, ring::digest::Context::new(&ring::digest::SHA256));
+        let hash = std::mem::replace(
+            &mut self.hash,
+            ring::digest::Context::new(&ring::digest::SHA256),
+        );
         self.chunks.push(Chunk {
             offset: self.offset,
             size: self.size,
@@ -466,14 +490,22 @@ pub struct ChunkMap {
 /// Reads a single file's map, checked to add up.
 pub fn parse_map(text: &str, file: &Listed) -> Option<ChunkMap> {
     let map: serde_json::Value = serde_json::from_str(text).ok()?;
-    if map["format"] != 1 || map["chunker"] != CHUNKER || map["source"]["name"] != file.name.as_str() {
+    if map["format"] != 1
+        || map["chunker"] != CHUNKER
+        || map["source"]["name"] != file.name.as_str()
+    {
         return None;
     }
     let size = map["source"]["size"].as_u64()?;
     let chunks: Vec<(String, u64)> = map["chunks"]
         .as_array()?
         .iter()
-        .map(|c| Some((c[0].as_str()?.to_string(), c[1].as_u64().filter(|s| *s > 0 && *s as usize <= MAX)?)))
+        .map(|c| {
+            Some((
+                c[0].as_str()?.to_string(),
+                c[1].as_u64().filter(|s| *s > 0 && *s as usize <= MAX)?,
+            ))
+        })
         .collect::<Option<_>>()?;
     let sum: u64 = chunks.iter().map(|c| c.1).sum();
     (size == file.size && sum == size).then_some(ChunkMap { size, chunks })
@@ -529,7 +561,10 @@ pub fn download(
     }
     let answer = feed.get(&feed.url(&found.file.name), None)?;
     if answer.status != 200 {
-        return Err(io::Error::other(format!("{}: {}", found.file.name, answer.status)));
+        return Err(io::Error::other(format!(
+            "{}: {}",
+            found.file.name, answer.status
+        )));
     }
     let mut out = fs::File::create(&target)?;
     let mut body = answer.body.take(found.file.size + 1);
@@ -571,12 +606,18 @@ fn download_partial(
     if super::legacy::base64_encode(digest.as_ref()) != map_file.sha512 {
         return Err(mismatch("the chunk map isn't the one the release lists"));
     }
-    let map = parse_map(&text, &found.file).ok_or_else(|| mismatch("not a chunk map for this file"))?;
+    let map =
+        parse_map(&text, &found.file).ok_or_else(|| mismatch("not a chunk map for this file"))?;
     let local: HashMap<String, Chunk> = cut_file(have)?
         .into_iter()
         .map(|c| (c.sha256.clone(), c))
         .collect();
-    let missing: u64 = map.chunks.iter().filter(|c| !local.contains_key(&c.0)).map(|c| c.1).sum();
+    let missing: u64 = map
+        .chunks
+        .iter()
+        .filter(|c| !local.contains_key(&c.0))
+        .map(|c| c.1)
+        .sum();
     if missing as f64 > map.size as f64 * 0.7 {
         return Ok(None);
     }
@@ -602,7 +643,10 @@ fn download_partial(
             let first = i;
             let mut end = offset + size;
             i += 1;
-            while i < map.chunks.len() && !local.contains_key(&map.chunks[i].0) && end - offset + map.chunks[i].1 <= 8 * 1024 * 1024 {
+            while i < map.chunks.len()
+                && !local.contains_key(&map.chunks[i].0)
+                && end - offset + map.chunks[i].1 <= 8 * 1024 * 1024
+            {
                 end += map.chunks[i].1;
                 i += 1;
             }
@@ -629,7 +673,9 @@ fn download_partial(
     out.sync_all()?;
     if sha512_base64(target)? != found.file.sha512 {
         let _ = fs::remove_file(target);
-        return Err(mismatch("what was put together isn't the file the release lists"));
+        return Err(mismatch(
+            "what was put together isn't the file the release lists",
+        ));
     }
     Ok(Some(Staged {
         path: target.to_path_buf(),
@@ -651,8 +697,10 @@ pub fn this_kind() -> Option<Kind> {
     } else if cfg!(target_os = "macos") {
         let exe = std::env::current_exe().ok()?;
         let bundle = exe.parent()?.parent()?.parent()?;
-        (bundle.extension().is_some_and(|e| e == "app") && !bundle.starts_with("/Volumes") && writable(bundle.parent()?))
-            .then_some(Kind::Mac)
+        (bundle.extension().is_some_and(|e| e == "app")
+            && !bundle.starts_with("/Volumes")
+            && writable(bundle.parent()?))
+        .then_some(Kind::Mac)
     } else {
         None
     }
@@ -667,8 +715,11 @@ fn writable(path: &Path) -> bool {
 pub fn have_already(kind: Kind) -> Option<PathBuf> {
     let found = match kind {
         Kind::AppImage => std::env::var_os("APPIMAGE").map(PathBuf::from),
-        Kind::Windows => std::env::var_os("LOCALAPPDATA")
-            .map(|d| PathBuf::from(d).join("edunex-plus-updater").join("installer.exe")),
+        Kind::Windows => std::env::var_os("LOCALAPPDATA").map(|d| {
+            PathBuf::from(d)
+                .join("edunex-plus-updater")
+                .join("installer.exe")
+        }),
         Kind::Mac => None,
     }?;
     found.is_file().then_some(found)
@@ -714,7 +765,8 @@ pub fn install_appimage(staged: &Path, appimage: &Path, reopen: bool) -> io::Res
 pub fn install(kind: Kind, staged: &Path, reopen: bool) -> io::Result<()> {
     match kind {
         Kind::AppImage => {
-            let appimage = std::env::var_os("APPIMAGE").ok_or_else(|| io::Error::other("not an AppImage"))?;
+            let appimage =
+                std::env::var_os("APPIMAGE").ok_or_else(|| io::Error::other("not an AppImage"))?;
             install_appimage(staged, Path::new(&appimage), reopen)
         }
         Kind::Windows => {
@@ -742,7 +794,11 @@ fn install_mac(zip: &Path, reopen: bool) -> io::Result<()> {
     let into = zip.with_extension("unpacked");
     let _ = fs::remove_dir_all(&into);
     fs::create_dir_all(&into)?;
-    let status = std::process::Command::new("/usr/bin/ditto").args(["-x", "-k"]).arg(zip).arg(&into).status()?;
+    let status = std::process::Command::new("/usr/bin/ditto")
+        .args(["-x", "-k"])
+        .arg(zip)
+        .arg(&into)
+        .status()?;
     if !status.success() {
         return Err(io::Error::other("ditto couldn't unpack the update"));
     }

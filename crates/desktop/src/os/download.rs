@@ -5,7 +5,9 @@
 //! Behind [`Fetch`]: the real one is `ureq` (rustls); tests route it to the pretend world on loopback, with the
 //! real host in `x-pretend-host`, as the engine's transport does. Nothing here writes to Edunex.
 
-use super::files::{DownloadedFiles, FileCache, ViewerKind, free_path, is_downloadable, is_storage_file, safe_name};
+use super::files::{
+    DownloadedFiles, FileCache, ViewerKind, free_path, is_downloadable, is_storage_file, safe_name,
+};
 use std::fs;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -81,7 +83,9 @@ impl UreqFetch {
             }
         };
         let request = match range {
-            Some((start, end)) => request.header("range", format!("bytes={start}-{}", end.saturating_sub(1))),
+            Some((start, end)) => {
+                request.header("range", format!("bytes={start}-{}", end.saturating_sub(1)))
+            }
             None => request,
         };
         let response = request.call().map_err(io::Error::other)?;
@@ -241,7 +245,8 @@ pub struct Downloaded {
 
 /// This computer's Downloads folder (`XDG_DOWNLOAD_DIR` on Linux, `~/Downloads` elsewhere).
 pub fn downloads_folder() -> Option<PathBuf> {
-    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from)?;
+    let home =
+        std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from)?;
     #[cfg(target_os = "linux")]
     if let Some(dir) = xdg_download_dir(&home) {
         return Some(dir);
@@ -295,7 +300,10 @@ pub fn download(
     // Written beside it under a name no one opens, and moved into place whole.
     let part = target.with_file_name(format!(
         "{}.part",
-        target.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+        target
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default()
     ));
     let result = (|| -> Result<(), FileProblem> {
         let mut out = fs::File::create(&part).map_err(|_| FileProblem::Disk)?;
@@ -303,7 +311,9 @@ pub fn download(
         let mut buffer = vec![0u8; 64 * 1024];
         let mut done: u64 = 0;
         loop {
-            let n = body.read(&mut buffer).map_err(|_| FileProblem::Unreachable)?;
+            let n = body
+                .read(&mut buffer)
+                .map_err(|_| FileProblem::Unreachable)?;
             if n == 0 {
                 break;
             }

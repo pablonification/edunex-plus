@@ -56,7 +56,9 @@ pub fn start(demo: bool, scripted: bool, heard: impl Fn(Option<Link>) + Send + '
             }
         }
         unread = legacy::unread_after_carry_over(&dir);
-        match single::start(&dir, &args, move |asked| heard(deeplink::from_args(asked.args))) {
+        match single::start(&dir, &args, move |asked| {
+            heard(deeplink::from_args(asked.args))
+        }) {
             Ok(single::Start::Told) => {
                 return Started {
                     told: true,
@@ -100,7 +102,9 @@ fn carry_over_only() -> ! {
         std::env::var_os("EDUNEX_DATA_DIR").map(PathBuf::from),
         std::env::var("EDUNEX_ELECTRON_KEYRING_APP"),
     ) else {
-        eprintln!("carry-over only: EDUNEX_ELECTRON_DIR, EDUNEX_DATA_DIR and EDUNEX_ELECTRON_KEYRING_APP are needed");
+        eprintln!(
+            "carry-over only: EDUNEX_ELECTRON_DIR, EDUNEX_DATA_DIR and EDUNEX_ELECTRON_KEYRING_APP are needed"
+        );
         std::process::exit(2);
     };
     #[cfg(target_os = "linux")]
@@ -141,10 +145,11 @@ fn carry_over_only() -> ! {
 
 /// The window took a new snapshot: who is signed in now (their NIM from `edunex.account`).
 pub fn snapshot_changed(snapshot: &Snapshot) {
-    let signed_in = snapshot
-        .statuses
-        .iter()
-        .any(|s| s["state"].as_str().is_some_and(|state| state != "signed-out"));
+    let signed_in = snapshot.statuses.iter().any(|s| {
+        s["state"]
+            .as_str()
+            .is_some_and(|state| state != "signed-out")
+    });
     let nim = snapshot
         .dataset("edunex.account")
         .and_then(|a| a["nim"].as_str().map(String::from));
@@ -183,7 +188,8 @@ pub fn tray(hooks: Hooks) -> Option<tray::Tray> {
         tray::Action::Refresh => (hooks.refresh)(),
         tray::Action::Quit => (hooks.quit)(),
     });
-    made.inspect_err(|e| eprintln!("tray: unavailable ({e})")).ok()
+    made.inspect_err(|e| eprintln!("tray: unavailable ({e})"))
+        .ok()
 }
 
 /// The tray's menu for this snapshot, in the Student's language.
@@ -221,13 +227,23 @@ pub fn update_in_background(current: &'static str) {
         };
         let into = std::env::temp_dir().join("edunex-plus-update");
         let _ = std::fs::remove_dir_all(&into);
-        match update::download(&feed, &found, update::have_already(kind).as_deref(), &into, &mut |_| {}) {
+        match update::download(
+            &feed,
+            &found,
+            update::have_already(kind).as_deref(),
+            &into,
+            &mut |_| {},
+        ) {
             Ok(staged) => {
                 eprintln!(
                     "update: {} ready ({} bytes downloaded{})",
                     found.version,
                     staged.downloaded,
-                    if staged.partial { ", only what changed" } else { "" }
+                    if staged.partial {
+                        ", only what changed"
+                    } else {
+                        ""
+                    }
                 );
                 *STAGED.lock().expect("staged") = Some((kind, staged.path));
             }

@@ -181,7 +181,12 @@ pub fn unread_after_carry_over(native: &Path) -> Vec<(String, String)> {
         .as_array()
         .into_iter()
         .flatten()
-        .filter_map(|u| Some((u["name"].as_str()?.to_string(), u["why"].as_str()?.to_string())))
+        .filter_map(|u| {
+            Some((
+                u["name"].as_str()?.to_string(),
+                u["why"].as_str()?.to_string(),
+            ))
+        })
         .collect()
 }
 
@@ -261,7 +266,11 @@ pub fn cbc_open(key: &[u8; 16], sealed: &[u8]) -> Option<Vec<u8>> {
         previous.copy_from_slice(chunk);
     }
     let pad = *out.last()? as usize;
-    if pad == 0 || pad > 16 || out.len() < pad || !out[out.len() - pad..].iter().all(|&b| b as usize == pad) {
+    if pad == 0
+        || pad > 16
+        || out.len() < pad
+        || !out[out.len() - pad..].iter().all(|&b| b as usize == pad)
+    {
         return None;
     }
     out.truncate(out.len() - pad);
@@ -324,7 +333,10 @@ impl SafeStorage for LinuxSafeStorage {
     fn open(&self, _name: &str, stored: &str) -> Result<String, Why> {
         let blob = base64_decode(stored).ok_or(Why::Unreadable)?;
         let (key, sealed) = if let Some(sealed) = blob.strip_prefix(b"v11") {
-            (cbc_key(self.password.as_ref().map_err(Clone::clone)?, 1), sealed)
+            (
+                cbc_key(self.password.as_ref().map_err(Clone::clone)?, 1),
+                sealed,
+            )
         } else if let Some(sealed) = blob.strip_prefix(b"v10") {
             (cbc_key(b"peanuts", 1), sealed)
         } else {
@@ -360,14 +372,30 @@ pub mod secret_service {
     pub fn os_crypt_password(application: &str) -> Result<Vec<u8>, Why> {
         let bus = Connection::session().map_err(|_| Why::NoKey)?;
         let (unlocked, locked): (Vec<OwnedObjectPath>, Vec<OwnedObjectPath>) = bus
-            .call_method(Some(DEST), PATH, Some(SERVICE), "SearchItems", &(attributes(application),))
+            .call_method(
+                Some(DEST),
+                PATH,
+                Some(SERVICE),
+                "SearchItems",
+                &(attributes(application),),
+            )
             .and_then(|r| r.body().deserialize())
             .map_err(|_| Why::NoKey)?;
         let Some(item) = unlocked.first() else {
-            return Err(if locked.is_empty() { Why::NoKey } else { Why::KeyringLocked });
+            return Err(if locked.is_empty() {
+                Why::NoKey
+            } else {
+                Why::KeyringLocked
+            });
         };
         let (_, session): (OwnedValue, OwnedObjectPath) = bus
-            .call_method(Some(DEST), PATH, Some(SERVICE), "OpenSession", &("plain", Value::from("")))
+            .call_method(
+                Some(DEST),
+                PATH,
+                Some(SERVICE),
+                "OpenSession",
+                &("plain", Value::from("")),
+            )
             .and_then(|r| r.body().deserialize())
             .map_err(|_| Why::NoKey)?;
         let secrets: HashMap<OwnedObjectPath, Secret> = bus
@@ -380,7 +408,13 @@ pub mod secret_service {
             )
             .and_then(|r| r.body().deserialize())
             .map_err(|_| Why::KeyringLocked)?;
-        let _ = bus.call_method(Some(DEST), session.as_ref(), Some("org.freedesktop.Secret.Session"), "Close", &());
+        let _ = bus.call_method(
+            Some(DEST),
+            session.as_ref(),
+            Some("org.freedesktop.Secret.Session"),
+            "Close",
+            &(),
+        );
         secrets
             .into_values()
             .next()
@@ -392,7 +426,13 @@ pub mod secret_service {
     pub fn store(application: &str, label: &str, password: &[u8]) -> zbus::Result<OwnedObjectPath> {
         let bus = Connection::session()?;
         let (_, session): (OwnedValue, OwnedObjectPath) = bus
-            .call_method(Some(DEST), PATH, Some(SERVICE), "OpenSession", &("plain", Value::from("")))?
+            .call_method(
+                Some(DEST),
+                PATH,
+                Some(SERVICE),
+                "OpenSession",
+                &("plain", Value::from("")),
+            )?
             .body()
             .deserialize()?;
         let collection: OwnedObjectPath = bus
@@ -401,8 +441,16 @@ pub mod secret_service {
             .deserialize()?;
         let mut properties: HashMap<&str, Value> = HashMap::new();
         properties.insert("org.freedesktop.Secret.Item.Label", Value::from(label));
-        properties.insert("org.freedesktop.Secret.Item.Attributes", Value::from(attributes(application)));
-        let secret = (session.as_ref(), Vec::<u8>::new(), password.to_vec(), "text/plain");
+        properties.insert(
+            "org.freedesktop.Secret.Item.Attributes",
+            Value::from(attributes(application)),
+        );
+        let secret = (
+            session.as_ref(),
+            Vec::<u8>::new(),
+            password.to_vec(),
+            "text/plain",
+        );
         let (item, _prompt): (OwnedObjectPath, OwnedObjectPath) = bus
             .call_method(
                 Some(DEST),
@@ -419,7 +467,13 @@ pub mod secret_service {
     /// Deletes an item (the tests' own, by the path `store` gave).
     pub fn delete(item: &ObjectPath<'_>) -> zbus::Result<()> {
         let bus = Connection::session()?;
-        bus.call_method(Some(DEST), item, Some("org.freedesktop.Secret.Item"), "Delete", &())?;
+        bus.call_method(
+            Some(DEST),
+            item,
+            Some("org.freedesktop.Secret.Item"),
+            "Delete",
+            &(),
+        )?;
         Ok(())
     }
 }
@@ -457,7 +511,11 @@ impl MacSafeStorage {
                 let hex = String::from_utf8(o.stdout).ok()?;
                 let hex = hex.trim();
                 (hex.len() == 64)
-                    .then(|| (0..32).map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).ok()).collect())
+                    .then(|| {
+                        (0..32)
+                            .map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).ok())
+                            .collect()
+                    })
                     .flatten()
             });
         Self {
@@ -475,7 +533,10 @@ impl SafeStorage for MacSafeStorage {
         }
         let blob = base64_decode(stored).ok_or(Why::Unreadable)?;
         let sealed = blob.strip_prefix(b"v10").ok_or(Why::Unreadable)?;
-        let password = self.safe_storage_password.as_ref().ok_or(Why::KeyringLocked)?;
+        let password = self
+            .safe_storage_password
+            .as_ref()
+            .ok_or(Why::KeyringLocked)?;
         let plain = cbc_open(&cbc_key(password, 1003), sealed).ok_or(Why::Unreadable)?;
         String::from_utf8(plain).map_err(|_| Why::Unreadable)
     }
@@ -493,8 +554,12 @@ impl WindowsSafeStorage {
         let key = (|| {
             let text = fs::read_to_string(electron.join("Local State")).map_err(|_| Why::NoKey)?;
             let state: serde_json::Value = serde_json::from_str(&text).map_err(|_| Why::NoKey)?;
-            let wrapped = base64_decode(state["os_crypt"]["encrypted_key"].as_str().ok_or(Why::NoKey)?)
-                .ok_or(Why::NoKey)?;
+            let wrapped = base64_decode(
+                state["os_crypt"]["encrypted_key"]
+                    .as_str()
+                    .ok_or(Why::NoKey)?,
+            )
+            .ok_or(Why::NoKey)?;
             let blob = wrapped.strip_prefix(b"DPAPI").ok_or(Why::NoKey)?;
             dpapi::unprotect(blob).ok_or(Why::NoKey)
         })();
@@ -567,7 +632,8 @@ mod dpapi {
             return None;
         }
         // SAFETY: DPAPI said `output.size` bytes at `output.data`.
-        let bytes = unsafe { std::slice::from_raw_parts(output.data, output.size as usize) }.to_vec();
+        let bytes =
+            unsafe { std::slice::from_raw_parts(output.data, output.size as usize) }.to_vec();
         unsafe { LocalFree(output.data.cast()) };
         Some(bytes)
     }
@@ -582,12 +648,20 @@ pub fn system_safe_storage(electron: &Path) -> Box<dyn SafeStorage> {
     }
     #[cfg(target_os = "macos")]
     {
-        let helper = std::env::current_exe()
-            .ok()
-            .and_then(|exe| Some(exe.parent()?.parent()?.join("Helpers").join("Edunex Plus Keychain")));
+        let helper = std::env::current_exe().ok().and_then(|exe| {
+            Some(
+                exe.parent()?
+                    .parent()?
+                    .join("Helpers")
+                    .join("Edunex Plus Keychain"),
+            )
+        });
         Box::new(match helper {
             Some(helper) => MacSafeStorage::from_helper(&helper),
-            None => MacSafeStorage { helper_key: None, safe_storage_password: None },
+            None => MacSafeStorage {
+                helper_key: None,
+                safe_storage_password: None,
+            },
         })
     }
     #[cfg(windows)]

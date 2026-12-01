@@ -20,7 +20,7 @@ pub mod tray;
 pub mod update;
 
 use crate::launcher::{self, Look, News, Request, Window};
-use download::{Downloaded, Fetch, FileProblem, Fetched, UreqFetch};
+use download::{Downloaded, Fetch, Fetched, FileProblem, UreqFetch};
 use files::{DownloadedFiles, FileCache, Owner, ViewerKind, viewer_kind};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -147,8 +147,9 @@ impl Os {
         name: &str,
         news: impl Fn(News) + Send + 'static,
     ) -> io::Result<Window> {
-        let kind = viewer_kind(name)
-            .ok_or_else(|| io::Error::new(io::ErrorKind::Unsupported, "not a file the viewer shows"))?;
+        let kind = viewer_kind(name).ok_or_else(|| {
+            io::Error::new(io::ErrorKind::Unsupported, "not a file the viewer shows")
+        })?;
         let request = Request::File {
             path: path.to_path_buf(),
             name: name.to_string(),
@@ -186,13 +187,19 @@ impl Os {
             return Ok(Opened::System(got.path));
         };
         let demo = DemoFetch { kind };
-        let fetch: &dyn Fetch = if self.demo { &demo } else { self.fetch.as_ref() };
+        let fetch: &dyn Fetch = if self.demo {
+            &demo
+        } else {
+            self.fetch.as_ref()
+        };
         let bytes = download::read_file(fetch, Some(&self.cache), url, kind)?;
         let (path, temporary) = match self.cache.path(url) {
             Some(path) => (path, None),
             None => {
                 // Nobody signed in (the cache keeps nothing): a private copy while the window is open.
-                let path = self.temporary_copy(&bytes, kind).map_err(|_| FileProblem::Disk)?;
+                let path = self
+                    .temporary_copy(&bytes, kind)
+                    .map_err(|_| FileProblem::Disk)?;
                 (path.clone(), Some(path))
             }
         };
@@ -267,7 +274,11 @@ impl Os {
             kind: viewer_kind(name).unwrap_or(ViewerKind::Pdf),
         };
         download::download(
-            if self.demo { &demo } else { self.fetch.as_ref() },
+            if self.demo {
+                &demo
+            } else {
+                self.fetch.as_ref()
+            },
             Some(&self.records),
             url,
             name,
@@ -317,7 +328,11 @@ pub fn open_file(
 }
 
 /// Opens the answer editor on a draft.
-pub fn open_editor(title: &str, html: &str, news: impl Fn(News) + Send + 'static) -> Option<Window> {
+pub fn open_editor(
+    title: &str,
+    html: &str,
+    news: impl Fn(News) + Send + 'static,
+) -> Option<Window> {
     let os = os_or_log("open_editor")?;
     os.open_editor(title, html, news)
         .inspect_err(|e| eprintln!("os: the editor didn't open ({e})"))

@@ -22,7 +22,10 @@ pub enum Action {
     /// The window, as it was.
     Window,
     /// The window on a route (`deeplink::Link` parts).
-    Route { route: String, key: String },
+    Route {
+        route: String,
+        key: String,
+    },
     /// Settings over the window.
     Settings,
     /// Edunex or SIX's own page.
@@ -76,12 +79,22 @@ fn state<'a>(statuses: &'a [Value], source: &str) -> (&'a str, Option<f64>) {
     statuses
         .iter()
         .find(|s| s["source"] == source)
-        .map(|s| (s["state"].as_str().unwrap_or("signed-out"), s["updatedAt"].as_f64()))
+        .map(|s| {
+            (
+                s["state"].as_str().unwrap_or("signed-out"),
+                s["updatedAt"].as_f64(),
+            )
+        })
         .unwrap_or(("signed-out", None))
 }
 
 /// The status line as the top bar says it: the problem (a line that opens the window), or when the data was read.
-fn status_line(statuses: &[Value], saved: [bool; 2], f: &Format, t: &dyn Fn(&str, &[(&str, Var)]) -> String) -> (Option<Line>, Option<String>) {
+fn status_line(
+    statuses: &[Value],
+    saved: [bool; 2],
+    f: &Format,
+    t: &dyn Fn(&str, &[(&str, Var)]) -> String,
+) -> (Option<Line>, Option<String>) {
     let sources = [("edunex", "Edunex"), ("six", "SIX")];
     let states: Vec<(&str, &str, Option<f64>, bool)> = sources
         .iter()
@@ -91,7 +104,15 @@ fn status_line(statuses: &[Value], saved: [bool; 2], f: &Format, t: &dyn Fn(&str
             (*name, state, at, saved)
         })
         .collect();
-    let fix = |label: String| (Some(Line { label, action: Some(Action::Window) }), None);
+    let fix = |label: String| {
+        (
+            Some(Line {
+                label,
+                action: Some(Action::Window),
+            }),
+            None,
+        )
+    };
     let signed_in: Vec<_> = states.iter().filter(|s| s.1 != "signed-out").collect();
     if signed_in.is_empty() && !saved[0] && !saved[1] {
         return fix(t("welcome.continueHint", &[]));
@@ -100,9 +121,16 @@ fn status_line(statuses: &[Value], saved: [bool; 2], f: &Format, t: &dyn Fn(&str
     if let Some(changed) = signed_in.iter().find(|s| s.1 == "changed") {
         return fix(t("status.changed", &src(changed.0)));
     }
-    if let Some(ended) = states.iter().find(|s| s.1 == "expired" || (s.1 == "signed-out" && s.3)) {
+    if let Some(ended) = states
+        .iter()
+        .find(|s| s.1 == "expired" || (s.1 == "signed-out" && s.3))
+    {
         return fix(if ended.1 == "expired" {
-            format!("{} · {}", t("sync.expired", &src(ended.0)), t("action.signInAgain", &[]))
+            format!(
+                "{} · {}",
+                t("sync.expired", &src(ended.0)),
+                t("action.signInAgain", &[])
+            )
         } else {
             t("action.signInTo", &src(ended.0))
         });
@@ -112,7 +140,13 @@ fn status_line(statuses: &[Value], saved: [bool; 2], f: &Format, t: &dyn Fn(&str
     }
     let updated = signed_in.iter().filter_map(|s| s.2).fold(0.0_f64, f64::max);
     let updated = (updated > 0.0).then_some(updated);
-    let at = |ms: f64| if f.day_offset(ms) == 0.0 { f.time(ms) } else { f.day_time_word(ms) };
+    let at = |ms: f64| {
+        if f.day_offset(ms) == 0.0 {
+            f.time(ms)
+        } else {
+            f.day_time_word(ms)
+        }
+    };
     let offline: Vec<_> = signed_in.iter().filter(|s| s.1 == "offline").collect();
     if let Some(first) = offline.first() {
         return fix(if offline.len() < signed_in.len() {
@@ -169,7 +203,11 @@ pub fn menu(
             let title = item["title"].as_str().unwrap_or_default();
             let action = item["route"].as_str().map(|route| Action::Route {
                 route: route.to_string(),
-                key: item["key"].as_str().map(String::from).or_else(|| item["key"].as_i64().map(|k| k.to_string())).unwrap_or_default(),
+                key: item["key"]
+                    .as_str()
+                    .map(String::from)
+                    .or_else(|| item["key"].as_i64().map(|k| k.to_string()))
+                    .unwrap_or_default(),
             });
             lines.push(Line {
                 label: cut(title, TITLE),
@@ -178,13 +216,21 @@ pub fn menu(
         }
         if attention.len() > NEEDS_SHOWN {
             lines.push(Line {
-                label: t("tray.needs.all", &[("count", Var::Num(attention.len() as f64))]),
-                action: Some(Action::Route { route: "home".into(), key: String::new() }),
+                label: t(
+                    "tray.needs.all",
+                    &[("count", Var::Num(attention.len() as f64))],
+                ),
+                action: Some(Action::Route {
+                    route: "home".into(),
+                    key: String::new(),
+                }),
             });
         }
         sections.push(lines);
     }
-    let signed_in = ["edunex", "six"].iter().any(|s| state(statuses, s).0 != "signed-out");
+    let signed_in = ["edunex", "six"]
+        .iter()
+        .any(|s| state(statuses, s).0 != "signed-out");
     let refresh = t("sync.refreshNow", &[]);
     sections.push(vec![
         Line {
@@ -215,8 +261,14 @@ pub fn menu(
             "Edunex Plus".into()
         },
         sites: vec![
-            Line { label: t("source.edunex", &[]), action: Some(Action::Url(EDUNEX_WEB.into())) },
-            Line { label: t("source.six", &[]), action: Some(Action::Url(SIX_WEB.into())) },
+            Line {
+                label: t("source.edunex", &[]),
+                action: Some(Action::Url(EDUNEX_WEB.into())),
+            },
+            Line {
+                label: t("source.six", &[]),
+                action: Some(Action::Url(SIX_WEB.into())),
+            },
         ],
         sites_label: t("tray.openSite", &[]),
         sections,
@@ -225,7 +277,11 @@ pub fn menu(
 
 /// Windows and Linux read "&" as the key to underline: "&&" is one "&".
 pub fn system_label(label: &str) -> String {
-    if cfg!(target_os = "macos") { label.to_string() } else { label.replace('&', "&&") }
+    if cfg!(target_os = "macos") {
+        label.to_string()
+    } else {
+        label.replace('&', "&&")
+    }
 }
 
 slint::slint! {
@@ -346,7 +402,11 @@ impl Tray {
             slint::ModelRc::new(slint::VecModel::from(rows))
         };
         // Sections: [problem], [needs], actions, quit (the last one is drawn by the component itself).
-        let body: Vec<&Vec<Line>> = menu.sections.iter().take(menu.sections.len().saturating_sub(1)).collect();
+        let body: Vec<&Vec<Line>> = menu
+            .sections
+            .iter()
+            .take(menu.sections.len().saturating_sub(1))
+            .collect();
         let (top, middle, act) = match body.len() {
             3 => (body[0].as_slice(), body[1].as_slice(), body[2].as_slice()),
             2 => (body[0].as_slice(), &[][..], body[1].as_slice()),
@@ -359,7 +419,8 @@ impl Tray {
         self.ui.set_middle(lines(middle));
         self.ui.set_actions(lines(act));
         self.ui.set_sites(lines(&menu.sites));
-        self.ui.set_sites_label(system_label(&menu.sites_label).into());
+        self.ui
+            .set_sites_label(system_label(&menu.sites_label).into());
         if let Some(quit) = menu.sections.last().and_then(|s| s.first()) {
             self.ui.set_quit_label(system_label(&quit.label).into());
         }

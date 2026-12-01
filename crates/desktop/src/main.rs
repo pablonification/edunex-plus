@@ -15,8 +15,8 @@ use std::time::{Duration, Instant};
 
 use edunex_desktop::data::{DataLayer, Options};
 use edunex_desktop::launcher;
-use edunex_desktop::os;
 use edunex_desktop::notify;
+use edunex_desktop::os;
 use slint::ComponentHandle;
 use ui::{course_color, filled, icon, model};
 use vm::Lang;
@@ -137,7 +137,8 @@ fn open_window(kind: launcher::Kind, scripted: bool) {
 
 fn main() -> Result<(), slint::PlatformError> {
     // Before the window (src/os/app.rs): the Electron app's data carried over, one copy at a time, the OS side.
-    let demo = std::env::args().any(|a| a == "--demo") || std::env::var("EDUNEX_DEMO").is_ok_and(|v| v == "1");
+    let demo = std::env::args().any(|a| a == "--demo")
+        || std::env::var("EDUNEX_DEMO").is_ok_and(|v| v == "1");
     let measured = script::scripted() || script::screenshot_path().is_some();
     let started = os::app::start(demo, measured, |link| {
         let _ = slint::invoke_from_event_loop(move || {
@@ -279,8 +280,11 @@ fn main() -> Result<(), slint::PlatformError> {
             *open.borrow_mut() = Some(Box::new(move |link: os::deeplink::Link| {
                 if let Some(w) = weak.upgrade() {
                     let _ = w.show();
-                    w.global::<Route>()
-                        .invoke_go(link.route.into(), link.key.into(), link.tab.into());
+                    w.global::<Route>().invoke_go(
+                        link.route.into(),
+                        link.key.into(),
+                        link.tab.into(),
+                    );
                 }
             }))
         });
@@ -297,8 +301,12 @@ fn main() -> Result<(), slint::PlatformError> {
                         OPEN_LINK.with(|open| open.borrow().as_ref().map(|o| o(link)));
                     }
                 }),
-                settings: Box::new(|| eprintln!("tray: would open Settings (no Settings screen yet)")),
-                refresh: Box::new(|| eprintln!("tray: would refresh now (DataLayer::engine().refresh(None))")),
+                settings: Box::new(|| {
+                    eprintln!("tray: would open Settings (no Settings screen yet)")
+                }),
+                refresh: Box::new(|| {
+                    eprintln!("tray: would refresh now (DataLayer::engine().refresh(None))")
+                }),
                 quit: Box::new(move || {
                     if let Some(w) = quit.upgrade() {
                         let _ = w.hide();
@@ -308,7 +316,10 @@ fn main() -> Result<(), slint::PlatformError> {
             });
             if let Some(tray) = &tray {
                 if let Ok(layer) = &layer {
-                    tray.show(&os::app::menu_for(&layer.snapshot(), lang.get() == Lang::En));
+                    tray.show(&os::app::menu_for(
+                        &layer.snapshot(),
+                        lang.get() == Lang::En,
+                    ));
                 }
             }
             TRAY.with(|t| *t.borrow_mut() = tray);

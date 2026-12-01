@@ -44,7 +44,10 @@ fn decode(part: &str) -> Option<String> {
 
 /// Only what a route's key or tab can be: letters, digits, `-`, `_`, `.`, and not too long.
 fn plain(text: &str) -> bool {
-    text.len() <= 64 && text.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+    text.len() <= 64
+        && text
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
 }
 
 /// The route a link names, or `None` for anything that isn't one of the app's own.

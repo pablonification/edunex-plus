@@ -84,7 +84,9 @@ impl Reply {
         match self {
             Reply::Saved => json(serde_json::json!({ "type": "saved" })),
             Reply::Submitted => json(serde_json::json!({ "type": "submitted" })),
-            Reply::Failed(message) => json(serde_json::json!({ "type": "failed", "message": message })),
+            Reply::Failed(message) => {
+                json(serde_json::json!({ "type": "failed", "message": message }))
+            }
             Reply::Reset(html) => json(serde_json::json!({ "type": "reset", "html": html })),
             Reply::Close => "close".into(),
         }
@@ -105,7 +107,9 @@ impl Window {
         let Some(stdin) = input.as_mut() else {
             return false;
         };
-        let ok = writeln!(stdin, "{}", reply.line()).and_then(|_| stdin.flush()).is_ok();
+        let ok = writeln!(stdin, "{}", reply.line())
+            .and_then(|_| stdin.flush())
+            .is_ok();
         if !ok {
             input.take();
         }
@@ -174,7 +178,9 @@ pub fn open(
 }
 
 fn look_args(command: &mut Command, look: &Look) {
-    command.arg("--lang").arg(if look.english { "en" } else { "id" });
+    command
+        .arg("--lang")
+        .arg(if look.english { "en" } else { "id" });
     if look.dark {
         command.arg("--dark");
     }
@@ -213,7 +219,10 @@ pub fn open_request(
     if let Some(after) = close_after {
         command.env("BAKEOFF_WEBVIEW_CLOSE_AFTER", after.as_millis().to_string());
     }
-    let mut child: Child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
+    let mut child: Child = command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()?;
     let pid = child.id();
     let mut stdin = child.stdin.take().expect("piped");
     if let Some(line) = first_line {
