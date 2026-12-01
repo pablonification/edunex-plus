@@ -32,6 +32,14 @@ serde = "1"
 regex = "1"
 wry = "0.58"
 tao = "0.38"
+# Downloads and the update feed (already the engine's HTTP client).
+ureq = "3"
+# Hashes (the file cache's names, an update's sha512), the token, the Electron session's key (PBKDF2, AES-GCM):
+# already linked through rustls.
+ring = "0.17"
+# The Electron app's saved sessions on Linux and macOS are AES-128-CBC (Chromium's os_crypt); the Secret
+# Service store already links it.
+aes = "0.9"
 
 [target.'cfg(unix)'.dependencies]
 # The OS's time zone rules (localtime_r), for times in alert text.
@@ -43,7 +51,6 @@ zbus = "5"
 
 [dev-dependencies]
 proptest = "1"
-ureq = "3"
 
 [build-dependencies]
 slint-build = "1.19"

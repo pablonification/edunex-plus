@@ -3,4 +3,6 @@
 //! without one.
 
 pub mod data;
+pub mod launcher;
 pub mod notify;
+pub mod os;
