@@ -18,7 +18,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, copyFileSync, cpSync, createReadStream, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "../../..");
@@ -56,7 +56,7 @@ async function updateInfo(out, name, version, files) {
 
 /** The chunk maps (ADR 0008), by the release's own script, so both apps download only what changed. */
 async function chunkMaps(out) {
-  const { chunkMapsIn } = await import(path.join(repo, "scripts/chunk-maps.mjs"));
+  const { chunkMapsIn } = await import(pathToFileURL(path.join(repo, "scripts/chunk-maps.mjs")).href);
   await chunkMapsIn(out);
 }
 
