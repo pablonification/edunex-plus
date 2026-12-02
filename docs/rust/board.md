@@ -1,18 +1,45 @@
 # Rust port: the board
 
-## Where things stand
+## Hand-off (Wed 2026-12-02, end of the run)
 
-**Wed 2026-12-02 00:10 WIB.** On `feat/rust` (PR #415, draft, CI green but Codacy): the whole engine in Rust,
-wired with alerts and the problem report; the desktop app on Slint starting from the engine's saved data
-(`--demo` for pictures); Tugas & Ujian, a Task's page and an exam's page done. Running: Jadwal + Presensi + Nilai
-(`rust/screen-schedule`, finishing), Beranda's reasoning in Rust + course + Rencana studi (`rust/screen-home`),
-the shell: sign-in flow, Settings, search, alerts, report (`rust/shell`). Next: OS integration + packaging + the
-Electron→Rust update path (Hill 7); speed (Hill 3: HTML parse, hashing, HTTP client; read today's pages first);
-Edunex's feeds waiting like TS (the differential's +1–3 requests); a quiet-machine measuring round; judges
-(Hill 6); the phone module if time allows. Known out of reach: Hill 5 (≈92% of baseline lines, not 50%),
-Hill 3's 100× (3–8× so far). Disk: 20 GB free after removing merged worktrees and old scratch; start no child
-below 15 GB. Accounts: "Claude Dev 2" signed out since 03:40 Tue (the lead runs on "Arqila"); "Dev 1" hit its
-5-hour limit once (17:09 Tue).
+**Where it stopped.** The run lost ~10 hours (Wed 09:30 → 19:45 WIB) when every Claude account's sign-in expired;
+the three helpers running then (shell, OS, engine request order) stopped with their work committed but not merged.
+In the last two hours the lead merged all three into `feat/rust`, resolved the shell/OS clash in the webview helper
+by hand (the real sign-in window and the file viewer/answer editor now live side by side; the sign-in window's
+app side moved to `crates/desktop/src/shell/window.rs`), and finished the PR. No new measuring round ran after the
+merge: every number below names when it was taken.
+
+| Hill | Baseline (alpha.41) | Now | Top | |
+| --- | --- | --- | --- | --- |
+| 1 Nothing breaks | — | Engine: SIX, Edunex, ITB publish the same datasets as TS in every differential scenario (Tue 13:10; the request-order work since removes Edunex's +1–3 extra reads, per its tests). `cargo test --workspace`, clippy `-D warnings`, fmt: VERIFY_RESULT. `docs/rust/parity.md`: of its 113 rows with a status, only 8 name tests that exist; the helpers wrote their tests under other names and didn't update the rows, so the gate isn't proven row by row | every row green | **not met** |
+| 2 Size | `.deb` 98.0 MiB, AppImage 113.5 MiB, Setup 110.0 MiB, `.dmg` 87.7 MiB | `.deb` **10.0 MiB**, AppImage **13.5 MiB** (Linux release build, `rust/os`, Wed 09:40); Windows/macOS: the `package` job in `rust.yml` on this PR | ≤ 15 MB | Linux **met**; Windows/macOS from CI |
+| 2 RAM | 394.8 MiB idle, 419.1 after the tour, 437.5 after a PDF | Slint slice **72.1 MiB** idle (18%), 72.8 after the tour, back to 73.2 after the PDF window closes (Tue 08:00, quiet box). The full app wasn't re-measured on a quiet box | ≤ 25%, ≤ 100 MB | met on the slice; **unproven on the full app** |
+| 3 Speed | TS engine on Node | SIX-only sync CPU 2.7–5× less than TS (Tue 13:10), plus the request-order branch's perf commits (parse in one walk, hash while writing, no resolver thread), not re-measured; cold start **140 ms** vs 5,732 ms (41×, slice) | ≥ 100× CPU, ≤ 300 ms start | start **met**; 100× **not met** |
+| 4 Smooth | rAF p95 16.8–19.2 ms | draw p95 2.3–2.6 ms, 0 frames > 50 ms (draw time, not frame interval) | p95 ≤ 16.7 ms | likely met; frame intervals not measured |
+| 5 Lines | 104,809 | Rust/Slint in `crates/`: core 20.5k + engine 28.8k + desktop 46.7k ≈ 96k (tokei code, tests out). Once Electron's TS goes: ≈ 12.6k (`src/core`) + 96k + the phone's 47k ≈ **155k (148%)** | ≤ 50% | **not met, and worse** than the Tue projection (92%): the screens cost more Rust + Slint than the React they replace |
+| 6 Judges | — | not run (the outage took the slot) | ≥ 8 every seat | **not run** |
+| 7 Update | electron-updater | alpha.41's own updater, unchanged, installs the native AppImage from a loopback feed, and it carries a made-up Electron folder over (data byte for byte, a `v11` session through the Secret Service) (`packaging/update-path.mjs`). Native N → N+1: whole file (fat LTO moves 67% of chunks; a zstd patch of the program would be 64 KB, written up, not built). Windows/macOS: untested | delta-sized, every OS | Linux path **met**; delta and Windows/macOS **not** |
+| 8 Bugs | 291 fixes | 291 rows: 57 `proptest`, 142 `fast-check`, 92 `not-behavior`; 152 done, 139 todo; 48/48 engine rows shown failing with the bug put back | 291/291 | **not met** (152/291) |
+
+**Removed:** nothing from the Electron app yet. Its TS stays until the Rust app passes every parity row and the
+phone runs on the Rust engine (the phone module wasn't started).
+
+**Still below the top:** the phone's native module (not started); screen reader on Linux is AT-SPI through
+Slint's AccessKit (rows named in the slice), not audited on the full app; Windows IME, WebView2 sign-in and
+macOS WKWebView sign-in unproven (DESKTOP-4SEOA4J's link expired, the MacBook too full to build); the "sign in once
+more" screen after an update that can't carry a session; Electron's app menu (Ctrl+, / Ctrl+R); the judges.
+
+**Try first:**
+1. The native app on the demo: `cargo run -p edunex-desktop --release -- --demo` (or the AppImage from this PR's
+   `package` artifacts), next to `npm run demo`.
+2. Sign in on it with your account (Settings → sign in, or Ctrl+Shift+S): the real window ran once in the spike
+   on Mon night; the app's own flow has only met the pretend sign-in pages.
+3. The update path: `node crates/desktop/packaging/update-path.mjs <folder with a native release>`, then the same
+   on Windows and the Mac once they're linked.
+
+**The real session** from Phase 0 is still in this machine's Secret Service (service `edunex-plus-spike`, users
+`edunex` and `six`). Remove it with `secret-tool clear service edunex-plus-spike username edunex` and the same for
+`six`. No guardrail tripped during the run.
 
 ## Real sign-in (Phase 0, step 6)
 

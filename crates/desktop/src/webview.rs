@@ -694,11 +694,11 @@ fn view(args: &[String]) {
                 if line.trim() == "close" {
                     close = true;
                 } else if let Some(view) = &webview
-                    && serde_json::from_str::<serde_json::Value>(&line).is_ok()
+                    && let Ok(reply) = serde_json::from_str::<serde_json::Value>(&line)
                 {
-                    // Checked as JSON first: only data reaches the page, never script.
+                    // Parsed, then written out again by serde: only data reaches the page, never script.
                     let _ = view.evaluate_script(&format!(
-                        "window.edunexViewer && window.edunexViewer.receive({line})"
+                        "window.edunexViewer && window.edunexViewer.receive({reply})"
                     ));
                 }
             }
