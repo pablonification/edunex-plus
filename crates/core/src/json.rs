@@ -28,6 +28,16 @@ pub fn stringify_sorted(value: &Value) -> String {
     out
 }
 
+/// [`stringify`] written into `out`, after what's there.
+pub fn write<W: Write>(out: &mut W, value: &Value) {
+    write_value(out, value, false);
+}
+
+/// [`stringify_sorted`] written into `out` piece by piece, never as one string (the hash reads it so).
+pub fn write_sorted<W: Write>(out: &mut W, value: &Value) {
+    write_value(out, value, true);
+}
+
 /// `String(number)`: JavaScript's Number::toString for a finite or non-finite `f64`.
 pub fn number_to_string(n: f64) -> String {
     if n.is_nan() {
@@ -72,42 +82,84 @@ pub fn number_to_string(n: f64) -> String {
     out
 }
 
-fn write_number(out: &mut String, n: &serde_json::Number) {
+fn write_number<W: Write>(out: &mut W, n: &serde_json::Number) {
     if let Some(i) = n.as_i64() {
         // Integers beyond 2^53 read into JS as the nearest f64; write them as JS would.
         if i.unsigned_abs() <= 1 << 53 {
-            let _ = write!(out, "{i}");
+            let mut digits = itoa_buf();
+            let _ = out.write_str(itoa(&mut digits, i));
             return;
         }
     }
     let f = n.as_f64().unwrap_or(f64::NAN);
     // JSON.stringify writes non-finite numbers as null.
-    if f.is_finite() {
-        out.push_str(&number_to_string(f));
+    let _ = if f.is_finite() {
+        // A whole number in f64 that fits i64 exactly: as an integer, without the float formatting.
+        if f.fract() == 0.0 && f.abs() < 9_007_199_254_740_992.0 && f != 0.0 {
+            let mut digits = itoa_buf();
+            out.write_str(itoa(&mut digits, f as i64))
+        } else {
+            out.write_str(&number_to_string(f))
+        }
     } else {
-        out.push_str("null");
+        out.write_str("null")
+    };
+}
+
+fn itoa_buf() -> [u8; 24] {
+    [0; 24]
+}
+
+/// An integer in decimal, written into `buf` without allocating.
+fn itoa(buf: &mut [u8; 24], n: i64) -> &str {
+    let mut at = buf.len();
+    let mut rest = n.unsigned_abs();
+    loop {
+        at -= 1;
+        buf[at] = b'0' + (rest % 10) as u8;
+        rest /= 10;
+        if rest == 0 {
+            break;
+        }
     }
+    if n < 0 {
+        at -= 1;
+        buf[at] = b'-';
+    }
+    std::str::from_utf8(&buf[at..]).expect("ascii digits")
 }
 
 /// A JS string literal as `JSON.stringify` writes it (JSON's escapes; nothing else escaped).
-pub fn write_string(out: &mut String, s: &str) {
-    out.push('"');
-    for c in s.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\u{08}' => out.push_str("\\b"),
-            '\u{0c}' => out.push_str("\\f"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if (c as u32) < 0x20 => {
-                let _ = write!(out, "\\u{:04x}", c as u32);
-            }
-            c => out.push(c),
+pub fn write_string<W: Write>(out: &mut W, s: &str) {
+    let _ = out.write_char('"');
+    // Runs of letters that need no escape go out whole.
+    let mut start = 0;
+    for (at, byte) in s.bytes().enumerate() {
+        let escape = match byte {
+            b'"' => "\\\"",
+            b'\\' => "\\\\",
+            0x08 => "\\b",
+            0x0c => "\\f",
+            b'\n' => "\\n",
+            b'\r' => "\\r",
+            b'\t' => "\\t",
+            0..0x20 => "",
+            _ => continue,
+        };
+        if start < at {
+            let _ = out.write_str(&s[start..at]);
+        }
+        start = at + 1;
+        if escape.is_empty() {
+            let _ = write!(out, "\\u{:04x}", byte);
+        } else {
+            let _ = out.write_str(escape);
         }
     }
-    out.push('"');
+    if start < s.len() {
+        let _ = out.write_str(&s[start..]);
+    }
+    let _ = out.write_char('"');
 }
 
 /// A key JS treats as an array index ("0", "17"; not "01" or "-1"): such keys come first in an object.
@@ -123,49 +175,66 @@ fn array_index(key: &str) -> Option<u32> {
 
 /// JS's default sort for strings: by UTF-16 code units.
 pub fn js_cmp(a: &str, b: &str) -> std::cmp::Ordering {
+    // UTF-8's byte order is code point order, which is UTF-16's but for letters past U+FFFF against
+    // U+E000–U+FFFF: only a string with a 4-byte letter needs the slow way.
+    if a.bytes().all(|b| b < 0xf0) && b.bytes().all(|b| b < 0xf0) {
+        return a.cmp(b);
+    }
     a.encode_utf16().cmp(b.encode_utf16())
 }
 
-fn ordered_keys(map: &Map<String, Value>, sorted: bool) -> Vec<&String> {
-    let mut keys: Vec<&String> = map.keys().collect();
+fn ordered_keys(map: &Map<String, Value>, sorted: bool) -> Vec<(&String, &Value)> {
+    let mut keys: Vec<(&String, &Value)> = map.iter().collect();
     if sorted {
-        keys.sort_by(|a, b| js_cmp(a, b));
+        // Already in byte order (as most saved objects are, written sorted): that's JS's order unless a
+        // key holds a letter past U+FFFF. Otherwise sorted here.
+        if keys.iter().any(|(k, _)| k.bytes().any(|b| b >= 0xf0))
+            || keys.windows(2).any(|w| w[0].0 > w[1].0)
+        {
+            keys.sort_by(|a, b| js_cmp(a.0, b.0));
+        }
     } else {
         // Stable: integer-like keys first by value, the rest keep insertion order.
-        keys.sort_by_key(|k| array_index(k).map_or((1, 0), |i| (0, i)));
+        keys.sort_by_key(|(k, _)| array_index(k).map_or((1, 0), |i| (0, i)));
     }
     keys
 }
 
-fn write_value(out: &mut String, value: &Value, sorted: bool) {
-    match value {
-        Value::Null => out.push_str("null"),
-        Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
-        Value::Number(n) => write_number(out, n),
-        Value::String(s) => write_string(out, s),
+fn write_value<W: Write>(out: &mut W, value: &Value, sorted: bool) {
+    let _ = match value {
+        Value::Null => out.write_str("null"),
+        Value::Bool(b) => out.write_str(if *b { "true" } else { "false" }),
+        Value::Number(n) => {
+            write_number(out, n);
+            Ok(())
+        }
+        Value::String(s) => {
+            write_string(out, s);
+            Ok(())
+        }
         Value::Array(items) => {
-            out.push('[');
+            let _ = out.write_char('[');
             for (i, item) in items.iter().enumerate() {
                 if i > 0 {
-                    out.push(',');
+                    let _ = out.write_char(',');
                 }
                 write_value(out, item, sorted);
             }
-            out.push(']');
+            out.write_char(']')
         }
         Value::Object(map) => {
-            out.push('{');
-            for (i, key) in ordered_keys(map, sorted).into_iter().enumerate() {
+            let _ = out.write_char('{');
+            for (i, (key, value)) in ordered_keys(map, sorted).into_iter().enumerate() {
                 if i > 0 {
-                    out.push(',');
+                    let _ = out.write_char(',');
                 }
                 write_string(out, key);
-                out.push(':');
-                write_value(out, &map[key], sorted);
+                let _ = out.write_char(':');
+                write_value(out, value, sorted);
             }
-            out.push('}');
+            out.write_char('}')
         }
-    }
+    };
 }
 
 #[cfg(test)]

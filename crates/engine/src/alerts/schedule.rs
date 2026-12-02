@@ -127,7 +127,7 @@ pub fn schedule_moves(change: &Change<'_>, ctx: &Context<'_>) -> Vec<AlertDraft>
         if known.contains(session.id.as_str()) || session.start <= now {
             continue;
         }
-        if let Some(usual) = marks.moved.get(&session.id) {
+        if let Some(usual) = marks.moved.get(&session.id).map(|moved| &moved.usual) {
             let day = day_start(&week_start(&wib_day(session.start))) + usual.weekday as f64 * DAY;
             let usual_start = day + usual.start * MINUTE;
             let old = when(

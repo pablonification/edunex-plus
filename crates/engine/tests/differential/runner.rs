@@ -5,7 +5,9 @@
 #![allow(dead_code)]
 
 use edunex_core::models::SourceId;
+use edunex_engine::alerts::{LocalZone, ZoneWall};
 use edunex_engine::engine::source_name;
+use edunex_engine::engine::wiring::{Wiring, WiringDeps};
 use edunex_engine::http::transport::{
     FailReason, HttpTransport, NetworkError, Redirect, Request, Response, Transport,
 };
@@ -139,6 +141,9 @@ impl Transport for Wire {
         if let Some(timeout) = request.timeout_ms {
             header(&mut wired, "x-pretend-timeout-ms", timeout.to_string());
         }
+        // The world plays the timeout on its clock: none in real time, where a busy box's slow answer from the
+        // world (one request at a time) would read as the site not answering.
+        wired.timeout_ms = None;
         if request.body.is_some() {
             // Edunex's JSON writes are text, storage uploads bytes.
             let text = request.headers.iter().any(|(n, v)| {
@@ -152,14 +157,16 @@ impl Transport for Wire {
             );
         }
         wired.redirect = Redirect::Manual;
+        let ticket = self.clock.answer_ticket();
         let before = edunex_engine::sync::step_clock::thread_cpu_ns();
         let answer = self.inner.request(&wired);
         HTTP_CPU_NS.fetch_add(
             edunex_engine::sync::step_clock::thread_cpu_ns().saturating_sub(before),
             std::sync::atomic::Ordering::Relaxed,
         );
-        // What runs at once starts before any answer is handled, as in TS.
-        self.clock.hold_answer();
+        // What runs at once starts before any answer is handled, and answers are handled one at a time in
+        // the order they came, as in TS.
+        self.clock.answer_in_turn(ticket);
         let mut response = answer?;
         if response.status == 599
             && let Some(kind) = response.headers.get("x-pretend-network-error")
@@ -249,7 +256,7 @@ pub struct Options {
 }
 
 /// The engine as `startTsEngine` builds it: in-memory disk and keyring, Bahasa Indonesia on a first start,
-/// version 2.0.0-test, randomness at 0.5.
+/// version 2.0.0-test, randomness at 0.5, with its alerts.
 pub fn start_engine(
     world: &World,
     options: &Options,
@@ -265,7 +272,10 @@ pub fn start_engine(
     deps.check_for_updates = options.check_for_updates;
     deps.start_due_only = options.start_due_only;
     deps.quick_refresh = options.quick_refresh;
-    let engine = Engine::new(deps);
+    // With the alerts, the phone channel (unlinked) and the report's outbox, as createEngine builds them; this
+    // computer's clock on WIB, as the TS runner's TZ.
+    let wiring = WiringDeps::new(LocalZone::fixed(7.0 * 3_600_000.0));
+    let (engine, _) = Wiring::engine(deps, wiring);
     let first = storage.read("state.json").ok().flatten().is_none();
     engine.load();
     if first {
@@ -397,7 +407,7 @@ pub fn run_scenario(server: &Server, scenario: &Value) -> Value {
     })
 }
 
-/// Which source a dataset belongs to; None for the app's own (the update notice) and alerts' (not ported).
+/// Which source a dataset belongs to; None for the app's own (the update notice, the alerts).
 pub fn dataset_owner(name: &str) -> Option<Option<SourceId>> {
     match name.split('.').next() {
         Some("edunex") | Some("local") => Some(Some(SourceId::Edunex)),

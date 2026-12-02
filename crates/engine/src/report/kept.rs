@@ -66,8 +66,8 @@ pub struct FeedNotes(Mutex<Notes>);
 
 impl FeedRead for FeedNotes {
     fn saw(&self, page: KeptPage) {
-        // JS's `body.length`: UTF-16 units.
-        if page.body.encode_utf16().count() > MAX_PAGE {
+        // JS's `body.length`: UTF-16 units, never more than UTF-8's bytes (counted only past the limit).
+        if page.body.len() > MAX_PAGE && page.body.encode_utf16().count() > MAX_PAGE {
             return;
         }
         let mut notes = self.0.lock().expect("notes");

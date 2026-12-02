@@ -144,6 +144,10 @@ pub trait SourceContext: Send + Sync {
     fn user_agent(&self) -> String;
     /// A dataset's value as stored (JSON), or None.
     fn get_value(&self, name: &str) -> Option<Value>;
+    /// Hands `read` the dataset's value as stored, in place (no copy where the store allows it).
+    fn read_value(&self, name: &str, read: &mut dyn FnMut(Option<&Value>)) {
+        read(self.get_value(name).as_ref());
+    }
     /// Stores a fresh value; true when it changed. `skipped`: the rows of its page the reader left out,
     /// kept in "<source>.skipped"; none clears what an earlier read left out.
     fn set_value(
@@ -157,6 +161,11 @@ pub trait SourceContext: Send + Sync {
     fn feed(&self, feed: Feed);
     /// Runs matching feeds soon (a new term, a press in the SIX window); doesn't wait for them.
     fn run_now(&self, matches: Box<dyn Fn(&str) -> bool + Send + Sync>);
+    /// Runs matching feeds now and returns once they're done: TS's `await context.runNow(…)` (a run that
+    /// needs the courses or the account another feed reads). Without a scheduler, as [`Self::run_now`].
+    fn run_now_and_wait(&self, matches: Box<dyn Fn(&str) -> bool + Send + Sync>) {
+        self.run_now(matches);
+    }
     /// The line every source shares for one website ("six.itb.ac.id").
     fn pace(&self, site: &str) -> Line;
     /// This context for one feed run: what it stores is noted for that run.
@@ -176,7 +185,11 @@ pub trait Datasets {
 
 impl<C: SourceContext + ?Sized> Datasets for C {
     fn get<D: Dataset>(&self) -> Option<D::Value> {
-        serde_json::from_value(self.get_value(D::NAME)?).ok()
+        let mut out = None;
+        self.read_value(D::NAME, &mut |value| {
+            out = value.and_then(|v| <D::Value as serde::Deserialize>::deserialize(v).ok());
+        });
+        out
     }
 
     fn set<D: Dataset>(

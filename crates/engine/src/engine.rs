@@ -1430,6 +1430,10 @@ impl SourceContext for EngineContext {
         self.engine.inner.store.get_value(name)
     }
 
+    fn read_value(&self, name: &str, read: &mut dyn FnMut(Option<&Value>)) {
+        self.engine.inner.store.read_value(name, read);
+    }
+
     fn set_value(
         &self,
         name: &str,
@@ -1504,6 +1508,15 @@ impl SourceContext for EngineContext {
             .inner
             .scheduler
             .run_soon(|name| source_of(name) == Some(source) && matches(name));
+    }
+
+    fn run_now_and_wait(&self, matches: Box<dyn Fn(&str) -> bool + Send + Sync>) {
+        // Awaited, as TS's `await context.runNow(…)`: the caller reads what those feeds stored.
+        let source = self.source;
+        self.engine
+            .inner
+            .scheduler
+            .run_now(|name| source_of(name) == Some(source) && matches(name));
     }
 
     fn pace(&self, site: &str) -> Line {

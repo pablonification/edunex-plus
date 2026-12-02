@@ -179,9 +179,22 @@ impl DatasetStore {
         self.inner().find(name).map(|p| p.value.clone())
     }
 
+    /// Hands `read` a dataset's value as saved, in place (the store is held meanwhile: `read` must be quick
+    /// and never touch the store).
+    pub fn read_value(&self, name: &str, read: &mut dyn FnMut(Option<&Value>)) {
+        let inner = self.inner();
+        read(inner.sets.iter().find(|p| p.name == name).map(|p| &p.value));
+    }
+
     /// A dataset's value in its Rust shape.
     pub fn get<D: Dataset>(&self) -> Option<Result<D::Value, serde_json::Error>> {
-        self.get_value(D::NAME).map(serde_json::from_value)
+        // Read from the stored value in place, never copied first.
+        let inner = self.inner();
+        inner
+            .sets
+            .iter()
+            .find(|p| p.name == D::NAME)
+            .map(|p| <D::Value as serde::Deserialize>::deserialize(&p.value))
     }
 
     /// When the dataset was last read from its source, changed or not.
@@ -249,21 +262,29 @@ impl DatasetStore {
         self.inner().sets.clone()
     }
 
-    /// The file's text, as TS writes it: `JSON.stringify({ format: 1, ...stamp, ...payload })`.
+    /// The file's text, as TS writes it: `JSON.stringify({ format: 1, ...stamp, ...payload })`. Written
+    /// straight out, the value never copied.
     pub fn file_text(&self, payload: &DatasetPayload) -> String {
-        let mut file = Map::new();
-        file.insert("format".into(), FORMAT.into());
+        use std::fmt::Write;
+        let mut out = String::with_capacity(256);
+        let _ = write!(out, "{{\"format\":{FORMAT}");
         if let Some(shapes) = &self.shapes {
-            file.insert("shapes".into(), shapes.clone().into());
+            out.push_str(",\"shapes\":");
+            json::write_string(&mut out, shapes);
         }
-        file.insert("name".into(), payload.name.clone().into());
-        file.insert("value".into(), payload.value.clone());
-        file.insert(
-            "fetchedAt".into(),
-            serde_json::Number::from_f64(payload.fetched_at).map_or(Value::Null, Value::Number),
-        );
-        file.insert("hash".into(), payload.hash.clone().into());
-        json::stringify(&Value::Object(file))
+        out.push_str(",\"name\":");
+        json::write_string(&mut out, &payload.name);
+        out.push_str(",\"value\":");
+        json::write(&mut out, &payload.value);
+        out.push_str(",\"fetchedAt\":");
+        match serde_json::Number::from_f64(payload.fetched_at) {
+            Some(n) => json::write(&mut out, &Value::Number(n)),
+            None => out.push_str("null"),
+        }
+        out.push_str(",\"hash\":");
+        json::write_string(&mut out, &payload.hash);
+        out.push('}');
+        out
     }
 
     fn save(&self, payload: &DatasetPayload) -> io::Result<()> {

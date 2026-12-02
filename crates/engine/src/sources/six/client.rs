@@ -82,9 +82,11 @@ fn label(path: &str) -> String {
 }
 
 /// One status read under way: whoever asks meanwhile waits for it (TS's shared promise). When it lands, its
-/// waiters get it one at a time in the order they began waiting, each let go as far as it can on the clock
-/// before the next ([`Clock::settle`]): TS resumes a promise's awaiters in that order, and what each asks
-/// next (its pages in SIX's line) lands in that order too.
+/// waiters get it one at a time, each let go as far as it can on the clock before the next
+/// ([`Clock::settle`]), in TS's order: an answer in the order they began waiting (each goes on to its next
+/// page at the same depth of TS's microtasks); a failure by how many async functions it passes through on
+/// its way up to the feed's run (`depth`), then by when they began waiting, and each such run ends in that
+/// turn ([`crate::sync::scheduler::ends_in_turn`]), which is the order TS plans their retries in.
 #[derive(Default)]
 struct Flight {
     state: Mutex<FlightState>,
@@ -94,26 +96,30 @@ struct Flight {
 #[derive(Default)]
 struct FlightState {
     done: Option<Result<StatusPage, EngineError>>,
-    /// Tickets handed out to waiters, in the order they came.
-    waiting: u64,
-    /// Waiters let go so far: every ticket up to this one.
-    let_go: u64,
+    /// Each waiter's depth, by ticket (ticket n at n - 1).
+    waiting: Vec<u8>,
+    /// Tickets let go so far.
+    let_go: Vec<bool>,
 }
 
 impl Flight {
     /// A place in the queue of waiters. Taken while the flight is still the one being read.
-    fn join(&self) -> u64 {
+    fn join(&self, depth: u8) -> usize {
         let mut state = self.state.lock().expect("flight");
-        state.waiting += 1;
-        state.waiting
+        state.waiting.push(depth);
+        state.let_go.push(false);
+        state.waiting.len() - 1
     }
 
-    fn wait(&self, ticket: u64) -> Result<StatusPage, EngineError> {
+    fn wait(&self, ticket: usize) -> Result<StatusPage, EngineError> {
         let mut state = self.state.lock().expect("flight");
         loop {
             if let Some(result) = &state.done
-                && state.let_go >= ticket
+                && state.let_go[ticket]
             {
+                if result.is_err() {
+                    crate::sync::scheduler::ends_in_turn();
+                }
                 return result.clone();
             }
             state = self.over.wait(state).expect("flight");
@@ -122,17 +128,24 @@ impl Flight {
 
     /// Hands the result to every waiter, in order. No one joins any more (the flight is no longer listed).
     fn finish(&self, result: Result<StatusPage, EngineError>, clock: &dyn Clock) {
-        let waiting = {
+        let order: Vec<usize> = {
             let mut state = self.state.lock().expect("flight");
+            let mut order: Vec<usize> = (0..state.waiting.len()).collect();
+            if result.is_err() {
+                order.sort_by_key(|&ticket| state.waiting[ticket]);
+            }
             state.done = Some(result);
-            state.waiting
+            order
         };
-        for ticket in 1..=waiting {
-            self.state.lock().expect("flight").let_go = ticket;
+        if !order.is_empty() {
+            clock.starting();
+        }
+        for &ticket in &order {
+            self.state.lock().expect("flight").let_go[ticket] = true;
             self.over.notify_all();
             clock.settle();
         }
-        if waiting > 0 {
+        if !order.is_empty() {
             clock.settled();
         }
     }
@@ -210,7 +223,7 @@ impl SixClient {
         let (flight, ticket) = {
             let mut reading = self.known.reading.lock().expect("known");
             match &*reading {
-                Some(flight) => (flight.clone(), Some(flight.join())),
+                Some(flight) => (flight.clone(), Some(flight.join(0))),
                 None => {
                     let flight = Arc::new(Flight::default());
                     *reading = Some(flight.clone());
@@ -222,6 +235,8 @@ impl SixClient {
             return flight.wait(ticket);
         }
         let result = self.read_status();
+        // Read at once (SIX's line paused): the others asking meanwhile still join it, as in TS.
+        self.clock.hold_result();
         *self.known.reading.lock().expect("known") = None;
         flight.finish(result.clone(), self.clock.as_ref());
         result
@@ -405,11 +420,15 @@ impl SixPages for SixClient {
     /// Who is signed in. While the status page is being read, what it says (a new term) rather than what
     /// was known.
     fn who(&self) -> Result<SixIdentity, EngineError> {
+        self.who_within(0)
+    }
+
+    fn who_within(&self, depth: u8) -> Result<SixIdentity, EngineError> {
         let waiting = {
             let reading = self.known.reading.lock().expect("known");
             reading
                 .as_ref()
-                .map(|flight| (flight.clone(), flight.join()))
+                .map(|flight| (flight.clone(), flight.join(depth)))
         };
         if let Some((flight, ticket)) = waiting {
             flight.wait(ticket)?;

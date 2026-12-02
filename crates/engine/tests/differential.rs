@@ -26,14 +26,8 @@ use runner::{Server, compare_partial, jiti, registered, repo_root, run_scenario}
 use serde_json::Value;
 
 /// Scenarios whose run can come out in another order for a reason known and outside this runner: played and
-/// said, not failed. Each names what would fix it.
-const KNOWN: &[(&str, &str)] = &[(
-    "six-rate-limit",
-    "after SIX's pause the record feeds waiting on the status read now go in the order they began waiting \
-     (six/client.rs Flight), but TS's six.curriculum asks who() one async function deeper (fetchCurriculum), so \
-     its microtasks put the curriculum list after KRS and the bills; Rust lets it go first. Fix: a waiter that \
-     TS reaches through more awaits joins behind the others (a depth on Flight's tickets)",
-)];
+/// said, not failed. Each names what would fix it. None now.
+const KNOWN: &[(&str, &str)] = &[];
 
 #[test]
 #[ignore = "starts the pretend world in Node"]

@@ -116,7 +116,8 @@ pub fn fetch_curriculum(
     pages: &dyn SixPages,
     skipped: &Skipped,
 ) -> Result<Option<Curriculum>, EngineError> {
-    let who = pages.who()?;
+    // fetchCurriculum: one async function below the feed's run.
+    let who = pages.who_within(1)?;
     let list =
         curriculum::read_curriculum_list(&pages.page(&paths::curricula(&who), false)?, skipped)?;
     let mut in_force: Vec<&curriculum::CurriculumListEntry> =
@@ -165,7 +166,7 @@ pub fn fetch_syllabus(pages: &dyn SixPages, course_id: &str) -> Result<Syllabus,
         ));
     }
     syllabus::read_syllabus(
-        &pages.page(&paths::syllabus(&pages.who()?, course_id), false)?,
+        &pages.page(&paths::syllabus(&pages.who_within(1)?, course_id), false)?,
         course_id,
     )
 }

@@ -221,8 +221,11 @@ fn list(value: &Value) -> &[Value] {
 /// The courses a run reads for: the courses feed's read when there is one, else one more read of the list.
 fn courses(context: &dyn SourceContext, client: &EdunexClient) -> Result<Vec<Course>, EngineError> {
     if context.get::<ds::EdunexCourses>().is_none() {
-        context.run_now(Box::new(|feed| feed == "edunex.courses"));
+        context.run_now_and_wait(Box::new(|feed| feed == "edunex.courses"));
     }
+    // TS awaits `courses`, an async function: the run goes on a moment later, once the runs started with it
+    // have reached Edunex's line.
+    context.clock().hold_result();
     match context.get::<ds::EdunexCourses>() {
         Some(courses) => Ok(courses),
         None => fetch_courses(client),

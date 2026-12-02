@@ -260,7 +260,11 @@ impl<N: Network> HttpTransport<N> {
 
 impl<N: Network> Transport for HttpTransport<N> {
     fn request(&self, request: &Request) -> Result<Response, NetworkError> {
-        let routed = self.route(request);
+        // Not routed: sent as it is, not copied.
+        let routed = match self.pretend {
+            Some(_) => std::borrow::Cow::Owned(self.route(request)),
+            None => std::borrow::Cow::Borrowed(request),
+        };
         wall(&routed)?;
         let mut response = self.network.send(&routed)?;
         // Callers compare the final URL with what they asked for (a network sign-in answering for a site):
@@ -284,6 +288,41 @@ pub struct UreqNetwork {
 /// The most of an answer read (a SIX page is well under 1 MB; Edunex's largest lists a few).
 const MAX_BODY: u64 = 64 * 1024 * 1024;
 
+/// ureq's resolver, but an address that's already an IP (the pretend world's `127.0.0.1`) is used as it is.
+/// ureq resolves before every request, even one that reuses a kept connection, and with a time limit set
+/// (the engine always sets one) its resolver starts a thread per request to honour it.
+#[derive(Debug, Default)]
+struct IpFirst(ureq::unversioned::resolver::DefaultResolver);
+
+impl ureq::unversioned::resolver::Resolver for IpFirst {
+    fn resolve(
+        &self,
+        uri: &ureq::http::Uri,
+        config: &ureq::config::Config,
+        timeout: ureq::unversioned::transport::NextTimeout,
+    ) -> Result<ureq::unversioned::resolver::ResolvedSocketAddrs, ureq::Error> {
+        let literal = uri.host().and_then(|host| {
+            host.trim_start_matches('[')
+                .trim_end_matches(']')
+                .parse::<std::net::IpAddr>()
+                .ok()
+        });
+        let port = uri.port_u16().or(match uri.scheme_str() {
+            Some("http") => Some(80),
+            Some("https") => Some(443),
+            _ => None,
+        });
+        match (literal, port) {
+            (Some(ip), Some(port)) => {
+                let mut addrs = self.empty();
+                addrs.push(std::net::SocketAddr::new(ip, port));
+                Ok(addrs)
+            }
+            _ => self.0.resolve(uri, config, timeout),
+        }
+    }
+}
+
 impl UreqNetwork {
     pub fn new(user_agent: Option<&str>) -> Self {
         let config = ureq::Agent::config_builder()
@@ -292,7 +331,11 @@ impl UreqNetwork {
             .max_redirects_will_error(false)
             .build();
         Self {
-            agent: config.into(),
+            agent: ureq::Agent::with_parts(
+                config,
+                ureq::unversioned::transport::DefaultConnector::default(),
+                IpFirst::default(),
+            ),
             user_agent: user_agent.map(String::from),
         }
     }
@@ -353,7 +396,7 @@ impl Network for UreqNetwork {
         let sent = match &request.body {
             Some(body) => self
                 .agent
-                .run(self.configure(builder.body(body.clone()).map_err(invalid)?, request)),
+                .run(self.configure(builder.body(body.as_slice()).map_err(invalid)?, request)),
             None => self
                 .agent
                 .run(self.configure(builder.body(()).map_err(invalid)?, request)),
@@ -371,13 +414,16 @@ impl Network for UreqNetwork {
                 )
             })
             .collect();
-        let body = response
+        // Bytes, then checked as UTF-8 in one pass (a bad byte read as U+FFFD, as before): ureq's own lossy
+        // reading decodes as it goes, which costs more than the rest of a request on a large answer.
+        let bytes = response
             .body_mut()
             .with_config()
             .limit(MAX_BODY)
-            .lossy_utf8(true)
-            .read_to_string()
+            .read_to_vec()
             .map_err(fail)?;
+        let body = String::from_utf8(bytes)
+            .unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned());
         Ok(Response {
             status,
             headers,

@@ -91,10 +91,7 @@ pub fn text_of(node: Node<'_>) -> String {
 
 /// The rows of this table itself, not of tables nested in its cells, with or without thead and tbody.
 pub fn rows_of<'d>(table: Node<'d>) -> Vec<Node<'d>> {
-    table
-        .find("tr")
-        .filter(|tr| tr.closest("table") == Some(table))
-        .to_vec()
+    table.find_tag_outside("tr", "table")
 }
 
 /// A row as the Student would find it on SIX: its cells' text, the empty ones left out.

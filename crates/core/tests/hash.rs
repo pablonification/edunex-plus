@@ -61,7 +61,43 @@ fn reversed(value: &Value) -> Value {
     }
 }
 
+/// The hash the slow way: the sorted JSON as one string, then cyrb53 over its UTF-16 units.
+fn hash_of_string(value: &Value) -> String {
+    let units: Vec<u16> = edunex_core::json::stringify_sorted(value)
+        .encode_utf16()
+        .collect();
+    let (mut h1, mut h2): (u32, u32) = (0xdeadbeef, 0x41c6ce57);
+    for &ch in &units {
+        h1 = (h1 ^ ch as u32).wrapping_mul(2654435761);
+        h2 = (h2 ^ ch as u32).wrapping_mul(1597334677);
+    }
+    h1 = (h1 ^ (h1 >> 16)).wrapping_mul(2246822507) ^ (h2 ^ (h2 >> 13)).wrapping_mul(3266489909);
+    h2 = (h2 ^ (h2 >> 16)).wrapping_mul(2246822507) ^ (h1 ^ (h1 >> 13)).wrapping_mul(3266489909);
+    let base36 = |mut n: u64| {
+        let mut out = Vec::new();
+        loop {
+            out.push(b"0123456789abcdefghijklmnopqrstuvwxyz"[(n % 36) as usize]);
+            n /= 36;
+            if n == 0 {
+                break;
+            }
+        }
+        out.reverse();
+        String::from_utf8(out).unwrap()
+    };
+    format!(
+        "{}-{}",
+        base36(units.len() as u64),
+        base36(4294967296 * (2097151 & h2 as u64) + h1 as u64)
+    )
+}
+
 proptest! {
+    #[test]
+    fn streamed_hash_is_the_strings_hash(value in json()) {
+        prop_assert_eq!(hash_of(&value), hash_of_string(&value));
+    }
+
     #[test]
     fn key_order_never_changes_the_hash(value in json()) {
         prop_assert_eq!(hash_of(&value), hash_of(&reversed(&value)));

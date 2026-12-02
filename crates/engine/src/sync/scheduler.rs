@@ -18,6 +18,27 @@ pub static MEASURE_RUNS: std::sync::atomic::AtomicBool = std::sync::atomic::Atom
 /// The CPU time feed runs took on their own threads (ns), while [`MEASURE_RUNS`] is set.
 pub static RUN_CPU_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
+thread_local! {
+    /// Set on a run's thread when it ends by a failure handed down to it in TS's order ([`ends_in_turn`]).
+    static ENDS_IN_TURN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Says this run (on this thread) is failing because a read it waited on failed, handed to it in its turn
+/// among the others waiting: its next run is then planned by when it ended, not by when it started. TS's
+/// runs failing together end in the order the failure reaches each (fewer async functions in between
+/// first), and that's the order their retries go in.
+pub fn ends_in_turn() {
+    ENDS_IN_TURN.with(|e| e.set(true));
+}
+
+/// A thread named for its part (a profile tells a feed's run from a turn's starting by it).
+fn spawn(name: &str, work: impl FnOnce() + Send + 'static) {
+    std::thread::Builder::new()
+        .name(name.into())
+        .spawn(work)
+        .expect("a thread");
+}
+
 pub const FIRST_RETRY_MS: Millis = 30_000;
 pub const MAX_BACKOFF_MS: Millis = 15 * 60_000;
 
@@ -241,7 +262,7 @@ impl Scheduler {
         self.shared.clock.set_timeout(
             0,
             Box::new(move || {
-                std::thread::spawn(move || me.in_turns(due, None));
+                spawn("turns", move || me.in_turns(due, None));
             }),
         );
     }
@@ -275,7 +296,7 @@ impl Scheduler {
         let ids = self.queue(matches);
         let (started, first) = std::sync::mpsc::channel();
         let me = self.clone();
-        std::thread::spawn(move || me.in_turns(ids, Some(started)));
+        spawn("turns", move || me.in_turns(ids, Some(started)));
         let _ = first.recv();
     }
 
@@ -332,7 +353,10 @@ impl Scheduler {
             for (_, feeds) in by_source {
                 // TS starts each source's first turn in order before any of them waits.
                 let (first, begun) = std::sync::mpsc::channel();
-                scope.spawn(move || self.source_in_turns(&feeds, first));
+                std::thread::Builder::new()
+                    .name("turns".into())
+                    .spawn_scoped(scope, move || self.source_in_turns(&feeds, first))
+                    .expect("a thread");
                 let _ = begun.recv();
             }
             if let Some(started) = started {
@@ -361,6 +385,9 @@ impl Scheduler {
                 this_turn.sort_by_key(|(every, _)| *every);
                 this_turn.into_iter().map(|(_, id)| id).collect()
             };
+            if !this_turn.is_empty() {
+                self.shared.clock.starting();
+            }
             for id in &this_turn {
                 let run = {
                     let mut state = self.state();
@@ -459,17 +486,19 @@ impl Scheduler {
         let run = feed.spec.run.clone();
         let begun = self.shared.clock.mark();
         let (me, done) = (self.clone(), running.clone());
-        std::thread::spawn(move || {
+        spawn("feed", move || {
             use std::sync::atomic::Ordering;
             let measure = MEASURE_RUNS.load(Ordering::Relaxed);
-            let before = if measure {
-                super::step_clock::thread_cpu_ns()
-            } else {
-                0
+            // Less the step clock's own waiting on this thread (a bench's clock, not the engine's work).
+            let here = || {
+                super::step_clock::thread_cpu_ns().saturating_sub(super::step_clock::clock_ns_here())
             };
+            let before = if measure { here() } else { 0 };
+            ENDS_IN_TURN.with(|e| e.set(false));
             let result = run();
+            let in_turn = ENDS_IN_TURN.with(|e| e.replace(false)) && result.is_err();
             if measure {
-                let spent = super::step_clock::thread_cpu_ns().saturating_sub(before);
+                let spent = here().saturating_sub(before);
                 RUN_CPU_NS.fetch_add(spent, Ordering::Relaxed);
             }
             let mut state = me.state();
@@ -497,7 +526,12 @@ impl Scheduler {
                 && started
             {
                 let delay = delay_after(every, jitter, failures, (me.shared.random)());
-                me.plan_ordered(&mut state, id, delay, begun);
+                let order = if in_turn {
+                    me.shared.clock.mark()
+                } else {
+                    begun
+                };
+                me.plan_ordered(&mut state, id, delay, order);
             }
             drop(state);
             done.finish();

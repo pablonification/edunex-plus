@@ -210,7 +210,8 @@ pub fn read_schedule(
     early: Option<Early<'_>>,
 ) -> Result<Schedule, EngineError> {
     let skipped = Skipped::new();
-    let who = pages.who()?;
+    // readSchedule: one async function below the feed's run.
+    let who = pages.who_within(1)?;
     let base = paths::timetable(&who);
     let this_month = wib_month(now);
     // The meetings of both months as one list: a month with one meeting it can't read isn't the page changing.

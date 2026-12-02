@@ -30,8 +30,16 @@ pub trait Clock: Send + Sync {
     /// settle until [`Clock::settled`], answers wait: TS handles an answer only once what runs at once has
     /// started.
     fn settle(&self) {}
+    /// About to start things in order ([`Clock::settle`] after each): answers and held results wait from
+    /// now, not only from the first settle, so a run quick to reach its first wait can't slip ahead.
+    fn starting(&self) {}
     /// Done starting things in order: answers held meanwhile go on.
     fn settled(&self) {}
+    /// Where TS awaits something already done (an async helper that returned at once, a failure that needed
+    /// no request): on the step clock, while runs are being started in order ([`Clock::settle`]), the caller
+    /// waits until they all have, then goes on in its turn among those held so, as TS's microtasks resume
+    /// after the code that started them. Nothing on the computer's clock.
+    fn hold_result(&self) {}
 }
 
 /// The computer's clock.

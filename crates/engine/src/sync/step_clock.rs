@@ -33,6 +33,60 @@ struct Inner {
     /// CPU time (ns) the clock's own settling spent on threads other than the driver's, so a bench can
     /// leave it out of the engine's.
     settle_ns: AtomicU64,
+    /// Results held while runs were being started ([`Clock::hold_result`]), let go one at a time in the
+    /// order they were held, before any answer: TS's microtasks run before its next I/O callback.
+    held: Mutex<Answers>,
+    /// Answers handled one at a time, in the order their requests went out ([`StepClock::answer_ticket`]).
+    answers: Mutex<Answers>,
+    /// Told when an answer's turn comes.
+    answer_turn: Condvar,
+}
+
+#[derive(Default)]
+struct Answers {
+    /// Tickets handed out so far (the first is 1).
+    sent: u64,
+    /// The ticket whose answer is handled next.
+    next: u64,
+    /// Tickets given up without an answer handled (their turn is skipped).
+    dropped: std::collections::BTreeSet<u64>,
+}
+
+impl Answers {
+    fn waiting(&self) -> bool {
+        self.next <= self.sent
+    }
+}
+
+impl Answers {
+    fn pass(&mut self) {
+        self.next += 1;
+        while self.dropped.remove(&self.next) {
+            self.next += 1;
+        }
+    }
+}
+
+/// A request's place among the answers ([`StepClock::answer_ticket`]); one dropped unused gives up its turn.
+pub struct AnswerTicket {
+    inner: Arc<Inner>,
+    ticket: u64,
+    used: bool,
+}
+
+impl Drop for AnswerTicket {
+    fn drop(&mut self) {
+        if self.used {
+            return;
+        }
+        let mut answers = self.inner.answers.lock().unwrap_or_else(|e| e.into_inner());
+        if answers.next == self.ticket {
+            answers.pass();
+        } else {
+            answers.dropped.insert(self.ticket);
+        }
+        self.inner.answer_turn.notify_all();
+    }
 }
 
 /// (due, asked for at, order, seq): entries due at once go in the order they were asked for, as TS's timers
@@ -69,6 +123,23 @@ impl Drop for Busy {
     }
 }
 
+thread_local! {
+    /// The clock's own work done on this thread so far (ns): a bench leaves it out of a run's CPU.
+    static CLOCK_NS_HERE: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// CPU time (ns) the step clock's own waiting has taken on this thread so far.
+pub fn clock_ns_here() -> u64 {
+    CLOCK_NS_HERE.with(|c| c.get())
+}
+
+impl Inner {
+    fn settled_for(&self, spent: u64) {
+        self.settle_ns.fetch_add(spent, Ordering::Relaxed);
+        CLOCK_NS_HERE.with(|c| c.set(c.get() + spent));
+    }
+}
+
 impl StepClock {
     pub fn new(now: Millis) -> Self {
         Self {
@@ -81,6 +152,15 @@ impl StepClock {
                 settling: Mutex::default(),
                 settled: Condvar::new(),
                 settle_ns: AtomicU64::new(0),
+                held: Mutex::new(Answers {
+                    next: 1,
+                    ..Answers::default()
+                }),
+                answers: Mutex::new(Answers {
+                    next: 1,
+                    ..Answers::default()
+                }),
+                answer_turn: Condvar::new(),
             }),
         }
     }
@@ -148,12 +228,54 @@ impl StepClock {
     }
 
     /// Holds an answer that came back while work is still being started in order ([`Timers::settle`]), as
-    /// TS handles an answer only once what runs at once has started: the wire calls it with each answer.
+    /// TS handles an answer only once what runs at once has started.
     pub fn hold_answer(&self) {
         let mut settling = self.inner.settling.lock().expect("settling");
         while !settling.is_empty() {
             settling = self.inner.settled.wait(settling).expect("settling");
         }
+    }
+
+    /// A request's place among the answers, taken as it goes out: the pretend world answers one request at
+    /// a time in the order they came, and TS handles answers one at a time in the order they arrive, each
+    /// going as far as it can before the next ([`StepClock::answer_in_turn`]).
+    pub fn answer_ticket(&self) -> AnswerTicket {
+        let mut answers = self.inner.answers.lock().expect("answers");
+        answers.sent += 1;
+        AnswerTicket {
+            inner: self.inner.clone(),
+            ticket: answers.sent,
+            used: false,
+        }
+    }
+
+    /// Holds an answer until it's handled as TS would: once what runs at once has started
+    /// ([`StepClock::hold_answer`]), after the answers to requests that went out before it, each of those
+    /// gone as far as it can first.
+    pub fn answer_in_turn(&self, mut ticket: AnswerTicket) {
+        self.hold_answer();
+        // Results held for the runs being started go first, as TS's microtasks do.
+        {
+            let mut held = self.inner.held.lock().expect("held");
+            while held.waiting() {
+                held = self.inner.answer_turn.wait(held).expect("held");
+            }
+        }
+        {
+            let mut answers = self.inner.answers.lock().expect("answers");
+            while answers.next != ticket.ticket {
+                answers = self.inner.answer_turn.wait(answers).expect("answers");
+            }
+        }
+        // The answer before this one has gone as far as it can (the clock's own work: not the engine's).
+        let before = thread_cpu_ns();
+        self.wait_quiet(true);
+        let spent = thread_cpu_ns().saturating_sub(before);
+        self.inner.settled_for(spent);
+        ticket.used = true;
+        let mut answers = self.inner.answers.lock().expect("answers");
+        answers.pass();
+        self.inner.answer_turn.notify_all();
     }
 
     /// Waits until nothing runs: no thread runnable but the caller, and for the driver nothing in flight and
@@ -228,7 +350,44 @@ impl Clock for StepClock {
         }
         self.wait_quiet(true);
         let spent = thread_cpu_ns().saturating_sub(before);
-        self.inner.settle_ns.fetch_add(spent, Ordering::Relaxed);
+        self.inner.settled_for(spent);
+    }
+
+    fn starting(&self) {
+        if let Some(me) = current_tid() {
+            self.inner.settling.lock().expect("settling").insert(me);
+        }
+    }
+
+    fn hold_result(&self) {
+        // Work in flight while held: the clock doesn't move on meanwhile (its own wait below sleeps a moment
+        // at a time, and must not read as everything being done).
+        let _busy = self.busy();
+        let ticket = {
+            let settling = self.inner.settling.lock().expect("settling");
+            if settling.is_empty() {
+                // Nothing being started: nothing could go before it.
+                return;
+            }
+            let mut held = self.inner.held.lock().expect("held");
+            held.sent += 1;
+            held.sent
+        };
+        self.hold_answer();
+        {
+            let mut held = self.inner.held.lock().expect("held");
+            while held.next != ticket {
+                held = self.inner.answer_turn.wait(held).expect("held");
+            }
+        }
+        // The one held before this has gone as far as it can (the clock's own work: not the engine's).
+        let before = thread_cpu_ns();
+        self.wait_quiet(true);
+        let spent = thread_cpu_ns().saturating_sub(before);
+        self.inner.settled_for(spent);
+        let mut held = self.inner.held.lock().expect("held");
+        held.pass();
+        self.inner.answer_turn.notify_all();
     }
 
     fn settled(&self) {
@@ -272,10 +431,15 @@ thread_local! {
     static TID: Option<u32> = read_tid();
 }
 
+#[cfg(target_os = "linux")]
 fn read_tid() -> Option<u32> {
-    // "/proc/thread-self" links to "<pid>/task/<tid>".
-    let link = std::fs::read_link("/proc/thread-self").ok()?;
-    link.file_name()?.to_str()?.parse().ok()
+    // SAFETY: gettid takes nothing and can't fail.
+    Some(unsafe { libc::gettid() } as u32)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn read_tid() -> Option<u32> {
+    None
 }
 
 /// This thread's id as the kernel knows it (Linux), for telling it apart in `/proc`.
@@ -283,12 +447,23 @@ pub fn current_tid() -> Option<u32> {
     TID.with(|tid| *tid)
 }
 
-/// CPU time this thread has used, in ns (Linux; 0 elsewhere).
+/// CPU time this thread has used, in ns (0 where there's no thread CPU clock).
+#[cfg(unix)]
 pub fn thread_cpu_ns() -> u64 {
-    std::fs::read_to_string("/proc/thread-self/schedstat")
-        .ok()
-        .and_then(|text| text.split_whitespace().next()?.parse().ok())
-        .unwrap_or(0)
+    // SAFETY: clock_gettime only writes the struct it's given.
+    let time = unsafe {
+        let mut time: libc::timespec = std::mem::zeroed();
+        if libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut time) != 0 {
+            return 0;
+        }
+        time
+    };
+    time.tv_sec as u64 * 1_000_000_000 + time.tv_nsec as u64
+}
+
+#[cfg(not(unix))]
+pub fn thread_cpu_ns() -> u64 {
+    0
 }
 
 /// Whether any thread of this process but `ignore` can run (or waits on the disk).
@@ -308,14 +483,35 @@ fn anyone_runnable(ignore: &HashSet<u32>) -> bool {
         if ignore.contains(&tid) {
             continue;
         }
-        let Ok(stat) = std::fs::read_to_string(task.path().join("stat")) else {
+        // The first few fields are enough, read into the stack ("/proc/self/task/<tid>/stat").
+        let mut path = [0u8; 48];
+        let mut at = 0;
+        for part in [
+            b"/proc/self/task/".as_slice(),
+            task.file_name().as_encoded_bytes(),
+            b"/stat",
+        ] {
+            path[at..at + part.len()].copy_from_slice(part);
+            at += part.len();
+        }
+        let Ok(path) = std::str::from_utf8(&path[..at]) else {
             continue;
         };
-        // "tid (name) S ...": the name may hold spaces and parentheses, so the state follows the last ')'.
+        let mut buf = [0u8; 160];
+        let Ok(read) = std::fs::File::open(path).and_then(|mut f| {
+            use std::io::Read;
+            f.read(&mut buf)
+        }) else {
+            continue;
+        };
+        let stat = &buf[..read];
+        // "tid (name) S ...": the name may hold spaces and parentheses, so the state follows the last ')'
+        // (a thread's name is at most 15 bytes, so it's within what was read).
         let state = stat
-            .rfind(')')
-            .and_then(|at| stat[at + 1..].trim_start().chars().next());
-        if matches!(state, Some('R' | 'D')) {
+            .iter()
+            .rposition(|&b| b == b')')
+            .and_then(|at| stat[at + 1..].iter().find(|b| !b.is_ascii_whitespace()));
+        if matches!(state, Some(b'R' | b'D')) {
             return true;
         }
     }
