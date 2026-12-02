@@ -20,7 +20,7 @@ pub mod world;
 use crate::ui::{course_color, model};
 use crate::vm::{self, Lang};
 use crate::{
-    AlertGroupData, AlertRowData, AppWindow, ChipData, LicenceData, PreviewCourseData, ProblemData,
+    AlertGroupData, AlertRowData, AppWindow, SettingChipData, LicenceData, PreviewCourseData, ProblemData,
     Route, SearchGroupData, SearchRowData, SettingGroupData, SettingRowData, ShellPage,
     SourceRowData, Theme, WayData,
 };
@@ -514,7 +514,7 @@ fn row_data(r: &settings::Row, w: &Words) -> SettingRowData {
             d.chips = model(
                 chips
                     .iter()
-                    .map(|(label, on)| ChipData { label: s(label), on: *on })
+                    .map(|(label, on)| SettingChipData { label: s(label), on: *on })
                     .collect(),
             );
         }
