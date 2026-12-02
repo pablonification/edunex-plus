@@ -14,7 +14,7 @@
 use edunex_core::models::SourceId;
 use edunex_engine::http::transport::{FailReason, NetworkError, Request, Response, Transport};
 use edunex_engine::store::{MemoryStorage, MemoryVault, Vault};
-use edunex_engine::sync::StepClock;
+use edunex_engine::sync::RealTimers;
 use edunex_engine::{Engine, EngineDeps};
 use serde_json::json;
 use std::io::{BufRead, BufReader};
@@ -146,7 +146,7 @@ fn one_sign_in_captures_edunex_then_six_and_the_engine_keeps_both() {
     let vault = Arc::new(MemoryVault::default());
     let deps = EngineDeps::new(
         Arc::new(Unplugged),
-        Arc::new(StepClock::new(1_791_421_855_000)),
+        Arc::new(RealTimers::new()),
         Arc::new(MemoryStorage::default()),
         vault.clone(),
     );
