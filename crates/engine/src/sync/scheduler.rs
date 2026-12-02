@@ -491,7 +491,8 @@ impl Scheduler {
             let measure = MEASURE_RUNS.load(Ordering::Relaxed);
             // Less the step clock's own waiting on this thread (a bench's clock, not the engine's work).
             let here = || {
-                super::step_clock::thread_cpu_ns().saturating_sub(super::step_clock::clock_ns_here())
+                super::step_clock::thread_cpu_ns()
+                    .saturating_sub(super::step_clock::clock_ns_here())
             };
             let before = if measure { here() } else { 0 };
             ENDS_IN_TURN.with(|e| e.set(false));
