@@ -397,6 +397,7 @@ mod tests {
     }
 
     // fix(welcome): the quiet button says Skip SIX, so it's clear what pressing it leaves out (#242).
+    // proof: mutation: the quiet pill's words leave the source out ("Lewati ").
     proptest! {
         #[test]
         fn fix_800e181205_the_quiet_button_names_what_it_skips(

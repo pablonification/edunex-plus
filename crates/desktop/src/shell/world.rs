@@ -267,6 +267,7 @@ mod tests {
     }
 
     // fix(ui): stop rows from starting or ending with a stray "·" (#93).
+    // proof: mutation: facts keeps blank parts, so a line starts, ends or doubles " · ".
     proptest! {
         #[test]
         fn fix_7e703ad136_facts_never_start_end_or_double_the_separator(

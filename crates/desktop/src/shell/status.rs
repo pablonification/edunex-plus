@@ -597,6 +597,7 @@ mod tests {
 
     // fix: what the real-data tour found: a place that needs SIX offers SIX's sign-in while SIX is signed out,
     // never nothing to do.
+    // proof: mutation: only an expired SIX offers a sign-in (fails: SIX signed out, nothing saved).
     proptest::proptest! {
         #[test]
         fn fix_89e45cf20d_six_signed_out_always_offers_its_sign_in(

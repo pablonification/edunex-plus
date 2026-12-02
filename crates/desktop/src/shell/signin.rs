@@ -356,6 +356,7 @@ mod tests {
 
     // fix(welcome): one press connects Edunex and SIX (#240): from a first run, pressing either system opens one
     // window that signs in to it and then the other, and both sessions reach the engine once the first is in.
+    // proof: mutation: Coordinator::start never asks for the other system (fails: edunex_first = false).
     proptest! {
         #[test]
         fn fix_da3a3b26cb_one_press_connects_both(edunex_first in any::<bool>(), six_early in any::<bool>()) {
@@ -378,6 +379,7 @@ mod tests {
     // fix: capture loop died / fix(auth): own capture polling / cancel capture reads on shutdown: never two
     // windows at once, a second start while one is open opens nothing, after a stop a start opens again, and
     // nothing a stopped window says afterwards reaches the engine.
+    // proof: mutation: Coordinator::stop keeps its run, so a stopped window's late session still reaches the engine.
     proptest! {
         #[test]
         fn fix_a83a9a0898_4b0e0d9251_d6e46c6da6_one_window_and_nothing_after_stop(events in proptest::collection::vec(event(), 1..40)) {

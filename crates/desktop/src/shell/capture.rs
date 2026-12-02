@@ -365,6 +365,7 @@ mod tests {
     }
 
     // fix(sign-in): skip Microsoft's passkey page, which waited forever in the app's window (#377).
+    // proof: mutation: page_scripts returns no script on any platform (fails: platform = "aaa").
     proptest! {
         #[test]
         fn fix_c780e77492_no_passkeys_off_windows(platform in "[a-z]{3,10}") {
@@ -374,6 +375,7 @@ mod tests {
     }
 
     // fix: accept the SSO webhook's array accounts shape in capture (#18).
+    // proof: mutation: read_sign_in_token refuses an `auth` whose accounts are a list.
     proptest! {
         #[test]
         fn fix_e605386d38_token_read_whatever_the_accounts_shape(
@@ -414,6 +416,9 @@ mod tests {
     // fix(platform): cancel pending webview reads / propagate webview read cancellation: a read past its
     // patience is given up and its late answer ignored; fix(auth): own capture polling / cancel webview capture
     // reads on shutdown: once stopped, nothing more is read and every late answer is ignored.
+    // proof: mutations, one build each: Reads::answered takes any answer while a read is pending (3d445e0964,
+    // 86eaea842f: a late answer counted); Reads::due never gives a pending read up (a83a9a0898: the loop stuck);
+    // Reads::stop leaves reading on (4b0e0d9251, d6e46c6da6: "no read after stop").
     proptest! {
         #[test]
         fn fix_a83a9a0898_3d445e0964_86eaea842f_4b0e0d9251_d6e46c6da6_one_read_at_a_time_and_late_answers_ignored(
