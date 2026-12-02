@@ -1461,12 +1461,14 @@ dependencies = [
 name = "edunex-desktop"
 version = "0.0.0"
 dependencies = [
+ "aes",
  "edunex-core",
  "edunex-engine",
  "keyring",
  "libc",
  "proptest",
  "regex",
+ "ring",
  "serde",
  "serde_json",
  "slint",

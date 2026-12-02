@@ -39,7 +39,11 @@ pub fn page_label(path: &str) -> String {
         rest = after.find('/').map_or("", |i| &after[i..]);
     }
     let rest = rest.split('?').next().unwrap_or("");
-    if rest.is_empty() { "/".into() } else { rest.into() }
+    if rest.is_empty() {
+        "/".into()
+    } else {
+        rest.into()
+    }
 }
 
 /// What went wrong, in a sentence (`problemHeading`).
@@ -108,7 +112,10 @@ pub fn view(report: &ProblemReport, os: &str, relay: bool, auto: bool, w: &Words
                 technical.push((String::new(), line));
             }
             if let Some(r) = p.reproduces {
-                let id = serde_json::to_value(r).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default();
+                let id = serde_json::to_value(r)
+                    .ok()
+                    .and_then(|v| v.as_str().map(String::from))
+                    .unwrap_or_default();
                 technical.push((String::new(), w.t(&format!("report.reproduces.{id}"))));
             }
             for page in &p.pages {
@@ -142,17 +149,30 @@ pub fn view(report: &ProblemReport, os: &str, relay: bool, auto: bool, w: &Words
     if relay {
         ways.push((w.t("report.relay"), w.t("report.relayHint")));
     }
-    ways.push((w.t("report.line"), w.ts("report.lineHint", "id", MAINTAINER_LINE)));
+    ways.push((
+        w.t("report.line"),
+        w.ts("report.lineHint", "id", MAINTAINER_LINE),
+    ));
     ways.push((w.t("report.github"), w.t("report.githubHint")));
     ReportView {
         title: w.t("report.title"),
-        lead: w.t(if relay && auto { "report.leadAuto" } else { "report.lead" }),
+        lead: w.t(if relay && auto {
+            "report.leadAuto"
+        } else {
+            "report.lead"
+        }),
         sent_title: w.t("report.sent"),
-        nothing_kept: report.problems.is_empty().then(|| w.t("report.nothingKept")),
+        nothing_kept: report
+            .problems
+            .is_empty()
+            .then(|| w.t("report.nothingKept")),
         log_goes: (!log.is_empty()).then(|| w.t("report.logGoes")),
         app: w.tv(
             "report.app",
-            &[("version", Var::Str(report.version.clone())), ("os", Var::Str(os.into()))],
+            &[
+                ("version", Var::Str(report.version.clone())),
+                ("os", Var::Str(os.into())),
+            ],
         ),
         student: student.filter(|s| !s.is_empty()),
         details: w.t("report.details"),
@@ -205,7 +225,10 @@ mod tests {
 
     #[test]
     fn a_page_address_loses_the_students_part_and_its_query() {
-        assert_eq!(page_label("/app/mahasiswa:18223901+2026-1/keuangan?bulan=202610"), "/keuangan");
+        assert_eq!(
+            page_label("/app/mahasiswa:18223901+2026-1/keuangan?bulan=202610"),
+            "/keuangan"
+        );
         assert_eq!(page_label("/app/mahasiswa:x"), "/");
         assert_eq!(page_label("/home"), "/home");
     }
@@ -214,10 +237,20 @@ mod tests {
     fn each_problem_is_a_sentence_naming_its_page() {
         let w = Words::new(Lang::Id, 0.0);
         let changed = problem("six.bills", ReportProblemKind::Changed);
-        assert_eq!(problem_heading(&changed, &w), w.ts("report.changed.six", "page", &w.t("report.page.ukt")));
-        assert_eq!(problem_heading(&problem("edunex.x", ReportProblemKind::Changed), &w), w.t("report.changed.edunexAny"));
+        assert_eq!(
+            problem_heading(&changed, &w),
+            w.ts("report.changed.six", "page", &w.t("report.page.ukt"))
+        );
+        assert_eq!(
+            problem_heading(&problem("edunex.x", ReportProblemKind::Changed), &w),
+            w.t("report.changed.edunexAny")
+        );
         let mut skipped = problem("six.krs", ReportProblemKind::Skipped);
-        skipped.rows = vec![SkippedRow { row: "IF2110 | 01".into(), why: "no sks".into(), blank: None }];
+        skipped.rows = vec![SkippedRow {
+            row: "IF2110 | 01".into(),
+            why: "no sks".into(),
+            blank: None,
+        }];
         let view = view(
             &ProblemReport {
                 format: 1,

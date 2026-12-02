@@ -38,16 +38,39 @@ pub enum Action {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Control {
     None,
-    Switch { on: bool },
+    Switch {
+        on: bool,
+    },
     /// The options' words, the one picked.
-    Segmented { options: Vec<String>, picked: usize, actions: Vec<Action> },
-    Button { label: String, said: String, variant: Variant, busy: bool },
+    Segmented {
+        options: Vec<String>,
+        picked: usize,
+        actions: Vec<Action>,
+    },
+    Button {
+        label: String,
+        said: String,
+        variant: Variant,
+        busy: bool,
+    },
     /// Chips under a row (deadline reminder times): label, on.
-    Chips { chips: Vec<(String, bool)>, actions: Vec<Action> },
+    Chips {
+        chips: Vec<(String, bool)>,
+        actions: Vec<Action>,
+    },
     /// "80%" with − and +.
-    Stepper { value: String, lower: Action, raise: Action, can_lower: bool, can_raise: bool },
+    Stepper {
+        value: String,
+        lower: Action,
+        raise: Action,
+        can_lower: bool,
+        can_raise: bool,
+    },
     /// A course's color: its dot (light and dark color ids) and its name.
-    Color { light: &'static str, name: String },
+    Color {
+        light: &'static str,
+        name: String,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -218,7 +241,11 @@ pub fn groups(world: &ShellWorld, live: &Live, state: &SettingsState, w: &Words)
         Action::ShowFirstScan,
     );
     if let Control::Button { said, .. } = &mut first_scan.control {
-        *said = format!("{}: {}", w.t("settings.firstScan.show"), w.t("settings.firstScan"));
+        *said = format!(
+            "{}: {}",
+            w.t("settings.firstScan.show"),
+            w.t("settings.firstScan")
+        );
     }
     accounts.push(first_scan);
     accounts.push(row(
@@ -325,7 +352,12 @@ pub fn groups(world: &ShellWorld, live: &Live, state: &SettingsState, w: &Words)
         Action::TestAlert,
     ));
     if state.test_sent {
-        let mut sent = row(w.t("settings.alerts.testSent"), String::new(), Control::None, Action::None);
+        let mut sent = row(
+            w.t("settings.alerts.testSent"),
+            String::new(),
+            Control::None,
+            Action::None,
+        );
         sent.status_tone = Some(4);
         alerts.push(sent);
     }
@@ -700,7 +732,13 @@ fn account_row(world: &ShellWorld, live: &Live, w: &Words, source: SourceId) -> 
             ),
             other => (
                 checked.map_or_else(
-                    || w.ts(&format!("status.{}", super::world::state_id(other)), "source", &name),
+                    || {
+                        w.ts(
+                            &format!("status.{}", super::world::state_id(other)),
+                            "source",
+                            &name,
+                        )
+                    },
                     |when| w.ts("settings.account.stale", "when", &when),
                 ),
                 2,
@@ -757,7 +795,16 @@ mod tests {
             .collect();
         assert_eq!(
             ids,
-            ["updates", "accounts", "alerts", "phone", "appearance", "courseColors", "other", "about"]
+            [
+                "updates",
+                "accounts",
+                "alerts",
+                "phone",
+                "appearance",
+                "courseColors",
+                "other",
+                "about"
+            ]
         );
     }
 
@@ -769,12 +816,22 @@ mod tests {
         let edunex = &find(&g, "accounts").rows[0];
         let line = edunex.account.as_ref().unwrap();
         assert!(line.live && line.tone == 4);
-        assert!(line.state.starts_with("Terhubung · diperiksa"), "{}", line.state);
+        assert!(
+            line.state.starts_with("Terhubung · diperiksa"),
+            "{}",
+            line.state
+        );
         assert!(line.who.contains(" · "));
         assert_eq!(edunex.action, Action::SignOut(SourceId::Edunex));
         let all = find(&g, "accounts").rows.last().unwrap();
         assert_eq!(all.action, Action::SignOutAll);
-        assert!(matches!(all.control, Control::Button { variant: Variant::Danger, .. }));
+        assert!(matches!(
+            all.control,
+            Control::Button {
+                variant: Variant::Danger,
+                ..
+            }
+        ));
     }
 
     #[test]
@@ -784,9 +841,20 @@ mod tests {
         let g = groups(&world, &Live::default(), &SettingsState::default(), &w);
         let six = &find(&g, "accounts").rows[1];
         assert_eq!(six.action, Action::SignIn(SourceId::Six));
-        assert_eq!(six.account.as_ref().unwrap().state, w.t("settings.notConnected"));
-        let krs = find(&g, "alerts").rows.iter().find(|r| r.label == w.t("settings.alerts.krs")).unwrap();
-        assert!(krs.hint.ends_with(&w.t("settings.alerts.needsSix")), "{}", krs.hint);
+        assert_eq!(
+            six.account.as_ref().unwrap().state,
+            w.t("settings.notConnected")
+        );
+        let krs = find(&g, "alerts")
+            .rows
+            .iter()
+            .find(|r| r.label == w.t("settings.alerts.krs"))
+            .unwrap();
+        assert!(
+            krs.hint.ends_with(&w.t("settings.alerts.needsSix")),
+            "{}",
+            krs.hint
+        );
     }
 
     #[test]
@@ -796,7 +864,10 @@ mod tests {
         let g = groups(&world, &Live::default(), &SettingsState::default(), &w);
         let presence = &find(&g, "alerts").rows[0];
         assert_eq!(presence.control, Control::Switch { on: true });
-        assert_eq!(presence.action, Action::Patch(json!({ "mutedAlerts": ["presence"] })));
+        assert_eq!(
+            presence.action,
+            Action::Patch(json!({ "mutedAlerts": ["presence"] }))
+        );
     }
 
     #[test]
@@ -804,14 +875,23 @@ mod tests {
         let world = ShellWorld::demo();
         let w = Words::new(Lang::Id, world.now);
         let g = groups(&world, &Live::default(), &SettingsState::default(), &w);
-        let chips = find(&g, "alerts").rows.iter().find_map(|r| match &r.control {
-            Control::Chips { chips, actions } => Some((chips.clone(), actions.clone())),
-            _ => None,
-        });
+        let chips = find(&g, "alerts")
+            .rows
+            .iter()
+            .find_map(|r| match &r.control {
+                Control::Chips { chips, actions } => Some((chips.clone(), actions.clone())),
+                _ => None,
+            });
         let (chips, actions) = chips.expect("the reminder times");
         assert_eq!(chips.iter().filter(|c| c.1).count(), 3);
-        assert_eq!(actions[3], Action::Patch(json!({ "deadlineReminders": [48, 24, 3, 1] })));
-        assert_eq!(actions[0], Action::Patch(json!({ "deadlineReminders": [24, 3] })));
+        assert_eq!(
+            actions[3],
+            Action::Patch(json!({ "deadlineReminders": [48, 24, 3, 1] }))
+        );
+        assert_eq!(
+            actions[0],
+            Action::Patch(json!({ "deadlineReminders": [24, 3] }))
+        );
     }
 
     #[test]
@@ -820,8 +900,14 @@ mod tests {
         let w = Words::new(Lang::En, world.now);
         let g = groups(&world, &Live::default(), &SettingsState::default(), &w);
         let appearance = find(&g, "appearance");
-        assert!(matches!(&appearance.rows[0].control, Control::Segmented { picked: 0, .. }));
-        assert!(matches!(&appearance.rows[1].control, Control::Segmented { picked: 1, .. }));
+        assert!(matches!(
+            &appearance.rows[0].control,
+            Control::Segmented { picked: 0, .. }
+        ));
+        assert!(matches!(
+            &appearance.rows[1].control,
+            Control::Segmented { picked: 1, .. }
+        ));
     }
 
     #[test]
@@ -844,7 +930,10 @@ mod tests {
             ..SettingsState::default()
         };
         let g = groups(&world, &Live::default(), &state, &w);
-        assert_eq!(find(&g, "updates").rows[1].hint, w.t("update.checked.latest"));
+        assert_eq!(
+            find(&g, "updates").rows[1].hint,
+            w.t("update.checked.latest")
+        );
     }
 
     #[test]

@@ -67,7 +67,10 @@ fn pretend_pages(port: u16) -> Killed {
     let since = Instant::now();
     while TcpStream::connect(("127.0.0.1", port)).is_err() {
         // Node takes a while to start on a busy box.
-        assert!(since.elapsed() < Duration::from_secs(120), "the pretend pages listen");
+        assert!(
+            since.elapsed() < Duration::from_secs(120),
+            "the pretend pages listen"
+        );
         std::thread::sleep(Duration::from_millis(100));
     }
     Killed(child)
@@ -117,7 +120,10 @@ fn one_sign_in_captures_edunex_then_six_and_the_engine_keeps_both() {
     while Instant::now() < deadline {
         match heard.recv_timeout(Duration::from_secs(1)) {
             Ok(line) => {
-                eprintln!("sign-in window: {}", line.split(' ').take(2).collect::<Vec<_>>().join(" "));
+                eprintln!(
+                    "sign-in window: {}",
+                    line.split(' ').take(2).collect::<Vec<_>>().join(" ")
+                );
                 let done = line == "closed";
                 said.push(line);
                 if done {
@@ -129,8 +135,16 @@ fn one_sign_in_captures_edunex_then_six_and_the_engine_keeps_both() {
     }
     drop(helper);
     let at = |line: &str| said.iter().position(|l| l == line);
-    assert!(said.contains(&"closed".to_string()), "the window closed by itself: {said:?}");
-    assert!(!said.iter().any(|l| l.starts_with("gave-up") || l.starts_with("failed")), "{said:?}");
+    assert!(
+        said.contains(&"closed".to_string()),
+        "the window closed by itself: {said:?}"
+    );
+    assert!(
+        !said
+            .iter()
+            .any(|l| l.starts_with("gave-up") || l.starts_with("failed")),
+        "{said:?}"
+    );
     // No passkeys offered: Microsoft asks for the password instead (fix c780e77492).
     assert_eq!(at("passkeys edunex off").is_some(), true, "{said:?}");
     // Microsoft handed back: the window hid and said it's finishing, then Edunex's session.
@@ -158,7 +172,12 @@ fn one_sign_in_captures_edunex_then_six_and_the_engine_keeps_both() {
     engine
         .sign_in(SourceId::Six, &json!({ "cookie": COOKIE }), None)
         .expect("SIX's session is taken");
-    let kept = |name: &str| vault.get(name).expect("the vault reads").unwrap_or_default();
+    let kept = |name: &str| {
+        vault
+            .get(name)
+            .expect("the vault reads")
+            .unwrap_or_default()
+    };
     assert!(kept("edunex.session").contains(TOKEN));
     assert!(kept("six.session").contains(COOKIE));
 }

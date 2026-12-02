@@ -110,7 +110,11 @@ pub fn bell(world: &ShellWorld, w: &Words) -> Bell {
 
 /// `alertFeed`: what was raised, then what the data shows (only once it's happened), newest first, each once.
 pub fn feed(world: &ShellWorld) -> Vec<Alert> {
-    let history = world.alerts.as_ref().map(|h| h.items.as_slice()).unwrap_or(&[]);
+    let history = world
+        .alerts
+        .as_ref()
+        .map(|h| h.items.as_slice())
+        .unwrap_or(&[]);
     let mut seen = HashSet::new();
     let mut out: Vec<Alert> = Vec::new();
     let raised = history.iter().map(|a| (a, true));
@@ -286,8 +290,20 @@ mod tests {
         let now = world.now;
         world.alerts = Some(AlertHistory {
             items: vec![
-                alert("a", now - 60_000.0, AlertKind::NewTask, "alert.newTask", "II4091"),
-                alert("b", now - 9.0 * 86_400_000.0, AlertKind::Deadline, "alert.newTask", "PL3002"),
+                alert(
+                    "a",
+                    now - 60_000.0,
+                    AlertKind::NewTask,
+                    "alert.newTask",
+                    "II4091",
+                ),
+                alert(
+                    "b",
+                    now - 9.0 * 86_400_000.0,
+                    AlertKind::Deadline,
+                    "alert.newTask",
+                    "PL3002",
+                ),
             ],
             read_at: now - 3_600_000.0,
         });
@@ -297,11 +313,20 @@ mod tests {
         assert_eq!(bell.label, "Notifications, 1 unread");
         let panel = panel(&world, &w, now - 3_600_000.0);
         assert_eq!(panel.mark_all.as_deref(), Some("Mark all read"));
-        let a = panel.groups[0].rows.iter().find(|r| r.id == "a").expect("a, today");
+        let a = panel.groups[0]
+            .rows
+            .iter()
+            .find(|r| r.id == "a")
+            .expect("a, today");
         assert!(a.unread);
         let earlier = panel.groups.last().unwrap();
         assert_eq!(earlier.label, "Earlier");
-        assert!(earlier.rows.iter().any(|r| r.id == "b" && r.pressing && !r.unread));
+        assert!(
+            earlier
+                .rows
+                .iter()
+                .any(|r| r.id == "b" && r.pressing && !r.unread)
+        );
         // Marked read now: nothing unread.
         assert!(super::panel(&world, &w, now).mark_all.is_none());
     }
@@ -312,7 +337,15 @@ mod tests {
         let now = world.now;
         world.alerts = Some(AlertHistory {
             items: (0..120)
-                .map(|i| alert(&i.to_string(), now - i as f64, AlertKind::NewTask, "alert.newTask", "X"))
+                .map(|i| {
+                    alert(
+                        &i.to_string(),
+                        now - i as f64,
+                        AlertKind::NewTask,
+                        "alert.newTask",
+                        "X",
+                    )
+                })
                 .collect(),
             read_at: 0.0,
         });
@@ -333,7 +366,13 @@ mod tests {
     #[test]
     fn a_change_not_yet_happened_waits() {
         let mut world = ShellWorld::demo();
-        world.changes = vec![alert("later", world.now + 60_000.0, AlertKind::Meeting, "alert.newTask", "X")];
+        world.changes = vec![alert(
+            "later",
+            world.now + 60_000.0,
+            AlertKind::Meeting,
+            "alert.newTask",
+            "X",
+        )];
         assert!(feed(&world).is_empty());
     }
 }

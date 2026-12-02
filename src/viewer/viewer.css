@@ -1,0 +1,24 @@
+/* The app's design system, with Tailwind looking through the app's components for the classes they use (its
+   own search starts at this page's folder, which holds none of them). */
+@import "../app/styles.css";
+@source "../app";
+
+/* The viewers are panels over the app's screen; in a window of their own they fill it, and nothing is behind them. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--canvas);
+}
+
+/* A viewer is a panel over a screen in the app; here the window is the panel: edge to edge, no corners or shadow
+   (the system draws the window's), and the scrim it covers never shows. */
+[role="dialog"] {
+  inset: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  animation: none !important;
+}

@@ -216,9 +216,11 @@ const HOME_SIX: [&str; 2] = ["six.courses", "six.schedule"];
 
 fn settled(snapshot: &Snapshot, world: &ShellWorld, source: SourceId, name: &str) -> bool {
     snapshot.dataset(name).is_some()
-        || world.status(source).changed_pages.as_ref().is_some_and(|pages| {
-            pages.iter().any(|p| p.datasets.iter().any(|d| d == name))
-        })
+        || world
+            .status(source)
+            .changed_pages
+            .as_ref()
+            .is_some_and(|pages| pages.iter().any(|p| p.datasets.iter().any(|d| d == name)))
 }
 
 /// Beranda can speak without guessing (`homeReady`).
@@ -229,7 +231,11 @@ pub fn home_ready(snapshot: &Snapshot, world: &ShellWorld) -> bool {
         .collect();
     !signed_in.is_empty()
         && signed_in.iter().all(|s| {
-            let parts: &[&str] = if *s == SourceId::Edunex { &HOME_EDUNEX } else { &HOME_SIX };
+            let parts: &[&str] = if *s == SourceId::Edunex {
+                &HOME_EDUNEX
+            } else {
+                &HOME_SIX
+            };
             let state = world.status(*s).state;
             parts.iter().all(|p| settled(snapshot, world, *s, p))
                 || !matches!(state, SourceState::Connecting | SourceState::Live)
@@ -246,7 +252,11 @@ pub fn reading(snapshot: &Snapshot, world: &ShellWorld, w: &Words) -> Reading {
     let parts: Vec<(SourceId, &str)> = signed_in
         .iter()
         .flat_map(|s| {
-            let list: &[&str] = if *s == SourceId::Edunex { &SCAN_EDUNEX } else { &SCAN_SIX };
+            let list: &[&str] = if *s == SourceId::Edunex {
+                &SCAN_EDUNEX
+            } else {
+                &SCAN_SIX
+            };
             list.iter().map(move |p| (*s, *p))
         })
         .collect();
@@ -262,29 +272,50 @@ pub fn reading(snapshot: &Snapshot, world: &ShellWorld, w: &Words) -> Reading {
         (parts.len() - missing.len()) as f32 / parts.len() as f32
     };
     let next = missing.iter().find(|(s, _)| {
-        matches!(world.status(*s).state, SourceState::Connecting | SourceState::Live)
+        matches!(
+            world.status(*s).state,
+            SourceState::Connecting | SourceState::Live
+        )
     });
     let courses = world.courses.len();
-    let known = |code: &str| world.courses.is_empty() || world.courses.iter().any(|c| c.code == code);
+    let known =
+        |code: &str| world.courses.is_empty() || world.courses.iter().any(|c| c.code == code);
     let tasks = snapshot
         .dataset("edunex.tasks")
         .and_then(|t| t.as_array())
-        .map_or(0, |t| t.iter().filter(|t| known(t["courseCode"].as_str().unwrap_or(""))).count());
+        .map_or(0, |t| {
+            t.iter()
+                .filter(|t| known(t["courseCode"].as_str().unwrap_or("")))
+                .count()
+        });
     // The term's meetings: SIX's timetable for them, else Edunex's Presence sessions.
     let meetings = snapshot
         .dataset("six.schedule")
         .and_then(|s| s.as_array())
-        .map(|s| s.iter().filter(|m| known(m["courseCode"].as_str().unwrap_or(""))).count())
+        .map(|s| {
+            s.iter()
+                .filter(|m| known(m["courseCode"].as_str().unwrap_or("")))
+                .count()
+        })
         .or_else(|| {
-            snapshot.dataset("edunex.presence").and_then(|p| p.as_object()).map(|p| {
-                p.iter().filter(|(c, _)| known(c)).map(|(_, v)| v.as_array().map_or(0, Vec::len)).sum()
-            })
+            snapshot
+                .dataset("edunex.presence")
+                .and_then(|p| p.as_object())
+                .map(|p| {
+                    p.iter()
+                        .filter(|(c, _)| known(c))
+                        .map(|(_, v)| v.as_array().map_or(0, Vec::len))
+                        .sum()
+                })
         })
         .unwrap_or(0);
     let count = |key: &str, n: usize| {
         (
             n.to_string(),
-            w.tv(&format!("welcome.count.{key}"), &[("count", Var::Num(n as f64))]),
+            w.tv(
+                &format!("welcome.count.{key}"),
+                &[("count", Var::Num(n as f64))],
+            ),
         )
     };
     let title = if ready {
@@ -299,10 +330,9 @@ pub fn reading(snapshot: &Snapshot, world: &ShellWorld, w: &Words) -> Reading {
         w.t("welcome.readingDone")
     } else {
         match next {
-            Some((source, part)) => super::world::facts(&[
-                &w.source(*source),
-                &w.t(&format!("scan.part.{part}")),
-            ]),
+            Some((source, part)) => {
+                super::world::facts(&[&w.source(*source), &w.t(&format!("scan.part.{part}"))])
+            }
             None => w.t("welcome.readingWait"),
         }
     };
@@ -353,7 +383,10 @@ mod tests {
     fn while_the_window_is_open_it_waits_and_says_why() {
         let world = first_run();
         let w = Words::new(Lang::Id, world.now);
-        let live = Live { signing_in: vec![SourceId::Edunex], ..Live::default() };
+        let live = Live {
+            signing_in: vec![SourceId::Edunex],
+            ..Live::default()
+        };
         let c = connect(&world, &live, &w, false);
         assert_eq!(c.pill, w.t("welcome.waitingShort"));
         assert!(c.pill_busy);
@@ -364,7 +397,10 @@ mod tests {
     fn edunex_in_and_six_joining_brings_it_along() {
         let world = first_run().with_state(SourceId::Edunex, SourceState::Connecting);
         let w = Words::new(Lang::En, world.now);
-        let live = Live { six_step: Some(SignInStep::Joining), ..Live::default() };
+        let live = Live {
+            six_step: Some(SignInStep::Joining),
+            ..Live::default()
+        };
         let c = connect(&world, &live, &w, false);
         assert_eq!(c.pill, w.ts("welcome.bringingAlong", "source", "SIX"));
         assert_eq!(c.lead, w.t("welcome.connectLead"));

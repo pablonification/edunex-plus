@@ -117,14 +117,21 @@ impl Coordinator {
             quiet: then,
             ..Run::default()
         });
-        vec![Effect::Open { first: system, then }]
+        vec![Effect::Open {
+            first: system,
+            then,
+        }]
     }
 
     /// The Student signed out meanwhile: the app's own tries stop, and nothing they find is kept.
     pub fn stop(&mut self) -> Vec<Effect> {
         match self.run.take() {
             Some(run) => {
-                let mut out = if run.closed { Vec::new() } else { vec![Effect::Stop] };
+                let mut out = if run.closed {
+                    Vec::new()
+                } else {
+                    vec![Effect::Stop]
+                };
                 for system in [run.first, run.quiet].into_iter().flatten() {
                     out.push(Effect::Step(source(system), None));
                 }
@@ -143,7 +150,8 @@ impl Coordinator {
         match news {
             News::Step(system, step) => {
                 // A quiet try says only that it's joining.
-                if run.quiet == Some(system) && step.is_some() && step != Some(SignInStep::Joining) {
+                if run.quiet == Some(system) && step.is_some() && step != Some(SignInStep::Joining)
+                {
                     return Vec::new();
                 }
                 vec![Effect::Step(source(system), step)]
@@ -283,15 +291,30 @@ mod tests {
         let world = nobody();
         assert_eq!(
             c.start(System::Edunex, &world),
-            [Effect::Open { first: System::Edunex, then: Some(System::Six) }]
+            [Effect::Open {
+                first: System::Edunex,
+                then: Some(System::Six)
+            }]
         );
-        assert_eq!(c.news(News::Step(System::Edunex, Some(SignInStep::Finishing))), [Effect::Step(SourceId::Edunex, Some(SignInStep::Finishing))]);
+        assert_eq!(
+            c.news(News::Step(System::Edunex, Some(SignInStep::Finishing))),
+            [Effect::Step(SourceId::Edunex, Some(SignInStep::Finishing))]
+        );
         let first = c.news(News::Session(System::Edunex, "a.b.c".into()));
         assert_eq!(sign_ins(&first), [SourceId::Edunex]);
-        assert!(first.contains(&Effect::SignIn { source: SourceId::Edunex, raw: json!({ "token": "a.b.c" }) }));
-        assert_eq!(c.news(News::Step(System::Six, Some(SignInStep::Joining))), [Effect::Step(SourceId::Six, Some(SignInStep::Joining))]);
+        assert!(first.contains(&Effect::SignIn {
+            source: SourceId::Edunex,
+            raw: json!({ "token": "a.b.c" })
+        }));
+        assert_eq!(
+            c.news(News::Step(System::Six, Some(SignInStep::Joining))),
+            [Effect::Step(SourceId::Six, Some(SignInStep::Joining))]
+        );
         // SIX's session arrives before Edunex is in: it waits.
-        assert!(c.news(News::Session(System::Six, "khongguan=x".into())).is_empty());
+        assert!(
+            c.news(News::Session(System::Six, "khongguan=x".into()))
+                .is_empty()
+        );
         let after = c.signed_in(SourceId::Edunex, true);
         assert_eq!(sign_ins(&after), [SourceId::Six]);
         assert!(after.contains(&Effect::Joined(SourceId::Six)));
@@ -303,19 +326,40 @@ mod tests {
         let mut world = world;
         world.student = None;
         let mut c = Coordinator::default();
-        assert_eq!(c.start(System::Six, &world), [Effect::Open { first: System::Six, then: None }]);
+        assert_eq!(
+            c.start(System::Six, &world),
+            [Effect::Open {
+                first: System::Six,
+                then: None
+            }]
+        );
         let mut c = Coordinator::default();
         let world = world.with_state(SourceId::Edunex, SourceState::Live);
-        assert_eq!(c.start(System::Edunex, &world), [Effect::Open { first: System::Edunex, then: None }]);
+        assert_eq!(
+            c.start(System::Edunex, &world),
+            [Effect::Open {
+                first: System::Edunex,
+                then: None
+            }]
+        );
     }
 
     #[test]
     fn pressing_the_one_being_tried_quietly_adopts_it() {
         let mut c = Coordinator::default();
         c.start(System::Edunex, &nobody());
-        assert_eq!(c.start(System::Six, &nobody()), [Effect::Step(SourceId::Six, None), Effect::Adopt(System::Six)]);
+        assert_eq!(
+            c.start(System::Six, &nobody()),
+            [
+                Effect::Step(SourceId::Six, None),
+                Effect::Adopt(System::Six)
+            ]
+        );
         // Theirs now: kept even before Edunex is in.
-        assert_eq!(sign_ins(&c.news(News::Session(System::Six, "khongguan=y".into()))), [SourceId::Six]);
+        assert_eq!(
+            sign_ins(&c.news(News::Session(System::Six, "khongguan=y".into()))),
+            [SourceId::Six]
+        );
     }
 
     #[test]

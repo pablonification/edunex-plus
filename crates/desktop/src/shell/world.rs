@@ -4,8 +4,8 @@
 use crate::vm::Lang;
 use edunex_core::format::Format;
 use edunex_core::models::{
-    Account, Alert, AlertHistory, Settings, SixStudent, SourceAsks, SourceId,
-    SourceState, SourceStatus, UpdateNotice,
+    Account, Alert, AlertHistory, Settings, SixStudent, SourceAsks, SourceId, SourceState,
+    SourceStatus, UpdateNotice,
 };
 use edunex_core::strings::{Var, translate};
 use edunex_desktop::data::Snapshot;

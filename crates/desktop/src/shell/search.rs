@@ -6,13 +6,13 @@
 
 use super::world::{Words, facts};
 use crate::screens::tasks::world::World;
+use edunex_core::Lang;
 use edunex_core::exams::{Exam, exam_ahead, exam_kind, take_home_kind};
 use edunex_core::models::{
     Announcement, CourseCatalog, CourseOutline, Material, SixCourse, Task, TaskStatus,
 };
 use edunex_core::strings::{Var, translate};
 use edunex_core::tasks::{is_open_status, task_status};
-use edunex_core::Lang;
 use edunex_desktop::data::Snapshot;
 use serde::de::DeserializeOwned;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -103,31 +103,119 @@ struct ScreenSpec {
 }
 
 const SCREENS: &[ScreenSpec] = &[
-    ScreenSpec { id: "home", label: "nav.home", within: None, target: || route("home", "", ""), shortcut: Some("1") },
-    ScreenSpec { id: "tasks", label: "nav.tasks", within: None, target: || route("tasks", "", ""), shortcut: Some("2") },
-    ScreenSpec { id: "schedule", label: "nav.schedule", within: None, target: || route("schedule", "", ""), shortcut: Some("3") },
-    ScreenSpec { id: "presence", label: "nav.presence", within: None, target: || route("presence", "", ""), shortcut: Some("4") },
-    ScreenSpec { id: "grades", label: "nav.grades", within: None, target: || route("grades", "", ""), shortcut: Some("5") },
-    ScreenSpec { id: "plan", label: "nav.plan", within: None, target: || route("plan", "", ""), shortcut: Some("6") },
-    ScreenSpec { id: "plan.planner", label: "plan.tab.planner", within: Some("nav.plan"), target: || route("plan", "", "planner"), shortcut: None },
-    ScreenSpec { id: "plan.curriculum", label: "plan.tab.curriculum", within: Some("nav.plan"), target: || route("plan", "", "curriculum"), shortcut: None },
-    ScreenSpec { id: "plan.krs", label: "plan.tab.krs", within: Some("nav.plan"), target: || route("plan", "", "krs"), shortcut: None },
-    ScreenSpec { id: "plan.bills", label: "plan.tab.bills", within: Some("nav.plan"), target: || route("plan", "", "bills"), shortcut: None },
-    ScreenSpec { id: "plan.deadlines", label: "plan.tab.deadlines", within: Some("nav.plan"), target: || route("plan", "", "deadlines"), shortcut: None },
-    ScreenSpec { id: "settings", label: "nav.settings", within: None, target: || Target::Settings, shortcut: None },
+    ScreenSpec {
+        id: "home",
+        label: "nav.home",
+        within: None,
+        target: || route("home", "", ""),
+        shortcut: Some("1"),
+    },
+    ScreenSpec {
+        id: "tasks",
+        label: "nav.tasks",
+        within: None,
+        target: || route("tasks", "", ""),
+        shortcut: Some("2"),
+    },
+    ScreenSpec {
+        id: "schedule",
+        label: "nav.schedule",
+        within: None,
+        target: || route("schedule", "", ""),
+        shortcut: Some("3"),
+    },
+    ScreenSpec {
+        id: "presence",
+        label: "nav.presence",
+        within: None,
+        target: || route("presence", "", ""),
+        shortcut: Some("4"),
+    },
+    ScreenSpec {
+        id: "grades",
+        label: "nav.grades",
+        within: None,
+        target: || route("grades", "", ""),
+        shortcut: Some("5"),
+    },
+    ScreenSpec {
+        id: "plan",
+        label: "nav.plan",
+        within: None,
+        target: || route("plan", "", ""),
+        shortcut: Some("6"),
+    },
+    ScreenSpec {
+        id: "plan.planner",
+        label: "plan.tab.planner",
+        within: Some("nav.plan"),
+        target: || route("plan", "", "planner"),
+        shortcut: None,
+    },
+    ScreenSpec {
+        id: "plan.curriculum",
+        label: "plan.tab.curriculum",
+        within: Some("nav.plan"),
+        target: || route("plan", "", "curriculum"),
+        shortcut: None,
+    },
+    ScreenSpec {
+        id: "plan.krs",
+        label: "plan.tab.krs",
+        within: Some("nav.plan"),
+        target: || route("plan", "", "krs"),
+        shortcut: None,
+    },
+    ScreenSpec {
+        id: "plan.bills",
+        label: "plan.tab.bills",
+        within: Some("nav.plan"),
+        target: || route("plan", "", "bills"),
+        shortcut: None,
+    },
+    ScreenSpec {
+        id: "plan.deadlines",
+        label: "plan.tab.deadlines",
+        within: Some("nav.plan"),
+        target: || route("plan", "", "deadlines"),
+        shortcut: None,
+    },
+    ScreenSpec {
+        id: "settings",
+        label: "nav.settings",
+        within: None,
+        target: || Target::Settings,
+        shortcut: None,
+    },
 ];
 
 /// What a found thing is, beyond its title (for its second line and its mark).
 #[derive(Clone, Debug)]
 pub enum What {
-    Course { class_no: Option<String>, sks: Option<f64> },
+    Course {
+        class_no: Option<String>,
+        sks: Option<f64>,
+    },
     Task(Box<Task>),
-    Exam { exam: Box<Exam>, past: bool },
-    Material { material: Box<Material>, module: Option<ModulePlace>, joint: bool },
+    Exam {
+        exam: Box<Exam>,
+        past: bool,
+    },
+    Material {
+        material: Box<Material>,
+        module: Option<ModulePlace>,
+        joint: bool,
+    },
     Module(ModulePlace),
     Announcement(Box<Announcement>),
-    Screen { id: &'static str, within: Option<String>, shortcut: Option<&'static str> },
-    Action { theme: bool },
+    Screen {
+        id: &'static str,
+        within: Option<String>,
+        shortcut: Option<&'static str>,
+    },
+    Action {
+        theme: bool,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -226,7 +314,11 @@ fn words_of(folded: &str) -> Vec<String> {
             }
             if part.len() > 1 && part.starts_with('0') && chars[start + 1].is_ascii_digit() {
                 let trimmed = part.trim_start_matches('0');
-                words.push(if trimmed.is_empty() { "0".into() } else { trimmed.into() });
+                words.push(if trimmed.is_empty() {
+                    "0".into()
+                } else {
+                    trimmed.into()
+                });
             }
             start = i;
         }
@@ -332,7 +424,8 @@ fn read<T: DeserializeOwned>(snapshot: &Snapshot, name: &str) -> Option<T> {
 /// This term's courses (`termCourses` in src/core/saved.ts): SIX's list, joined with Edunex's of the same
 /// term, else Edunex's.
 fn term_courses(snapshot: &Snapshot) -> Vec<TermCourse> {
-    let edunex: Vec<edunex_core::models::Course> = read(snapshot, "edunex.courses").unwrap_or_default();
+    let edunex: Vec<edunex_core::models::Course> =
+        read(snapshot, "edunex.courses").unwrap_or_default();
     let six: Option<Vec<SixCourse>> = read(snapshot, "six.courses");
     let term = snapshot
         .dataset("six.student")
@@ -349,7 +442,8 @@ fn term_courses(snapshot: &Snapshot) -> Vec<TermCourse> {
     let Some(term) = term else {
         return edunex.iter().map(from_edunex).collect();
     };
-    let same: Vec<&edunex_core::models::Course> = edunex.iter().filter(|c| c.term == term).collect();
+    let same: Vec<&edunex_core::models::Course> =
+        edunex.iter().filter(|c| c.term == term).collect();
     let Some(six) = six else {
         return same.into_iter().map(from_edunex).collect();
     };
@@ -372,7 +466,11 @@ fn term_courses(snapshot: &Snapshot) -> Vec<TermCourse> {
 }
 
 fn first_line(text: &str) -> String {
-    let line = text.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
+    let line = text
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or("");
     if line.chars().count() > 140 {
         format!("{}…", line.chars().take(139).collect::<String>())
     } else {
@@ -387,7 +485,13 @@ struct Builder {
 }
 
 impl Builder {
-    fn add(&mut self, item: Item, fields: &[(Option<&str>, f32)], own_code: Option<&str>, done: bool) {
+    fn add(
+        &mut self,
+        item: Item,
+        fields: &[(Option<&str>, f32)],
+        own_code: Option<&str>,
+        done: bool,
+    ) {
         let mut words: Vec<usize> = Vec::new();
         let mut weights: Vec<f32> = Vec::new();
         for (text, weight) in fields {
@@ -433,7 +537,8 @@ pub fn index(snapshot: &Snapshot, lang: Lang) -> Index {
         places: HashMap::new(),
     };
     let courses = term_courses(snapshot);
-    let by_code: HashMap<&str, &TermCourse> = courses.iter().map(|c| (c.code.as_str(), c)).collect();
+    let by_code: HashMap<&str, &TermCourse> =
+        courses.iter().map(|c| (c.code.as_str(), c)).collect();
     let known = |code: &str| by_code.is_empty() || by_code.contains_key(code);
     let catalog: HashMap<String, String> = read::<CourseCatalog>(snapshot, "itb.catalog")
         .map(|c| {
@@ -534,7 +639,10 @@ pub fn index(snapshot: &Snapshot, lang: Lang) -> Index {
     // Exams still ahead first, soonest first; a past one never beats one to come.
     let world = World::from_snapshot(snapshot);
     let mut exams = world.exams().unwrap_or_default();
-    let time = |e: &Exam| e.at.or(e.week.as_ref().map(|w| w.start)).unwrap_or(f64::MAX);
+    let time = |e: &Exam| {
+        e.at.or(e.week.as_ref().map(|w| w.start))
+            .unwrap_or(f64::MAX)
+    };
     exams.sort_by(|a, b| {
         time(a)
             .partial_cmp(&time(b))
@@ -550,17 +658,23 @@ pub fn index(snapshot: &Snapshot, lang: Lang) -> Index {
         })
         .collect();
     ordered.sort_by_key(|(_, past)| *past);
-    let outline: BTreeMap<String, CourseOutline> = read(snapshot, "edunex.outline").unwrap_or_default();
+    let outline: BTreeMap<String, CourseOutline> =
+        read(snapshot, "edunex.outline").unwrap_or_default();
     for (exam, past) in ordered {
         let kind = translate(lang, &format!("exam.kind.{}", exam.kind.name()), &[]);
-        let take_home_only = exam.six.is_empty() && exam.edunex.is_empty() && !exam.tasks.is_empty();
+        let take_home_only =
+            exam.six.is_empty() && exam.edunex.is_empty() && !exam.tasks.is_empty();
         let title = if take_home_only {
             exam.tasks[0].title.clone()
         } else {
             exam.edunex
                 .first()
                 .and_then(|e| e.title.clone())
-                .unwrap_or_else(|| format!("{kind} {}", display_name(&exam.course_code)).trim().to_string())
+                .unwrap_or_else(|| {
+                    format!("{kind} {}", display_name(&exam.course_code))
+                        .trim()
+                        .to_string()
+                })
         };
         let modules: Vec<String> = if exam.in_outline {
             outline
@@ -578,7 +692,14 @@ pub fn index(snapshot: &Snapshot, lang: Lang) -> Index {
         };
         let session = exam.six.first();
         let own: Vec<String> = session
-            .map(|s| format!("{} {} {}", s.activity, s.course_name, s.room.as_deref().unwrap_or("")))
+            .map(|s| {
+                format!(
+                    "{} {} {}",
+                    s.activity,
+                    s.course_name,
+                    s.room.as_deref().unwrap_or("")
+                )
+            })
             .into_iter()
             .chain(exam.tasks.iter().map(|t| t.title.clone()))
             .chain(exam.edunex.iter().filter_map(|e| e.title.clone()))
@@ -617,12 +738,18 @@ pub fn index(snapshot: &Snapshot, lang: Lang) -> Index {
         );
     }
 
-    let edunex_courses: Vec<edunex_core::models::Course> = read(snapshot, "edunex.courses").unwrap_or_default();
+    let edunex_courses: Vec<edunex_core::models::Course> =
+        read(snapshot, "edunex.courses").unwrap_or_default();
     let main_of = |code: &str| -> f64 {
         by_code
             .get(code)
             .and_then(|c| c.edunex_course_id)
-            .or_else(|| edunex_courses.iter().find(|c| c.code == code).map(|c| c.edunex.course_id))
+            .or_else(|| {
+                edunex_courses
+                    .iter()
+                    .find(|c| c.code == code)
+                    .map(|c| c.edunex.course_id)
+            })
             .unwrap_or(-1.0)
     };
     let mut module_places: HashMap<String, HashMap<i64, ModulePlace>> = HashMap::new();
@@ -635,7 +762,13 @@ pub fn index(snapshot: &Snapshot, lang: Lang) -> Index {
         let mut places = HashMap::new();
         let words = course_words(code);
         for module in &o.modules {
-            let number = module.number.unwrap_or_else(|| counts.get(&(module.course_id as i64)).copied().unwrap_or(0.0) + 1.0);
+            let number = module.number.unwrap_or_else(|| {
+                counts
+                    .get(&(module.course_id as i64))
+                    .copied()
+                    .unwrap_or(0.0)
+                    + 1.0
+            });
             counts.insert(module.course_id as i64, number);
             let place = ModulePlace {
                 id: module.id,
@@ -665,7 +798,8 @@ pub fn index(snapshot: &Snapshot, lang: Lang) -> Index {
         module_places.insert(code.clone(), places);
     }
 
-    let materials: BTreeMap<String, Vec<Material>> = read(snapshot, "edunex.materials").unwrap_or_default();
+    let materials: BTreeMap<String, Vec<Material>> =
+        read(snapshot, "edunex.materials").unwrap_or_default();
     for (code, list) in &materials {
         if !known(code) {
             continue;
@@ -673,14 +807,19 @@ pub fn index(snapshot: &Snapshot, lang: Lang) -> Index {
         let main = main_of(code);
         let words = course_words(code);
         for material in list {
-            let module = material
-                .module_id
-                .and_then(|id| module_places.get(code).and_then(|p| p.get(&(id as i64))).cloned());
+            let module = material.module_id.and_then(|id| {
+                module_places
+                    .get(code)
+                    .and_then(|p| p.get(&(id as i64)))
+                    .cloned()
+            });
             if material.module_id.is_some() && module.is_none() {
                 continue;
             }
             let open_at = module.as_ref().map_or(-material.course_id, |m| m.id);
-            let joint = module.as_ref().map_or(material.course_id != main, |m| m.parent);
+            let joint = module
+                .as_ref()
+                .map_or(material.course_id != main, |m| m.parent);
             let module_title = module.as_ref().map(|m| m.title.clone());
             b.add(
                 Item {
@@ -710,7 +849,8 @@ pub fn index(snapshot: &Snapshot, lang: Lang) -> Index {
         }
     }
 
-    let announcements: BTreeMap<String, Vec<Announcement>> = read(snapshot, "edunex.announcements").unwrap_or_default();
+    let announcements: BTreeMap<String, Vec<Announcement>> =
+        read(snapshot, "edunex.announcements").unwrap_or_default();
     for (code, list) in &announcements {
         if !known(code) {
             continue;
@@ -742,8 +882,15 @@ pub fn index(snapshot: &Snapshot, lang: Lang) -> Index {
     for spec in SCREENS {
         let title = t(lang, spec.label);
         let alias = format!("search.alias.{}", spec.id);
-        let aliases = format!("{} {} {}", t(other, spec.label), t(Lang::Id, &alias), t(Lang::En, &alias));
-        let within_words = spec.within.map(|k| format!("{} {}", t(Lang::Id, k), t(Lang::En, k)));
+        let aliases = format!(
+            "{} {} {}",
+            t(other, spec.label),
+            t(Lang::Id, &alias),
+            t(Lang::En, &alias)
+        );
+        let within_words = spec
+            .within
+            .map(|k| format!("{} {}", t(Lang::Id, k), t(Lang::En, k)));
         b.add(
             Item {
                 key: format!("screen:{}", spec.id),
@@ -757,22 +904,38 @@ pub fn index(snapshot: &Snapshot, lang: Lang) -> Index {
                     shortcut: spec.shortcut,
                 },
             },
-            &[(Some(&title), TITLE), (Some(&aliases), ALIAS), (within_words.as_deref(), CONTEXT)],
+            &[
+                (Some(&title), TITLE),
+                (Some(&aliases), ALIAS),
+                (within_words.as_deref(), CONTEXT),
+            ],
             None,
             false,
         );
     }
-    for (action, key) in [("refresh", "search.action.refresh"), ("theme", "search.action.theme")] {
+    for (action, key) in [
+        ("refresh", "search.action.refresh"),
+        ("theme", "search.action.theme"),
+    ] {
         let title = t(lang, key);
         let alias = format!("search.alias.action.{action}");
-        let aliases = format!("{} {} {}", t(other, key), t(Lang::Id, &alias), t(Lang::En, &alias));
+        let aliases = format!(
+            "{} {} {}",
+            t(other, key),
+            t(Lang::Id, &alias),
+            t(Lang::En, &alias)
+        );
         b.add(
             Item {
                 key: format!("action:{action}"),
                 kind: Kind::Action,
                 title: title.clone(),
                 code: None,
-                target: if action == "refresh" { Target::Refresh } else { Target::Theme },
+                target: if action == "refresh" {
+                    Target::Refresh
+                } else {
+                    Target::Theme
+                },
                 what: What::Action {
                     theme: action == "theme",
                 },
@@ -816,7 +979,10 @@ pub fn search(index: &Index, query: &str, per_group: usize) -> Vec<Group> {
         }
     }
     let compact: String = tokens.concat();
-    let scores: Vec<Vec<f32>> = tokens.iter().map(|t| score_vocabulary(&index.vocabulary, t)).collect();
+    let scores: Vec<Vec<f32>> = tokens
+        .iter()
+        .map(|t| score_vocabulary(&index.vocabulary, t))
+        .collect();
     let mut hits: Vec<(usize, f32)> = Vec::new();
     'entries: for (order, entry) in index.entries.iter().enumerate() {
         let mut score = 0.0;
@@ -847,11 +1013,19 @@ pub fn search(index: &Index, query: &str, per_group: usize) -> Vec<Group> {
         score += entry.item.kind.bias() + if entry.done { DONE_TASK } else { 0.0 };
         hits.push((order, score));
     }
-    hits.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal).then(a.0.cmp(&b.0)));
+    hits.sort_by(|a, b| {
+        b.1.partial_cmp(&a.1)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(a.0.cmp(&b.0))
+    });
     let mut groups: Vec<(GroupKind, Vec<(usize, f32)>)> = Vec::new();
     for hit in hits {
         let entry = &index.entries[hit.0];
-        let kind = if entry.done { GroupKind::DoneTask } else { GroupKind::Of(entry.item.kind) };
+        let kind = if entry.done {
+            GroupKind::DoneTask
+        } else {
+            GroupKind::Of(entry.item.kind)
+        };
         match groups.iter_mut().find(|(k, _)| *k == kind) {
             Some((_, list)) => list.push(hit),
             None => groups.push((kind, vec![hit])),
@@ -862,9 +1036,13 @@ pub fn search(index: &Index, query: &str, per_group: usize) -> Vec<Group> {
         .map(|(kind, mut found)| {
             if kind == GroupKind::Of(Kind::Task) {
                 let best = found[0].1;
-                let (mut close, far): (Vec<_>, Vec<_>) = found.into_iter().partition(|h| best - h.1 < 100.0);
+                let (mut close, far): (Vec<_>, Vec<_>) =
+                    found.into_iter().partition(|h| best - h.1 < 100.0);
                 close.sort_by(|a, b| {
-                    let (ta, tb) = (task_of(&index.entries[a.0].item), task_of(&index.entries[b.0].item));
+                    let (ta, tb) = (
+                        task_of(&index.entries[a.0].item),
+                        task_of(&index.entries[b.0].item),
+                    );
                     match (ta, tb) {
                         (Some(ta), Some(tb)) => by_deadline(ta, tb),
                         _ => std::cmp::Ordering::Equal,
@@ -897,27 +1075,43 @@ pub fn suggestions(index: &Index, now: f64, recent: &[String]) -> Vec<Group> {
     let mut tasks: Vec<Item> = items
         .iter()
         .filter(|i| {
-            task_of(i).is_some_and(|t| is_open_status(task_status(t, now))) && !shown.contains(i.key.as_str())
+            task_of(i).is_some_and(|t| is_open_status(task_status(t, now)))
+                && !shown.contains(i.key.as_str())
         })
         .map(|i| (*i).clone())
         .collect();
     tasks.sort_by(|a, b| by_deadline(task_of(a).unwrap(), task_of(b).unwrap()));
     tasks.truncate(3);
     let of = |kind: Kind, keep: &dyn Fn(&Item) -> bool| -> Vec<Item> {
-        items.iter().filter(|i| i.kind == kind && keep(i)).map(|i| (*i).clone()).collect()
+        items
+            .iter()
+            .filter(|i| i.kind == kind && keep(i))
+            .map(|i| (*i).clone())
+            .collect()
     };
     let groups = vec![
-        Group { kind: GroupKind::Recent, items: lately.clone() },
-        Group { kind: GroupKind::Of(Kind::Task), items: tasks },
+        Group {
+            kind: GroupKind::Recent,
+            items: lately.clone(),
+        },
+        Group {
+            kind: GroupKind::Of(Kind::Task),
+            items: tasks,
+        },
         Group {
             kind: GroupKind::Of(Kind::Course),
             items: of(Kind::Course, &|i| !shown.contains(i.key.as_str())),
         },
         Group {
             kind: GroupKind::Of(Kind::Screen),
-            items: of(Kind::Screen, &|i| matches!(i.what, What::Screen { within: None, .. })),
+            items: of(Kind::Screen, &|i| {
+                matches!(i.what, What::Screen { within: None, .. })
+            }),
         },
-        Group { kind: GroupKind::Of(Kind::Action), items: of(Kind::Action, &|_| true) },
+        Group {
+            kind: GroupKind::Of(Kind::Action),
+            items: of(Kind::Action, &|_| true),
+        },
     ];
     groups.into_iter().filter(|g| !g.items.is_empty()).collect()
 }
@@ -1019,14 +1213,19 @@ fn detail_of(item: &Item, w: &Words, now: f64, next_theme: &str) -> String {
             }
         }
         What::Exam { exam, past } => {
-            let take_home_only = exam.six.is_empty() && exam.edunex.is_empty() && !exam.tasks.is_empty();
+            let take_home_only =
+                exam.six.is_empty() && exam.edunex.is_empty() && !exam.tasks.is_empty();
             let kind = w.t(&format!("exam.kind.{}", exam.kind.name()));
             if take_home_only {
                 parts.push(w.ts("task.takeHome", "kind", &kind));
             }
             let when = if let Some(s) = exam.six.first() {
                 facts(&[
-                    &format!("{}, {}", w.f.relative_day(s.start), w.f.time_range(s.start, s.end)),
+                    &format!(
+                        "{}, {}",
+                        w.f.relative_day(s.start),
+                        w.f.time_range(s.start, s.end)
+                    ),
                     s.room.as_deref().unwrap_or(""),
                 ])
             } else if let Some(at) = exam.at {
@@ -1036,7 +1235,10 @@ fn detail_of(item: &Item, w: &Words, now: f64, next_theme: &str) -> String {
                     "search.examWeek",
                     &[
                         ("kind", Var::Str(kind.clone())),
-                        ("range", Var::Str(w.f.day_range(&week.first_day, &week.last_day))),
+                        (
+                            "range",
+                            Var::Str(w.f.day_range(&week.first_day, &week.last_day)),
+                        ),
                     ],
                 )
             } else {
@@ -1105,10 +1307,19 @@ pub fn rows(groups: &[Group], w: &Words, now: f64, next_theme: &str) -> Vec<RowG
                     icon: icon_of(item),
                     code: item.code.clone(),
                     shortcut: match &item.what {
-                        What::Screen { shortcut: Some(s), .. } => (*s).to_string(),
+                        What::Screen {
+                            shortcut: Some(s), ..
+                        } => (*s).to_string(),
                         _ => String::new(),
                     },
-                    kind_word: if g.kind == GroupKind::Recent && !matches!(item.what, What::Screen { shortcut: Some(_), .. }) {
+                    kind_word: if g.kind == GroupKind::Recent
+                        && !matches!(
+                            item.what,
+                            What::Screen {
+                                shortcut: Some(_),
+                                ..
+                            }
+                        ) {
                         w.t(&format!("search.type.{}", item.kind.id()))
                     } else {
                         String::new()
@@ -1131,7 +1342,10 @@ mod tests {
     }
 
     fn keys(groups: &[Group]) -> Vec<String> {
-        groups.iter().flat_map(|g| g.items.iter().map(|i| i.key.clone())).collect()
+        groups
+            .iter()
+            .flat_map(|g| g.items.iter().map(|i| i.key.clone()))
+            .collect()
     }
 
     #[test]
@@ -1169,7 +1383,11 @@ mod tests {
     #[test]
     fn nothing_typed_offers_recent_next_tasks_courses_places_and_verbs() {
         let (snapshot, index) = demo();
-        let groups = suggestions(&index, snapshot.now as f64, &["screen:grades".into(), "gone:1".into()]);
+        let groups = suggestions(
+            &index,
+            snapshot.now as f64,
+            &["screen:grades".into(), "gone:1".into()],
+        );
         let kinds: Vec<&str> = groups.iter().map(|g| g.kind.id()).collect();
         assert_eq!(kinds, ["recent", "task", "course", "screen", "action"]);
         assert_eq!(groups[0].items[0].key, "screen:grades");
@@ -1185,13 +1403,30 @@ mod tests {
         let w = Words::new(VmLang::Id, now);
         let groups = suggestions(&index, now, &[]);
         let drawn = rows(&groups, &w, now, "dark");
-        let places = drawn.iter().find(|g| g.label == w.t("search.group.screen")).unwrap();
+        let places = drawn
+            .iter()
+            .find(|g| g.label == w.t("search.group.screen"))
+            .unwrap();
         assert_eq!(places.rows[0].shortcut, "1");
         let verbs = drawn.last().unwrap();
         let theme = verbs.rows.iter().find(|r| r.key == "action:theme").unwrap();
-        assert_eq!(theme.detail, w.ts("search.action.themeTo", "theme", &w.t("settings.theme.dark")));
-        let course = drawn.iter().find(|g| g.label == w.t("search.group.course")).unwrap();
-        assert!(course.rows[0].detail.starts_with(course.rows[0].code.as_deref().unwrap()));
+        assert_eq!(
+            theme.detail,
+            w.ts(
+                "search.action.themeTo",
+                "theme",
+                &w.t("settings.theme.dark")
+            )
+        );
+        let course = drawn
+            .iter()
+            .find(|g| g.label == w.t("search.group.course"))
+            .unwrap();
+        assert!(
+            course.rows[0]
+                .detail
+                .starts_with(course.rows[0].code.as_deref().unwrap())
+        );
         assert!(!course.rows[0].detail.ends_with(" · "));
     }
 
@@ -1200,7 +1435,9 @@ mod tests {
         let (_, index) = demo();
         let groups = search(&index, "tugas", 20);
         if let Some(done) = groups.iter().position(|g| g.kind == GroupKind::DoneTask) {
-            let open = groups.iter().position(|g| g.kind == GroupKind::Of(Kind::Task));
+            let open = groups
+                .iter()
+                .position(|g| g.kind == GroupKind::Of(Kind::Task));
             assert!(open.is_none_or(|o| o < done));
         }
     }

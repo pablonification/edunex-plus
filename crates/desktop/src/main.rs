@@ -3,7 +3,6 @@
 //! data, no network). Ctrl+Shift+T light/dark, Ctrl+Shift+L id/en, Ctrl+Shift+S sign-in, Ctrl+Shift+P the
 //! PDF. Measurement hooks: see `script.rs`.
 
-mod launcher;
 mod route;
 mod screens;
 mod script;
@@ -16,7 +15,9 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use edunex_desktop::data::{DataLayer, Options};
+use edunex_desktop::launcher;
 use edunex_desktop::notify;
+use edunex_desktop::os;
 use slint::ComponentHandle;
 use ui::{course_color, filled, icon, model};
 use vm::Lang;
@@ -81,7 +82,13 @@ thread_local! {
     static WEBVIEW_OPEN: Cell<bool> = const { Cell::new(false) };
     /// Draws a snapshot the engine published (set once the window is up).
     static APPLY: RefCell<Option<Apply>> = const { RefCell::new(None) };
+    /// The tray icon (os::tray), and what a link into the app does (os::deeplink).
+    static TRAY: RefCell<Option<os::tray::Tray>> = const { RefCell::new(None) };
+    static OPEN_LINK: RefCell<Option<OpenLink>> = const { RefCell::new(None) };
 }
+
+/// Shows the window on a link's route.
+type OpenLink = Box<dyn Fn(os::deeplink::Link)>;
 
 /// Opens a webview window; in a scripted run it closes itself, and the script goes on once its processes are gone.
 fn open_window(kind: launcher::Kind, scripted: bool) {
@@ -103,6 +110,7 @@ fn open_window(kind: launcher::Kind, scripted: bool) {
             );
             let _ = slint::invoke_from_event_loop(|| WEBVIEW_OPEN.with(|open| open.set(false)));
         }
+        _ => {}
     });
     if let Err(error) = result {
         eprintln!("webview {kind:?}: couldn't start ({error})");
@@ -111,6 +119,22 @@ fn open_window(kind: launcher::Kind, scripted: bool) {
 }
 
 fn main() -> Result<(), slint::PlatformError> {
+    // Before the window (src/os/app.rs): the Electron app's data carried over, one copy at a time, the OS side.
+    let demo = std::env::args().any(|a| a == "--demo")
+        || std::env::var("EDUNEX_DEMO").is_ok_and(|v| v == "1");
+    let measured = script::scripted() || script::screenshot_path().is_some();
+    let started = os::app::start(demo, measured, |link| {
+        let _ = slint::invoke_from_event_loop(move || {
+            OPEN_LINK.with(|open| {
+                if let (Some(open), Some(link)) = (&*open.borrow(), link.clone()) {
+                    open(link)
+                }
+            })
+        });
+    });
+    if started.told {
+        return Ok(());
+    }
     let window = AppWindow::new()?;
     // Saved data first: the engine loads what this computer kept and the window draws it before anything
     // is read. Every change after that arrives here on the window's thread.
@@ -124,6 +148,9 @@ fn main() -> Result<(), slint::PlatformError> {
         APPLY.with(|apply| {
             *apply.borrow_mut() = Some(Box::new(move |snapshot| {
                 if let Some(w) = weak.upgrade() {
+                    os::app::snapshot_changed(&snapshot);
+                    let menu = os::app::menu_for(&snapshot, lang.get() == Lang::En);
+                    TRAY.with(|tray| tray.borrow().as_ref().map(|t| t.show(&menu)));
                     *data.borrow_mut() = vm::Data::from_snapshot(snapshot);
                     show(&w, &data.borrow(), lang.get());
                 }
@@ -233,7 +260,8 @@ fn main() -> Result<(), slint::PlatformError> {
         let weak = window.as_weak();
         window.on_open_course(move |code| {
             if let Some(w) = weak.upgrade() {
-                w.global::<Route>().invoke_go("course".into(), code, "".into());
+                w.global::<Route>()
+                    .invoke_go("course".into(), code, "".into());
             }
         });
     }
@@ -242,7 +270,11 @@ fn main() -> Result<(), slint::PlatformError> {
         let data = data.clone();
         let lang = lang.clone();
         let (engine, wiring, demo) = match &layer {
-            Ok(layer) => (Some(layer.engine().clone()), layer.wiring().cloned(), layer.is_demo()),
+            Ok(layer) => (
+                Some(layer.engine().clone()),
+                layer.wiring().cloned(),
+                layer.is_demo(),
+            ),
             Err(_) => (None, None, true),
         };
         shell::attach(&window, engine, wiring, demo, move |w, new_lang, dark| {
@@ -256,6 +288,62 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
     window.on_sign_in(move |_| open_window(launcher::Kind::SignIn, false));
+    // The tray, and links into the app (a second launch, a notification): the window, on the route.
+    {
+        let weak = window.as_weak();
+        OPEN_LINK.with(|open| {
+            *open.borrow_mut() = Some(Box::new(move |link: os::deeplink::Link| {
+                if let Some(w) = weak.upgrade() {
+                    let _ = w.show();
+                    w.global::<Route>().invoke_go(
+                        link.route.into(),
+                        link.key.into(),
+                        link.tab.into(),
+                    );
+                }
+            }))
+        });
+        if !measured {
+            let (show, go, quit) = (window.as_weak(), window.as_weak(), window.as_weak());
+            let tray = os::app::tray(os::app::Hooks {
+                show: Box::new(move || {
+                    if let Some(w) = show.upgrade() {
+                        let _ = w.show();
+                    }
+                }),
+                go: Box::new(move |link| {
+                    if go.upgrade().is_some() {
+                        OPEN_LINK.with(|open| open.borrow().as_ref().map(|o| o(link)));
+                    }
+                }),
+                settings: Box::new(|| {
+                    eprintln!("tray: would open Settings (no Settings screen yet)")
+                }),
+                refresh: Box::new(|| {
+                    eprintln!("tray: would refresh now (DataLayer::engine().refresh(None))")
+                }),
+                quit: Box::new(move || {
+                    if let Some(w) = quit.upgrade() {
+                        let _ = w.hide();
+                    }
+                    let _ = slint::quit_event_loop();
+                }),
+            });
+            if let (Some(tray), Ok(layer)) = (&tray, &layer) {
+                tray.show(&os::app::menu_for(
+                    &layer.snapshot(),
+                    lang.get() == Lang::En,
+                ));
+            }
+            TRAY.with(|t| *t.borrow_mut() = tray);
+        }
+        if let Some(link) = started.link.clone() {
+            OPEN_LINK.with(|open| open.borrow().as_ref().map(|o| o(link)));
+        }
+        if !demo && !measured {
+            os::app::update_in_background(env!("CARGO_PKG_VERSION"));
+        }
+    }
     window.on_open_pdf(move || open_window(launcher::Kind::Pdf, false));
     window.global::<HomePage>().on_step_clicked(|i| {
         eprintln!("step {i}: would open Edunex or SIX (no real host in the slice)")
@@ -355,7 +443,17 @@ fn main() -> Result<(), slint::PlatformError> {
         );
     }
 
-    window.run()?;
+    // With the tray, closing the window keeps the app running (as Electron); Quit in the tray ends it.
+    if TRAY.with(|t| t.borrow().is_some()) {
+        if !started.hidden {
+            window.show()?;
+        }
+        slint::run_event_loop_until_quit()?;
+    } else {
+        window.run()?;
+    }
+    os::app::install_on_quit();
+    drop(started.primary);
     if let Ok(layer) = &layer {
         layer.stop();
     }

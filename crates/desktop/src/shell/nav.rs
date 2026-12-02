@@ -50,7 +50,11 @@ pub fn place_of(route: &Route) -> Place {
         Route::Home {} => p("home", String::new(), String::new()),
         Route::Tasks { show } => p(
             "tasks",
-            if show.is_some() { "done".into() } else { String::new() },
+            if show.is_some() {
+                "done".into()
+            } else {
+                String::new()
+            },
             String::new(),
         ),
         Route::Task { task_id } => p("task", format!("{}", *task_id as i64), String::new()),
@@ -85,11 +89,22 @@ mod tests {
     fn a_task_reached_from_tugas_and_ujian_offers_the_way_back_there() {
         let w = Words::new(Lang::Id, 0.0);
         let back = back_link("task", Some(&place("tasks", "")), &w).expect("a back link");
-        assert_eq!(back, ("Tugas & Ujian".into(), "Kembali ke Tugas & Ujian".into()));
+        assert_eq!(
+            back,
+            ("Tugas & Ujian".into(), "Kembali ke Tugas & Ujian".into())
+        );
         let exam = back_link("exam", Some(&place("home", "")), &w).unwrap();
         assert_eq!(exam.0, w.t("nav.home"));
-        assert_eq!(back_link("course", Some(&place("course", "PL3002")), &w).unwrap().0, "PL3002");
-        assert_eq!(back_link("exam", Some(&place("task", "1")), &w).unwrap().0, w.t("nav.task"));
+        assert_eq!(
+            back_link("course", Some(&place("course", "PL3002")), &w)
+                .unwrap()
+                .0,
+            "PL3002"
+        );
+        assert_eq!(
+            back_link("exam", Some(&place("task", "1")), &w).unwrap().0,
+            w.t("nav.task")
+        );
     }
 
     #[test]
@@ -101,15 +116,24 @@ mod tests {
 
     #[test]
     fn routes_from_alerts_open_where_they_say() {
-        assert_eq!(place_of(&Route::Task { task_id: 117003.0 }), place("task", "117003"));
         assert_eq!(
-            place_of(&Route::Course { code: "II4091".into(), tab: Some("modules".into()), module: Some(-97602.0) }),
+            place_of(&Route::Task { task_id: 117003.0 }),
+            place("task", "117003")
+        );
+        assert_eq!(
+            place_of(&Route::Course {
+                code: "II4091".into(),
+                tab: Some("modules".into()),
+                module: Some(-97602.0)
+            }),
             ("course".into(), "II4091".into(), "modules:-97602".into())
         );
         assert_eq!(place_of(&Route::Tasks { show: None }), place("tasks", ""));
     }
 
-    const SCREENS: [&str; 9] = ["home", "tasks", "task", "exam", "course", "schedule", "presence", "grades", "plan"];
+    const SCREENS: [&str; 9] = [
+        "home", "tasks", "task", "exam", "course", "schedule", "presence", "grades", "plan",
+    ];
 
     // fix(shell): right after a route change the sidebar kept drawing Beranda's highlight (a glide still on its
     // way, or a course page leaving it where it was). The place highlighted is always the one the route sits

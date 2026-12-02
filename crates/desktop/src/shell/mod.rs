@@ -15,13 +15,14 @@ pub mod settings;
 pub mod signin;
 pub mod status;
 pub mod welcome;
+pub mod window;
 pub mod world;
 
 use crate::ui::{course_color, model};
 use crate::vm::{self, Lang};
 use crate::{
-    AlertGroupData, AlertRowData, AppWindow, SettingChipData, LicenceData, PreviewCourseData, ProblemData,
-    Route, SearchGroupData, SearchRowData, SettingGroupData, SettingRowData, ShellPage,
+    AlertGroupData, AlertRowData, AppWindow, LicenceData, PreviewCourseData, ProblemData, Route,
+    SearchGroupData, SearchRowData, SettingChipData, SettingGroupData, SettingRowData, ShellPage,
     SourceRowData, Theme, WayData,
 };
 use capture::System;
@@ -58,7 +59,7 @@ struct State {
     report: Option<ProblemReport>,
     report_about: Option<ReportAbout>,
     sign_in: signin::Coordinator,
-    window: Option<crate::launcher::SignInWindow>,
+    window: Option<window::SignInWindow>,
     welcome_step: Option<welcome::Step>,
     six_asked: bool,
 }
@@ -179,7 +180,11 @@ pub fn render(window: &AppWindow) {
     // The top bar: the back link, search, the bell, the status.
     let route = window.global::<Route>();
     let screen = route.get_screen().to_string();
-    window.set_active_course(if screen == "course" { route.get_key() } else { SharedString::new() });
+    window.set_active_course(if screen == "course" {
+        route.get_key()
+    } else {
+        SharedString::new()
+    });
     window.set_selected(nav::highlighted(&screen));
     let previous = crate::route::previous();
     match nav::back_link(&screen, previous.as_ref(), &w) {
@@ -301,7 +306,9 @@ fn render_alerts(window: &AppWindow, world: &ShellWorld, w: &Words) {
                         .iter()
                         .map(|r| {
                             let (light, dark) = course_color(
-                                r.course.as_deref().map_or("cyan", |c| world_color(world, c)),
+                                r.course
+                                    .as_deref()
+                                    .map_or("cyan", |c| world_color(world, c)),
                             );
                             AlertRowData {
                                 icon: icons::icon(r.icon),
@@ -380,7 +387,9 @@ fn render_search(window: &AppWindow) {
                 g.rows
                     .iter()
                     .map(|r| {
-                        let (light, dark) = course_color(r.code.as_deref().map_or("cyan", |c| world_color(&world, c)));
+                        let (light, dark) = course_color(
+                            r.code.as_deref().map_or("cyan", |c| world_color(&world, c)),
+                        );
                         let row = SearchRowData {
                             index: at,
                             title: s(&r.title),
@@ -493,12 +502,19 @@ fn row_data(r: &settings::Row, w: &Words) -> SettingRowData {
             d.kind = 1;
             d.on = *on;
         }
-        Control::Segmented { options, picked, .. } => {
+        Control::Segmented {
+            options, picked, ..
+        } => {
             d.kind = 2;
             d.options = model(options.iter().map(s).collect());
             d.picked = *picked as i32;
         }
-        Control::Button { label, said, variant, busy } => {
+        Control::Button {
+            label,
+            said,
+            variant,
+            busy,
+        } => {
             d.kind = 3;
             d.button = s(label);
             d.said = s(said);
@@ -514,11 +530,19 @@ fn row_data(r: &settings::Row, w: &Words) -> SettingRowData {
             d.chips = model(
                 chips
                     .iter()
-                    .map(|(label, on)| SettingChipData { label: s(label), on: *on })
+                    .map(|(label, on)| SettingChipData {
+                        label: s(label),
+                        on: *on,
+                    })
                     .collect(),
             );
         }
-        Control::Stepper { value, can_lower, can_raise, .. } => {
+        Control::Stepper {
+            value,
+            can_lower,
+            can_raise,
+            ..
+        } => {
             d.kind = 5;
             d.value = s(value);
             d.can_lower = *can_lower;
@@ -663,11 +687,15 @@ fn toast(window: &AppWindow, text: String, tone: i32) {
     page.set_toast_shown(true);
     let weak = window.as_weak();
     let timer = slint::Timer::default();
-    timer.start(slint::TimerMode::SingleShot, Duration::from_secs(4), move || {
-        if let Some(w) = weak.upgrade() {
-            w.global::<ShellPage>().set_toast_shown(false);
-        }
-    });
+    timer.start(
+        slint::TimerMode::SingleShot,
+        Duration::from_secs(4),
+        move || {
+            if let Some(w) = weak.upgrade() {
+                w.global::<ShellPage>().set_toast_shown(false);
+            }
+        },
+    );
     TOAST.with(|t| *t.borrow_mut() = Some(timer));
 }
 
@@ -694,7 +722,9 @@ fn go(window: &AppWindow, (screen, key, tab): (String, String, String)) {
     if screen.is_empty() {
         return;
     }
-    window.global::<Route>().invoke_go(s(screen), s(key), s(tab));
+    window
+        .global::<Route>()
+        .invoke_go(s(screen), s(key), s(tab));
 }
 
 /// Runs `work` off the window's thread (the engine reads and waits), then `after` back on it.
@@ -741,7 +771,9 @@ fn refresh(window: &AppWindow, source: Option<SourceId>) {
 }
 
 fn update_settings(window: &AppWindow, patch: Value) {
-    let lang = patch["lang"].as_str().map(|l| if l == "en" { Lang::En } else { Lang::Id });
+    let lang = patch["lang"]
+        .as_str()
+        .map(|l| if l == "en" { Lang::En } else { Lang::Id });
     let dark = patch["theme"].as_str().map(|t| t == "dark");
     if let Some(e) = engines() {
         if let (Some(engine), Some(map)) = (e.engine.clone(), patch.as_object().cloned()) {
@@ -785,9 +817,13 @@ fn carry_out(window: &AppWindow, effects: Vec<signin::Effect>) {
                 }
                 with(|s| s.live.signing_in.push(signin::source(first)));
                 let w = words();
-                let title = w.t(if first == System::Edunex { "signIn.edunexTitle" } else { "signIn.sixTitle" });
+                let title = w.t(if first == System::Edunex {
+                    "signIn.edunexTitle"
+                } else {
+                    "signIn.sixTitle"
+                });
                 let weak = window.as_weak();
-                let opened = crate::launcher::open_sign_in(first, then, &title, move |news| {
+                let opened = window::open_sign_in(first, then, &title, move |news| {
                     let weak = weak.clone();
                     let _ = slint::invoke_from_event_loop(move || {
                         if let Some(w) = weak.upgrade() {
@@ -852,7 +888,11 @@ fn carry_out(window: &AppWindow, effects: Vec<signin::Effect>) {
             }
             Effect::Joined(source) => {
                 let w = words();
-                toast(window, w.ts("signIn.joined", "source", &w.source(source)), 4);
+                toast(
+                    window,
+                    w.ts("signIn.joined", "source", &w.source(source)),
+                    4,
+                );
             }
             Effect::Failed(_) => toast(window, words().t("welcome.signInFailed"), 3),
         }
@@ -887,16 +927,18 @@ fn open_report(window: &AppWindow, about: ReportAbout) {
             (None, Some(engine)) => {
                 let statuses = engine.statuses();
                 let log = engine.log().entries();
-                Some(edunex_engine::report::build_report(&edunex_engine::report::ReportInput {
-                    kept: &[],
-                    about: &about,
-                    data: engine.store(),
-                    statuses: &statuses,
-                    log: &log,
-                    version: &engine.deps().version,
-                    now: engine.now() as f64,
-                    seed: 1.0,
-                }))
+                Some(edunex_engine::report::build_report(
+                    &edunex_engine::report::ReportInput {
+                        kept: &[],
+                        about: &about,
+                        data: engine.store(),
+                        statuses: &statuses,
+                        log: &log,
+                        version: &engine.deps().version,
+                        now: engine.now() as f64,
+                        seed: 1.0,
+                    },
+                ))
             }
             (None, None) => None,
         },
@@ -942,7 +984,11 @@ fn report_way(window: &AppWindow, way: i32) {
         .and_then(|()| std::fs::write(&path, edunex_core::json::stringify(&saved)));
     match written {
         Ok(()) => {
-            page.set_report_chosen_title(s(w.t(if via == "line" { "report.line" } else { "report.github" })));
+            page.set_report_chosen_title(s(w.t(if via == "line" {
+                "report.line"
+            } else {
+                "report.github"
+            })));
             page.set_report_chosen_body(s(format!("{name}\n{}", folder.display())));
             page.set_report_chosen(true);
         }
@@ -981,7 +1027,14 @@ fn act(window: &AppWindow, action: settings::Action) {
     let w = words();
     match action {
         Action::Patch(patch) => update_settings(window, patch),
-        Action::SignIn(source) => sign_in(window, if source == SourceId::Six { System::Six } else { System::Edunex }),
+        Action::SignIn(source) => sign_in(
+            window,
+            if source == SourceId::Six {
+                System::Six
+            } else {
+                System::Edunex
+            },
+        ),
         Action::SignOut(source) => sign_out(window, Some(source)),
         Action::SignOutAll => {
             page.set_confirm_title(s(w.t("settings.signOutAllConfirm")));
@@ -1007,7 +1060,10 @@ fn act(window: &AppWindow, action: settings::Action) {
                 move || match engine {
                     // Never GitHub from the demo, nor a build that isn't installed.
                     Some(_) if demo => "off".to_string(),
-                    Some(engine) => edunex_engine::engine::updates::result_name(engine.check_for_updates()).to_string(),
+                    Some(engine) => {
+                        edunex_engine::engine::updates::result_name(engine.check_for_updates())
+                            .to_string()
+                    }
                     None => "unknown".to_string(),
                 },
                 |w, found| {
@@ -1028,7 +1084,13 @@ fn act(window: &AppWindow, action: settings::Action) {
         Action::ShowLicences => {
             page.set_settings_page(1);
         }
-        Action::OpenReport => open_report(window, ReportAbout { source: None, datasets: None }),
+        Action::OpenReport => open_report(
+            window,
+            ReportAbout {
+                source: None,
+                datasets: None,
+            },
+        ),
         Action::ShowGuide | Action::ShowFirstScan => {
             eprintln!("settings: the guide and the first-run scan aren't in the native app yet");
         }
@@ -1036,7 +1098,9 @@ fn act(window: &AppWindow, action: settings::Action) {
             // The engine's phone link isn't reachable from the app yet (Wiring has only `phone_link`).
             eprintln!("settings: the phone's ntfy link isn't wired to the engine yet");
         }
-        Action::PickColor(code) => eprintln!("settings: the color picker for {code} isn't built yet"),
+        Action::PickColor(code) => {
+            eprintln!("settings: the color picker for {code} isn't built yet")
+        }
         Action::ResetColors | Action::None => {}
     }
     render(window);
@@ -1101,10 +1165,20 @@ fn wire(window: &AppWindow) {
     page.on_source_fix(move |i| {
         let Some(w) = weak.upgrade() else { return };
         let world = world();
-        let row = status::panel(&world, &with(|s| s.live.clone()), &words()).rows.into_iter().nth(i as usize);
+        let row = status::panel(&world, &with(|s| s.live.clone()), &words())
+            .rows
+            .into_iter()
+            .nth(i as usize);
         let Some(row) = row else { return };
         match row.fix {
-            status::Fix::SignIn { .. } => sign_in(&w, if row.source == SourceId::Six { System::Six } else { System::Edunex }),
+            status::Fix::SignIn { .. } => sign_in(
+                &w,
+                if row.source == SourceId::Six {
+                    System::Six
+                } else {
+                    System::Edunex
+                },
+            ),
             status::Fix::SignOut => sign_out(&w, None),
             status::Fix::TryAgain => refresh(&w, Some(row.source)),
             status::Fix::OpenSource => eprintln!("status: would open {:?}'s own site", row.source),
@@ -1118,17 +1192,34 @@ fn wire(window: &AppWindow) {
                 0 => ReportAboutSource::Edunex,
                 _ => ReportAboutSource::Six,
             };
-            open_report(&w, ReportAbout { source: Some(source), datasets: None });
+            open_report(
+                &w,
+                ReportAbout {
+                    source: Some(source),
+                    datasets: None,
+                },
+            );
         }
     });
     page.on_refresh(on(|w| refresh(w, None)));
     page.on_banner_fix_clicked(on(|w| {
         let world = world();
-        let Some(b) = status::banner(&world, &with(|s| s.live.clone()), &words(), None) else { return };
+        let Some(b) = status::banner(&world, &with(|s| s.live.clone()), &words(), None) else {
+            return;
+        };
         match b.fix {
-            status::Fix::SignIn { .. } => sign_in(w, if b.source == SourceId::Six { System::Six } else { System::Edunex }),
+            status::Fix::SignIn { .. } => sign_in(
+                w,
+                if b.source == SourceId::Six {
+                    System::Six
+                } else {
+                    System::Edunex
+                },
+            ),
             status::Fix::SignOut => sign_out(w, None),
-            status::Fix::TryAgain => refresh(w, (b.state != SourceState::Offline).then_some(b.source)),
+            status::Fix::TryAgain => {
+                refresh(w, (b.state != SourceState::Offline).then_some(b.source))
+            }
             status::Fix::OpenSource => eprintln!("banner: would open {:?}'s own site", b.source),
             status::Fix::None => {}
         }
@@ -1142,8 +1233,18 @@ fn wire(window: &AppWindow) {
     page.on_banner_report_clicked(on(|w| {
         let world = world();
         if let Some(b) = status::banner(&world, &with(|s| s.live.clone()), &words(), None) {
-            let source = if b.source == SourceId::Six { ReportAboutSource::Six } else { ReportAboutSource::Edunex };
-            open_report(w, ReportAbout { source: Some(source), datasets: None });
+            let source = if b.source == SourceId::Six {
+                ReportAboutSource::Six
+            } else {
+                ReportAboutSource::Edunex
+            };
+            open_report(
+                w,
+                ReportAbout {
+                    source: Some(source),
+                    datasets: None,
+                },
+            );
         }
     }));
     page.on_banner_close(on(|w| {
@@ -1162,7 +1263,12 @@ fn wire(window: &AppWindow) {
     let weak = window.as_weak();
     page.on_alert_open(move |g, r| {
         let Some(w) = weak.upgrade() else { return };
-        let target = with(|s| s.alert_targets.get(g as usize).and_then(|g| g.get(r as usize)).cloned());
+        let target = with(|s| {
+            s.alert_targets
+                .get(g as usize)
+                .and_then(|g| g.get(r as usize))
+                .cloned()
+        });
         close_top(&w);
         if let Some(target) = target {
             go(&w, target);
@@ -1208,7 +1314,10 @@ fn wire(window: &AppWindow) {
             search::Target::Refresh => refresh(&w, None),
             search::Target::Theme => {
                 let dark = w.global::<Theme>().get_dark();
-                update_settings(&w, serde_json::json!({ "theme": if dark { "light" } else { "dark" } }));
+                update_settings(
+                    &w,
+                    serde_json::json!({ "theme": if dark { "light" } else { "dark" } }),
+                );
             }
         }
     });
@@ -1234,7 +1343,10 @@ fn wire(window: &AppWindow) {
         }
     });
     page.on_notice_action(|i| {
-        eprintln!("settings: the update notice's {} isn't in the native app yet", if i == 0 { "install" } else { "release page" });
+        eprintln!(
+            "settings: the update notice's {} isn't in the native app yet",
+            if i == 0 { "install" } else { "release page" }
+        );
     });
     let weak = window.as_weak();
     page.on_show_licences(move |shown| {
@@ -1266,7 +1378,15 @@ fn wire(window: &AppWindow) {
         w.invoke_refocus();
         render(w);
     }));
-    page.on_open_report(on(|w| open_report(w, ReportAbout { source: None, datasets: None })));
+    page.on_open_report(on(|w| {
+        open_report(
+            w,
+            ReportAbout {
+                source: None,
+                datasets: None,
+            },
+        )
+    }));
     let weak = window.as_weak();
     page.on_report_way(move |i| {
         if let Some(w) = weak.upgrade() {
@@ -1293,7 +1413,12 @@ fn wire(window: &AppWindow) {
     page.on_welcome_connect(move |which| {
         let Some(w) = weak.upgrade() else { return };
         let world = world();
-        let c = welcome::connect(&world, &with(|s| s.live.clone()), &words(), with(|s| s.six_asked));
+        let c = welcome::connect(
+            &world,
+            &with(|s| s.live.clone()),
+            &words(),
+            with(|s| s.six_asked),
+        );
         let source = match which {
             1 => Some(SourceId::Six),
             0 => Some(SourceId::Edunex),
@@ -1309,7 +1434,14 @@ fn wire(window: &AppWindow) {
                 if source == SourceId::Six {
                     with(|s| s.six_asked = true);
                 }
-                sign_in(&w, if source == SourceId::Six { System::Six } else { System::Edunex });
+                sign_in(
+                    &w,
+                    if source == SourceId::Six {
+                        System::Six
+                    } else {
+                        System::Edunex
+                    },
+                );
             }
         }
     });
@@ -1325,7 +1457,10 @@ fn wire(window: &AppWindow) {
     let weak = window.as_weak();
     page.on_welcome_language(move |i| {
         if let Some(w) = weak.upgrade() {
-            update_settings(&w, serde_json::json!({ "lang": if i == 1 { "en" } else { "id" } }));
+            update_settings(
+                &w,
+                serde_json::json!({ "lang": if i == 1 { "en" } else { "id" } }),
+            );
         }
     });
 }
@@ -1390,6 +1525,9 @@ mod tests {
                 }
             }
         }
-        assert!(missing.is_empty(), "keys not in src/core/strings: {missing:?}");
+        assert!(
+            missing.is_empty(),
+            "keys not in src/core/strings: {missing:?}"
+        );
     }
 }

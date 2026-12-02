@@ -126,7 +126,9 @@ pub fn is_six_after_sign_in(host: &str, path: &str) -> bool {
 }
 
 /// SIX's session cookie as the engine takes it ("khongguan=…"), from the cookies' names and values.
-pub fn read_six_session<'a>(cookies: impl IntoIterator<Item = (&'a str, &'a str)>) -> Option<String> {
+pub fn read_six_session<'a>(
+    cookies: impl IntoIterator<Item = (&'a str, &'a str)>,
+) -> Option<String> {
     cookies
         .into_iter()
         .find(|(name, _)| *name == SIX_SESSION_COOKIE)
@@ -171,7 +173,10 @@ impl Reads {
             // Given up: its answer, if it ever comes, is ignored.
             self.pending = None;
         }
-        if self.last.is_some_and(|at| now.saturating_sub(at) < READ_EVERY) {
+        if self
+            .last
+            .is_some_and(|at| now.saturating_sub(at) < READ_EVERY)
+        {
             return None;
         }
         self.next_id += 1;
@@ -282,12 +287,17 @@ impl Flow {
             if now.saturating_sub(self.started) >= QUIET_LIMIT {
                 return Move::GiveUp;
             }
-            if self.phase == Phase::Student && page_still && now.saturating_sub(self.moved_at) >= QUIET_STILL {
+            if self.phase == Phase::Student
+                && page_still
+                && now.saturating_sub(self.moved_at) >= QUIET_STILL
+            {
                 return Move::GiveUp;
             }
         }
         if self.phase == Phase::Finishing
-            && self.handed_back_at.is_some_and(|at| now.saturating_sub(at) >= SLOW)
+            && self
+                .handed_back_at
+                .is_some_and(|at| now.saturating_sub(at) >= SLOW)
         {
             self.phase = Phase::Slow;
             return Move::Slow;
@@ -312,7 +322,10 @@ mod tests {
 
     #[test]
     fn a_token_needs_a_jwt() {
-        assert_eq!(read_sign_in_token(r#"{"accessToken":"a.b.c"}"#).as_deref(), Some("a.b.c"));
+        assert_eq!(
+            read_sign_in_token(r#"{"accessToken":"a.b.c"}"#).as_deref(),
+            Some("a.b.c")
+        );
         assert_eq!(read_sign_in_token(r#"{"accessToken":"nope"}"#), None);
         assert_eq!(read_sign_in_token("not json"), None);
     }
@@ -339,11 +352,20 @@ mod tests {
     fn handing_back_hides_then_slow_shows_again() {
         let mut flow = Flow::new(System::Edunex, false, ms(0));
         assert_eq!(flow.going("sso-edunex.itb.ac.id", ms(10)), Move::Nothing);
-        assert_eq!(flow.going("login.microsoftonline.com", ms(20)), Move::Nothing);
-        assert_eq!(flow.going("sso-edunex.itb.ac.id", ms(5_000)), Move::HandedBack);
+        assert_eq!(
+            flow.going("login.microsoftonline.com", ms(20)),
+            Move::Nothing
+        );
+        assert_eq!(
+            flow.going("sso-edunex.itb.ac.id", ms(5_000)),
+            Move::HandedBack
+        );
         assert_eq!(flow.tick(ms(10_000), true), Move::Nothing);
         assert_eq!(flow.tick(ms(25_000), true), Move::Slow);
-        assert_eq!(flow.going("login.microsoftonline.com", ms(26_000)), Move::BackWithStudent);
+        assert_eq!(
+            flow.going("login.microsoftonline.com", ms(26_000)),
+            Move::BackWithStudent
+        );
     }
 
     #[test]

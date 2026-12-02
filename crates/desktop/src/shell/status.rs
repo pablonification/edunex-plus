@@ -201,7 +201,11 @@ pub fn top(world: &ShellWorld, live: &Live, w: &Words) -> TopStatus {
         w.ts(key, "source", &w.source(troubled.source))
     } else if state == SourceState::Offline {
         if unreachable.len() < signed_in.len() {
-            w.ts("sync.offlineOne", "source", &w.source(unreachable[0].source))
+            w.ts(
+                "sync.offlineOne",
+                "source",
+                &w.source(unreachable[0].source),
+            )
         } else {
             w.t("status.offline")
         }
@@ -266,7 +270,11 @@ pub fn panel(world: &ShellWorld, live: &Live, w: &Words) -> Panel {
     Panel {
         title: w.t("sync.title"),
         rows,
-        refresh_label: w.t(if busy { "sync.checking" } else { "sync.refreshNow" }),
+        refresh_label: w.t(if busy {
+            "sync.checking"
+        } else {
+            "sync.refreshNow"
+        }),
         refresh_busy: busy,
         refresh_enabled: !signed_in(world).is_empty(),
     }
@@ -323,7 +331,11 @@ fn source_row(world: &ShellWorld, live: &Live, w: &Words, source: SourceId) -> S
     SourceRow {
         source,
         mark: Mark::of(status.state, refreshing || signing_in),
-        busy: if needs_sign_in { signing_in } else { refreshing },
+        busy: if needs_sign_in {
+            signing_in
+        } else {
+            refreshing
+        },
         report: status.state == SourceState::Changed && source != SourceId::Itb,
         name,
         word,
@@ -336,7 +348,12 @@ fn source_row(world: &ShellWorld, live: &Live, w: &Words, source: SourceId) -> S
 }
 
 /// Under the top bar on every screen (`ProblemBanner`); None when nothing needs the Student, or it was closed.
-pub fn banner(world: &ShellWorld, live: &Live, w: &Words, dismissed: Option<&str>) -> Option<Banner> {
+pub fn banner(
+    world: &ShellWorld,
+    live: &Live,
+    w: &Words,
+    dismissed: Option<&str>,
+) -> Option<Banner> {
     let both = [world.status(SourceId::Edunex), world.status(SourceId::Six)];
     let has = |s: &SourceStatus| match s.source {
         SourceId::Edunex => world.account.is_some(),
@@ -370,10 +387,7 @@ pub fn banner(world: &ShellWorld, live: &Live, w: &Words, dismissed: Option<&str
     let offline = problem.state == SourceState::Offline;
     let needs_sign_in = matches!(problem.state, SourceState::Expired | SourceState::SignedOut);
     let asked = problem.state == SourceState::ActionNeeded;
-    let last_update = both
-        .iter()
-        .filter_map(|s| s.updated_at)
-        .fold(0.0, f64::max);
+    let last_update = both.iter().filter_map(|s| s.updated_at).fold(0.0, f64::max);
     let title = if offline {
         w.t("banner.offline")
     } else if problem.state == SourceState::Expired {
@@ -513,7 +527,10 @@ mod tests {
             .with_state(SourceId::Edunex, SourceState::Offline)
             .with_state(SourceId::Six, SourceState::Offline);
         let w = words(&world);
-        assert_eq!(top(&world, &Live::default(), &w).text, w.t("status.offline"));
+        assert_eq!(
+            top(&world, &Live::default(), &w).text,
+            w.t("status.offline")
+        );
         let banner = banner(&world, &Live::default(), &w, None).expect("a banner");
         assert_eq!(banner.title, w.t("banner.offline"));
         assert!(banner.detail.contains(':'), "{}", banner.detail);
@@ -538,7 +555,10 @@ mod tests {
         let w = words(&world);
         let banner = banner(&world, &Live::default(), &w, None).expect("a banner");
         assert_eq!(banner.fix, Fix::SignIn { again: false });
-        assert_eq!(banner.fix_label, w.ts("action.signInTo", "source", "Edunex"));
+        assert_eq!(
+            banner.fix_label,
+            w.ts("action.signInTo", "source", "Edunex")
+        );
         assert_eq!(banner.detail, w.t("banner.keptHint"));
         let row = &panel(&world, &Live::default(), &w).rows[0];
         assert_eq!(row.fix, Fix::SignIn { again: false });
@@ -591,7 +611,10 @@ mod tests {
             .with_state(SourceId::Edunex, SourceState::SignedOut)
             .with_state(SourceId::Six, SourceState::SignedOut);
         let w = words(&world);
-        assert_eq!(top(&world, &Live::default(), &w).text, w.t("status.neverUpdated"));
+        assert_eq!(
+            top(&world, &Live::default(), &w).text,
+            w.t("status.neverUpdated")
+        );
         assert!(!panel(&world, &Live::default(), &w).refresh_enabled);
     }
 

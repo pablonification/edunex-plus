@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Edunex Plus
+Comment=Edunex and SIX in one calm desktop app
+Exec=edunex-plus %u
+Icon=edunex-plus
+Type=Application
+Terminal=false
+Categories=Education;
+MimeType=x-scheme-handler/edunex-plus;
+StartupWMClass=edunex-plus
