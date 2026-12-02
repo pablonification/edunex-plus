@@ -227,9 +227,13 @@ pub fn open_request(
         .spawn()?;
     let pid = child.id();
     let mut stdin = child.stdin.take().expect("piped");
-    if let Some(line) = first_line {
-        writeln!(stdin, "{line}")?;
-        stdin.flush()?;
+    if let Some(line) = first_line
+        && let Err(error) = writeln!(stdin, "{line}").and_then(|_| stdin.flush())
+    {
+        // The helper went at once: end it and reap it, so nothing is left behind.
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(error);
     }
     let window = Window {
         pid,

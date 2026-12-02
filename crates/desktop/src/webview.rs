@@ -231,6 +231,11 @@ fn page_url() -> &'static str {
     }
 }
 
+/// Whether `url` is on the viewer's own origin (`page_url`'s), and nowhere else.
+fn is_viewer_page(url: &str) -> bool {
+    url.starts_with("edunex://viewer/") || url.starts_with("http://edunex.viewer/")
+}
+
 fn platform() -> &'static str {
     if cfg!(target_os = "macos") {
         "darwin"
@@ -652,11 +657,13 @@ fn view(args: &[String]) {
         builder = builder
             .with_custom_protocol("edunex".into(), move |_, request| served.answer(&request))
             .with_initialization_script(PAGE_ERRORS)
-            .with_navigation_handler(|to| {
-                to.starts_with("edunex://") || to.starts_with("http://edunex.")
-            })
+            // The viewer's own page only: no other host, even one named `edunex.<something>`.
+            .with_navigation_handler(|to| is_viewer_page(&to))
             .with_ipc_handler(move |message| {
-                let _ = page_proxy.send_event(ViewWake::Page(message.body().clone()));
+                // Only the viewer's page speaks for the Student (save, submit, links).
+                if is_viewer_page(&message.uri().to_string()) {
+                    let _ = page_proxy.send_event(ViewWake::Page(message.body().clone()));
+                }
             });
     }
     #[cfg(target_os = "linux")]
