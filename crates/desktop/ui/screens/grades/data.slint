@@ -1,0 +1,136 @@
+// What src/screens/grades.rs puts on Nilai (its view model, laid out for the window).
+// Tones: 0 plain, 1 muted, 2 warning, 3 danger, 4 success, 5 faint (kit.slint's Kit.tone).
+
+// Words, with a reason behind them (dotted underline) when `why` is set.
+export struct NilaiPart {
+    text: string,
+    why: string,
+    tone: int,
+    warn: bool,
+}
+
+// A fact beside the IPK: its name (and what's behind it), its figure, and a word or two.
+export struct NilaiFact {
+    label: string,
+    why: string,
+    value: string,
+    said: string,
+    hint: [NilaiPart],
+}
+
+export struct NilaiPoint {
+    has: bool,
+    v: float,
+}
+
+// A piece of the IPK line between two columns (values in IPK units); dashed for an estimate.
+export struct NilaiSeg {
+    i1: int,
+    v1: float,
+    i2: int,
+    v2: float,
+    dashed: bool,
+}
+
+export struct NilaiGrid {
+    v: float,
+    label: string,
+}
+
+export struct NilaiChart {
+    label: string,
+    columns: [string],
+    min: float,
+    max: float,
+    grid: [NilaiGrid],
+    ipk: [NilaiPoint],
+    ip: [NilaiPoint],
+    segs: [NilaiSeg],
+    // Columns from this one on are estimates (-1: none).
+    estimate-from: int,
+    has-target: bool,
+    target: float,
+    target-label: string,
+    ipk-name: string,
+    ip-name: string,
+    estimate: string,
+    // Room past the plot's end for the target's label (px).
+    room: float,
+}
+
+// A course of this term: posted (`six`) or an expected grade the Student can change.
+export struct NilaiTermRow {
+    code: string,
+    name: string,
+    meta: string,
+    need-said: string,
+    six: bool,
+    grade: string,
+    grade-said: string,
+    value: int,
+    guess: bool,
+    label: string,
+}
+
+export struct NilaiTarget {
+    label: string,
+    picks: [string],
+    picks-said: [string],
+    picked: int,
+    placeholder: string,
+    other-said: string,
+    other-text: string,
+    invalid: string,
+}
+
+// 0 the questionnaire, 1 the grade deadline.
+export struct NilaiNote {
+    icon: int,
+    text: string,
+    why: string,
+}
+
+export struct NilaiTag {
+    text: string,
+    tone: int,
+}
+
+export struct NilaiCourse {
+    code: string,
+    name: string,
+    tags: [NilaiTag],
+    sks: string,
+    grade: string,
+    failing: bool,
+    struck: bool,
+}
+
+export struct NilaiTerm {
+    term: string,
+    name: string,
+    disagree: string,
+    ip: string,
+    in-progress: bool,
+    open: bool,
+    courses: [NilaiCourse],
+}
+
+// SixPageNote: a SIX page that changed, or rows the app left out.
+export struct NilaiSixNote {
+    shown: bool,
+    tone: int,
+    title: string,
+    body: string,
+    rows: [string],
+    button: string,
+}
+
+export struct NilaiEdunexRow {
+    code: string,
+    light: color,
+    dark: color,
+    known: bool,
+    name: string,
+    meta: string,
+    trailing: string,
+}

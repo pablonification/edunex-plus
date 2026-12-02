@@ -1,21 +1,769 @@
-// Course: a placeholder until its screen child builds it (src/app/screens/ in Electron is the reference).
-// Owner: the screen child for this route. Data comes from CoursePage, set by src/screens/course.rs.
+// The course page (src/app/screens/course.tsx): the header (code, name, class, SKS, lecturer, absences left), what a
+// course in trouble means now, what's next, then the tabs: Modul, Pertemuan, Tugas & Ujian, Nilai, Pengumuman.
+// Data from CoursePage, set by src/screens/course.rs. Owner: the course screen child.
+import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { Separator, FocusRing } from "../widgets.slint";
+import { Kit, Icons, KitButton, IconButton, CourseDot, Glyph, Skeleton, Tag } from "schedule/kit.slint";
+import { HomeIcons } from "home.slint";
+import { CourseTab, CourseEntry, CourseMaterial, CourseTask, CourseMeeting, CourseAnnouncement } from "course/data.slint";
+
+export { CourseTab, CourseEntry, CourseMaterial, CourseTask, CourseMeeting, CourseAnnouncement }
 
 export global CoursePage {
+    // 0 loading, 1 not found, 2 the page.
+    in property <int> state;
     in property <string> title;
+    in property <string> code;
+    in property <bool> known;
+    in property <color> light;
+    in property <color> dark;
+    in property <string> facts;
+    in property <string> lecturer;
+    in property <[int]> pips;
+    in property <bool> full;
+    in property <string> budget-word;
+    in property <int> budget-tone;
+    in property <string> budget-why;
+    in property <bool> risk;
+    in property <bool> risk-danger;
+    in property <string> risk-title;
+    in property <string> risk-line;
+    in property <string> risk-button;
+    in property <string> risk-snooze;
+    in property <string> next;
+    in property <string> more;
+    in property <[CourseTab]> tabs;
+    in property <int> tab;
+    // Modul.
+    in property <string> contents-label;
+    in property <[CourseEntry]> entries;
+    in property <int> picked;
+    in property <string> entry-heading;
+    in property <string> entry-sub;
+    in property <string> tasks-label;
+    in property <[CourseTask]> entry-tasks;
+    in property <string> materials-label;
+    in property <[CourseMaterial]> materials;
+    in property <string> modules-empty;
+    // Pertemuan.
+    in property <string> meetings-intro;
+    in property <[CourseMeeting]> meetings;
+    in property <string> meetings-empty;
+    // Tugas & Ujian.
+    in property <string> todo-title;
+    in property <[CourseTask]> todo;
+    in property <string> todo-empty;
+    // Nilai, Pengumuman.
+    in property <string> grades;
+    in property <[CourseAnnouncement]> announcements;
+    in property <string> announcements-empty;
+    // A press: "tab", "entry", "material", "entry-task", "todo", "risk", "more", and which row.
+    callback pressed(string, int);
 }
 
-export component CourseScreen inherits VerticalLayout {
-    padding-left: 40px;
-    padding-top: 32px;
+// The absence bar as Beranda draws it (one segment per absence the target allows, then past the limit).
+component Pips inherits HorizontalLayout {
+    in property <[int]> pips;
+    in property <bool> full;
+    spacing: 3px;
     alignment: start;
-    Text {
-        text: CoursePage.title;
-        font-size: Theme.display;
-        font-weight: 600;
-        letter-spacing: -0.56px;
-        color: Theme.fg;
-        accessible-role: text;
+    for pip[j] in pips: HorizontalLayout {
+        spacing: 3px;
+        if pip == 2 && (j == 0 || pips[j - 1] != 2): Rectangle {
+            width: 2px;
+            height: 14px;
+            background: Theme.fg;
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: pips.length > 2 ? 23px : 47px;
+                height: 8px;
+                border-radius: 2px;
+                border-width: pip == 1 || pip == 3 ? 1px : 0px;
+                border-color: Theme.pip-ring;
+                background: pip == 2 ? Theme.danger-fg : pip == 1 || pip == 3 ? transparent : full ? Theme.meter-warning : Theme.muted;
+            }
+        }
+    }
+}
+
+component TabBar inherits Rectangle {
+    in property <[CourseTab]> tabs;
+    in property <int> current;
+    in property <string> label;
+    callback picked(int);
+    height: 41px;
+    accessible-role: tab-list;
+    accessible-label: label;
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.line;
+    }
+    HorizontalLayout {
+        spacing: 24px;
+        alignment: start;
+        for tab[i] in tabs: Rectangle {
+            accessible-role: AccessibleRole.tab;
+            accessible-label: tab.label + (tab.count != "" ? " " + tab.count : "");
+            accessible-item-selected: i == current;
+            accessible-action-default => { root.picked(i); }
+            focus := FocusScope {
+                key-pressed(event) => {
+                    if event.text == " " || event.text == "\n" { root.picked(i); return accept; }
+                    reject
+                }
+            }
+            touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { focus.focus(); root.picked(i); }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                padding-bottom: 2px;
+                Text {
+                    text: tab.label;
+                    font-size: Theme.body;
+                    font-weight: i == current ? 600 : 500;
+                    color: i == current || touch.has-hover ? Theme.fg : Theme.muted;
+                    vertical-alignment: center;
+                }
+                if tab.count != "": Text {
+                    text: tab.count;
+                    font-size: Theme.small;
+                    color: Theme.faint;
+                    vertical-alignment: center;
+                }
+            }
+            if i == current: Rectangle {
+                y: parent.height - 2px;
+                height: 2px;
+                background: Theme.fg;
+            }
+            FocusRing {
+                on: focus.has-focus;
+                radius: Kit.r-item;
+            }
+        }
+    }
+}
+
+component TaskLine inherits Rectangle {
+    in property <CourseTask> task;
+    in property <bool> first;
+    callback clicked;
+    accessible-role: list-item;
+    accessible-label: task.title + ", " + task.meta + ", " + task.status;
+    accessible-action-default => { clicked(); }
+    if !first: Rectangle {
+        y: 0;
+        height: 1px;
+        background: Theme.line;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    Rectangle {
+        background: touch.has-hover ? Theme.hover : transparent;
+        border-radius: Kit.r-item;
+    }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 16px;
+        Text {
+            text: task.title;
+            font-size: Theme.body;
+            color: Theme.fg;
+            overflow: elide;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: task.meta;
+                font-size: Theme.small;
+                color: Theme.fg;
+                horizontal-alignment: right;
+            }
+            if task.status != "": Text {
+                text: task.status;
+                font-size: Theme.small;
+                color: Kit.tone(task.tone);
+                horizontal-alignment: right;
+            }
+        }
+    }
+}
+
+component Modules inherits HorizontalLayout {
+    callback pressed(string, int);
+    spacing: 32px;
+    // The table of contents.
+    VerticalLayout {
+        width: 260px;
+        alignment: start;
+        spacing: 2px;
+        accessible-role: list;
+        accessible-label: CoursePage.contents-label;
+        for entry[i] in CoursePage.entries: VerticalLayout {
+            if entry.heading != "": Text {
+                text: entry.heading;
+                font-size: Theme.small;
+                font-weight: 600;
+                color: Theme.muted;
+            }
+            Rectangle {
+                border-radius: Theme.r-control;
+                background: i == CoursePage.picked ? Kit.fill : touch.has-hover && entry.unopened == "" ? Theme.hover : transparent;
+                accessible-role: list-item;
+                accessible-label: entry.label + " " + entry.title + (entry.unopened != "" ? ", " + entry.unopened : "") + (entry.facts != "" ? ", " + entry.facts : "");
+                accessible-item-selected: i == CoursePage.picked;
+                accessible-action-default => { CoursePage.pressed("entry", i); }
+                touch := TouchArea {
+                    mouse-cursor: entry.unopened == "" ? pointer : default;
+                    clicked => { if entry.unopened == "" { CoursePage.pressed("entry", i); } }
+                }
+                VerticalLayout {
+                    padding: 8px;
+                    spacing: 2px;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        if entry.label != "": Text {
+                            text: entry.label;
+                            font-size: Theme.small;
+                            color: entry.unopened != "" ? Theme.faint : Theme.muted;
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                        }
+                        if entry.open-tasks != "": HorizontalLayout {
+                            spacing: 4px;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 6px;
+                                    height: 6px;
+                                    border-radius: 3px;
+                                    background: Theme.accent;
+                                }
+                            }
+                            Text {
+                                text: entry.open-tasks;
+                                font-size: Theme.small;
+                                color: Theme.muted;
+                            }
+                        }
+                        if entry.new != "": Tag {
+                            text: entry.new;
+                            tone: 4;
+                        }
+                    }
+                    Text {
+                        text: entry.title;
+                        font-size: Theme.body;
+                        font-weight: 600;
+                        color: entry.unopened != "" ? Theme.faint : Theme.fg;
+                        wrap: word-wrap;
+                    }
+                    if entry.unopened != "": Text {
+                        text: entry.unopened;
+                        font-size: Theme.caption;
+                        color: Theme.faint;
+                    }
+                    if entry.empty && entry.unopened == "": Text {
+                        text: entry.facts;
+                        font-size: Theme.caption;
+                        color: Theme.faint;
+                    }
+                }
+            }
+        }
+    }
+    // The picked entry: its Tasks, then its materials.
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: start;
+        spacing: 4px;
+        Text {
+            text: CoursePage.entry-heading;
+            font-size: Theme.small;
+            font-weight: 600;
+            color: Theme.muted;
+        }
+        if CoursePage.entry-sub != "": Text {
+            text: CoursePage.entry-sub;
+            font-size: Theme.heading;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+            color: Theme.fg;
+            wrap: word-wrap;
+        }
+        if CoursePage.entry-tasks.length > 0 && CoursePage.materials.length > 0: Text {
+            text: CoursePage.tasks-label;
+            font-size: Theme.small;
+            font-weight: 600;
+            color: Theme.muted;
+        }
+        Rectangle {
+            height: 16px;
+        }
+        for task[i] in CoursePage.entry-tasks: TaskLine {
+            task: task;
+            first: i == 0;
+            clicked => { CoursePage.pressed("entry-task", i); }
+        }
+        if CoursePage.entry-tasks.length > 0 && CoursePage.materials.length > 0: Text {
+            text: CoursePage.materials-label;
+            font-size: Theme.small;
+            font-weight: 600;
+            color: Theme.muted;
+        }
+        for material[i] in CoursePage.materials: Rectangle {
+            accessible-role: list-item;
+            accessible-label: material.said;
+            if i > 0: Rectangle {
+                y: 0;
+                height: 1px;
+                background: Theme.line;
+            }
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 16px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    Text {
+                        text: material.title;
+                        font-size: Theme.body;
+                        font-weight: 500;
+                        color: Theme.fg;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        Text {
+                            text: material.what;
+                            font-size: Theme.small;
+                            color: Theme.muted;
+                        }
+                        if material.posted != "": Separator { }
+                        if material.posted != "": Text {
+                            text: material.posted;
+                            font-size: Theme.small;
+                            color: Theme.faint;
+                            overflow: elide;
+                        }
+                    }
+                    if material.note != "": Text {
+                        text: material.note;
+                        font-size: Theme.body;
+                        color: Theme.fg;
+                        wrap: word-wrap;
+                    }
+                }
+                if material.button != "": VerticalLayout {
+                    alignment: center;
+                    KitButton {
+                        text: material.button;
+                        said: material.said;
+                        size: 1;
+                        has-icon: true;
+                        icon: HomeIcons.arrow-up-right;
+                        clicked => { CoursePage.pressed("material", i); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component CourseScreen inherits ScrollView {
+    content-width: self.visible-width;
+    content-height: page.preferred-height;
+    page := VerticalLayout {
+        width: min(parent.width, 1040px);
+        x: (parent.width - self.width) / 2;
+        padding-left: 40px;
+        padding-right: 40px;
+        padding-top: 32px;
+        padding-bottom: 96px;
+        alignment: start;
+
+        if CoursePage.state == 0: VerticalLayout {
+            spacing: 12px;
+            HorizontalLayout {
+                alignment: start;
+                Skeleton {
+                    width: 80px;
+                    height: 12px;
+                }
+            }
+            HorizontalLayout {
+                alignment: start;
+                Skeleton {
+                    width: 360px;
+                    height: 28px;
+                }
+            }
+        }
+        if CoursePage.state == 1: Text {
+            text: CoursePage.title;
+            font-size: Theme.body;
+            color: Theme.muted;
+            horizontal-alignment: center;
+        }
+        if CoursePage.state == 2: VerticalLayout {
+            alignment: start;
+            // The header.
+            HorizontalLayout {
+                spacing: 16px;
+                padding-bottom: 24px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 6px;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        VerticalLayout {
+                            alignment: center;
+                            CourseDot {
+                                light: CoursePage.light;
+                                dark: CoursePage.dark;
+                                known: CoursePage.known;
+                            }
+                        }
+                        Text {
+                            text: CoursePage.code;
+                            font-size: Theme.small;
+                            font-weight: 600;
+                            color: Theme.fg;
+                        }
+                    }
+                    Text {
+                        text: CoursePage.title;
+                        font-size: Theme.display;
+                        font-weight: 600;
+                        letter-spacing: -0.56px;
+                        color: Theme.fg;
+                        wrap: word-wrap;
+                        accessible-role: text;
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        Text {
+                            text: CoursePage.facts;
+                            font-size: Theme.body;
+                            color: Theme.muted;
+                            vertical-alignment: center;
+                        }
+                        if CoursePage.lecturer != "": Separator { }
+                        if CoursePage.lecturer != "": HorizontalLayout {
+                            spacing: 4px;
+                            Glyph {
+                                source: Icons.user;
+                                size: 14px;
+                            }
+                            Text {
+                                text: CoursePage.lecturer;
+                                font-size: Theme.body;
+                                color: Theme.muted;
+                                vertical-alignment: center;
+                            }
+                        }
+                        if CoursePage.budget-word != "": Separator { }
+                        if CoursePage.budget-word != "": HorizontalLayout {
+                            spacing: 10px;
+                            accessible-role: text;
+                            accessible-label: CoursePage.budget-why;
+                            Pips {
+                                pips: CoursePage.pips;
+                                full: CoursePage.full;
+                            }
+                            Text {
+                                text: CoursePage.budget-word;
+                                font-size: Theme.small;
+                                font-weight: 600;
+                                color: Kit.tone(CoursePage.budget-tone);
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+                VerticalLayout {
+                    alignment: start;
+                    IconButton {
+                        icon: @image-url("course/icons/more-horizontal-16.svg");
+                        label: CoursePage.more;
+                        clicked => { CoursePage.pressed("more", 0); }
+                    }
+                }
+            }
+            if CoursePage.risk: Rectangle {
+                border-radius: Theme.r-card;
+                background: CoursePage.risk-danger ? Kit.danger-bg : Theme.warning-bg;
+                accessible-role: groupbox;
+                accessible-label: CoursePage.risk-title;
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 12px;
+                    padding-bottom: 12px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: start;
+                        padding-top: 2px;
+                        Glyph {
+                            source: Icons.alert-triangle-fill;
+                            tint: CoursePage.risk-danger ? Theme.danger-fg : Theme.warning-fg;
+                        }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 2px;
+                        Text {
+                            text: CoursePage.risk-title;
+                            font-size: Theme.body;
+                            font-weight: 600;
+                            color: CoursePage.risk-danger ? Theme.danger-fg : Theme.warning-fg;
+                        }
+                        if CoursePage.risk-line != "": Text {
+                            text: CoursePage.risk-line;
+                            font-size: Theme.small;
+                            color: CoursePage.risk-danger ? Theme.danger-fg : Theme.warning-fg;
+                            wrap: word-wrap;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            KitButton {
+                                text: CoursePage.risk-button;
+                                size: 1;
+                                clicked => { CoursePage.pressed("risk", 0); }
+                            }
+                            KitButton {
+                                text: CoursePage.risk-snooze;
+                                size: 1;
+                                variant: 2;
+                                has-icon: true;
+                                icon: HomeIcons.snooze;
+                                text-color: CoursePage.risk-danger ? Theme.danger-fg : Theme.warning-fg;
+                                clicked => { CoursePage.pressed("risk-snooze", 0); }
+                            }
+                        }
+                    }
+                }
+            }
+            if CoursePage.next != "": HorizontalLayout {
+                padding-top: 16px;
+                spacing: 10px;
+                alignment: start;
+                Glyph {
+                    source: HomeIcons.calendar-clock;
+                    tint: Theme.muted;
+                }
+                Text {
+                    text: CoursePage.next;
+                    font-size: Theme.body;
+                    color: Theme.fg;
+                    vertical-alignment: center;
+                }
+            }
+            Rectangle {
+                height: 32px;
+            }
+            TabBar {
+                tabs: CoursePage.tabs;
+                current: CoursePage.tab;
+                label: CoursePage.code;
+                picked(i) => { CoursePage.pressed("tab", i); }
+            }
+            Rectangle {
+                height: 24px;
+            }
+            if CoursePage.tab == 0 && CoursePage.modules-empty != "": Text {
+                text: CoursePage.modules-empty;
+                font-size: Theme.body;
+                color: Theme.muted;
+            }
+            if CoursePage.tab == 0 && CoursePage.modules-empty == "": Modules { }
+            if CoursePage.tab == 1: VerticalLayout {
+                spacing: 12px;
+                if CoursePage.meetings-intro != "": Text {
+                    text: CoursePage.meetings-intro;
+                    font-size: Theme.small;
+                    color: Theme.muted;
+                }
+                if CoursePage.meetings-empty != "": Text {
+                    text: CoursePage.meetings-empty;
+                    font-size: Theme.body;
+                    color: Theme.muted;
+                }
+                Rectangle {
+                    border-radius: Theme.r-card;
+                    border-width: CoursePage.meetings.length > 0 ? 1px : 0px;
+                    border-color: Theme.edge;
+                    clip: true;
+                    VerticalLayout {
+                        for meeting[i] in CoursePage.meetings: Rectangle {
+                            background: meeting.next ? Theme.info-bg : transparent;
+                            accessible-role: list-item;
+                            accessible-label: meeting.day + " " + meeting.time + ", " + meeting.title + (meeting.status != "" ? ", " + meeting.status : "");
+                            if i > 0: Rectangle {
+                                y: 0;
+                                height: 1px;
+                                background: Theme.line;
+                            }
+                            HorizontalLayout {
+                                padding-left: 16px;
+                                padding-right: 16px;
+                                padding-top: 12px;
+                                padding-bottom: 12px;
+                                spacing: 16px;
+                                VerticalLayout {
+                                    width: 132px;
+                                    Text {
+                                        text: meeting.day;
+                                        font-size: Theme.body;
+                                        font-weight: 500;
+                                        color: Theme.fg;
+                                    }
+                                    Text {
+                                        text: meeting.time;
+                                        font-size: Theme.small;
+                                        color: Theme.muted;
+                                    }
+                                }
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    alignment: center;
+                                    Text {
+                                        text: meeting.title;
+                                        font-size: Theme.body;
+                                        font-weight: meeting.placeholder ? 400 : 500;
+                                        color: meeting.placeholder ? Theme.muted : Theme.fg;
+                                        overflow: elide;
+                                    }
+                                    if meeting.facts != "": Text {
+                                        text: meeting.facts;
+                                        font-size: Theme.small;
+                                        color: Theme.muted;
+                                    }
+                                }
+                                if meeting.tag && meeting.status != "": VerticalLayout {
+                                    alignment: center;
+                                    Tag {
+                                        text: meeting.status;
+                                        tone: meeting.tone == 4 ? 3 : meeting.tone == 2 ? 1 : meeting.tone == 0 ? 4 : 0;
+                                    }
+                                }
+                                if !meeting.tag && meeting.status != "": Text {
+                                    text: meeting.status;
+                                    font-size: Theme.small;
+                                    color: Kit.tone(meeting.tone);
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if CoursePage.tab == 2: VerticalLayout {
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Text {
+                        text: CoursePage.todo-title;
+                        font-size: Theme.title;
+                        font-weight: 600;
+                        color: Theme.fg;
+                    }
+                    if CoursePage.todo.length > 0: Text {
+                        text: "\{CoursePage.todo.length}";
+                        font-size: Theme.title;
+                        font-weight: 500;
+                        color: Theme.faint;
+                    }
+                }
+                if CoursePage.todo-empty != "": Text {
+                    text: CoursePage.todo-empty;
+                    font-size: Theme.body;
+                    color: Theme.muted;
+                }
+                for task[i] in CoursePage.todo: TaskLine {
+                    task: task;
+                    first: i == 0;
+                    clicked => { CoursePage.pressed("todo", i); }
+                }
+            }
+            if CoursePage.tab == 3: Text {
+                text: CoursePage.grades;
+                font-size: Theme.body;
+                color: Theme.muted;
+            }
+            if CoursePage.tab == 4: VerticalLayout {
+                spacing: 0px;
+                if CoursePage.announcements-empty != "": Text {
+                    text: CoursePage.announcements-empty;
+                    font-size: Theme.body;
+                    color: Theme.muted;
+                }
+                for a[i] in CoursePage.announcements: Rectangle {
+                    accessible-role: list-item;
+                    accessible-label: a.author + ", " + a.when + ": " + a.text;
+                    if i > 0: Rectangle {
+                        y: 0;
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                    VerticalLayout {
+                        padding-top: 14px;
+                        padding-bottom: 14px;
+                        spacing: 4px;
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: start;
+                            Text {
+                                text: a.author;
+                                font-size: Theme.small;
+                                font-weight: 600;
+                                color: Theme.fg;
+                            }
+                            if a.when != "": Separator { }
+                            Text {
+                                text: a.when;
+                                font-size: Theme.small;
+                                color: Theme.muted;
+                            }
+                        }
+                        Text {
+                            text: a.text;
+                            font-size: Theme.body;
+                            color: Theme.fg;
+                            wrap: word-wrap;
+                        }
+                        if a.joint != "": Text {
+                            text: a.joint;
+                            font-size: Theme.small;
+                            color: Theme.faint;
+                        }
+                    }
+                }
+            }
+        }
     }
 }

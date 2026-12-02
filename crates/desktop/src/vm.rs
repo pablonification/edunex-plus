@@ -1,23 +1,28 @@
-//! Beranda's view model (from the UI bake-off; the real reasoning comes with `crates/core`).
+//! What the screens read from one snapshot (`Data`), and the shell's view model (the sidebar, the top bar, the data
+//! status).
 //!
-//! It reads a [`Snapshot`] (`data.rs`): the datasets, statuses and settings the engine published, or the demo's
-//! (`scripts/rust/demo-snapshot.json`), whose snapshot also carries Beranda's reasoning as the TS core worked it
-//! out (`derived`: what's on now, the day's plan, what needs the Student, what changed, each course's attendance
-//! health; empty off the demo until `crates/core` works it out). This file only turns those into the rows and
-//! words the window draws, in Indonesian or English, with the strings copied exactly from `src/core/strings`
-//! (`strings` in the demo's JSON). It is toolkit-free.
+//! `Data` holds a [`Snapshot`] (`data.rs`): the datasets, statuses and settings the engine published, or the demo's
+//! (`scripts/rust/demo-snapshot.json`). Beranda's reasoning (what's on now, the day's plan, what needs the Student,
+//! what changed, each course's attendance health, the term's courses and their colors, the sidebar's counts) is
+//! worked out by `crates/core` from those datasets and the moment ([`Data::home`]), once per snapshot, as the
+//! window does in `src/app/home-world.ts`. Words come from `src/core/strings` by way of `crates/core`.
 
+use edunex_core::course_colors::{picked_color, resolve_course_colors, with_legacy};
+use edunex_core::dates::Zone;
+use edunex_core::format::Format;
+use edunex_core::home_world::{self, Badges, Datasets};
+use edunex_core::models::{Alert, AlertHistory, CourseColors, SourceStatus};
+use edunex_core::needs::{self, HomeContext, Need, NeedsRange, NowCard, TodayPlan};
+use edunex_core::strings::{Var, translate};
+use edunex_core::term_courses::TermCourse;
 use edunex_desktop::data::Snapshot;
 use serde_json::Value;
-use std::sync::LazyLock;
+use std::cell::OnceCell;
+use std::collections::BTreeMap;
 
+#[cfg(test)]
 pub const SNAPSHOT: &str = edunex_desktop::data::DEMO;
 
-/// The words the view model uses, from the demo's file (the app's strings, not the demo's data).
-static STRINGS: LazyLock<Value> = LazyLock::new(|| {
-    let root: Value = serde_json::from_str(SNAPSHOT).expect("demo-snapshot.json is JSON");
-    root["strings"].clone()
-});
 static NULL: Value = Value::Null;
 
 const MINUTE: i64 = 60_000;
@@ -26,11 +31,8 @@ const DAY: i64 = 24 * HOUR;
 /// ITB keeps Western Indonesian Time all year.
 const WIB: i64 = 7 * HOUR;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Lang {
-    Id,
-    En,
-}
+/// Bahasa Indonesia or English: the core's.
+pub use edunex_core::Lang;
 
 /// What a word or mark means, so each toolkit picks the token (docs/design-system.md, Color).
 #[allow(dead_code)] // Success: the design system's green, not on this screen today.
@@ -190,106 +192,25 @@ pub struct Status {
     pub explained: bool,
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct Step {
-    pub source: Source,
-    pub label: String,
-    pub status: String,
-    /// The Presence window's time left, 0–1 (the countdown bar).
-    pub left: Option<f32>,
-    pub button: String,
-    pub button_label: String,
-    pub primary: bool,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct NowCard {
-    pub start: String,
-    pub end: String,
-    pub live: bool,
-    pub eyebrow: String,
-    pub title: String,
-    pub code: String,
-    pub color: ColorId,
-    pub room: Option<String>,
-    pub statuses: Vec<Status>,
-    pub steps: Vec<Step>,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct DayRow {
-    pub start: String,
-    pub end: String,
-    pub title: String,
-    pub code: String,
-    pub color: ColorId,
-    pub room: Option<String>,
-    pub statuses: Vec<Status>,
-    /// A quiet line under it ("Hanya di Edunex").
-    pub note: Option<String>,
-    /// An online class: its join button's name.
-    pub join: Option<String>,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct NeedRow {
-    pub title: String,
-    pub meta: Vec<String>,
-    pub when: String,
-    pub snooze: String,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct ChangeRow {
-    pub kind: String,
-    pub code: String,
-    pub color: ColorId,
-    pub when: String,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Pip {
-    /// An absence used (muted; amber once the bar is full).
-    Used,
-    /// One still left (a ring).
-    Left,
-    /// Past the limit (red, after the limit line).
-    Over,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct CourseRow {
-    pub code: String,
-    pub name: String,
-    pub color: ColorId,
-    pub pips: Vec<Pip>,
-    /// Every pip used and none left: the used ones go amber.
-    pub full: bool,
-    pub word: String,
-    pub tone: Tone,
-    pub said: String,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Beranda {
-    pub greeting: String,
-    pub exam_week: Option<String>,
-    pub exam_week_said: Option<String>,
-    pub now_label: String,
-    pub now: Option<NowCard>,
-    pub today_title: String,
-    pub today: Vec<DayRow>,
-    pub tomorrow_title: String,
-    pub tomorrow: Vec<DayRow>,
-    pub needs_title: String,
-    pub needs: Vec<NeedRow>,
-    pub changes_title: String,
-    pub changes_all: String,
-    pub changes: Vec<ChangeRow>,
-    pub changes_empty: Option<String>,
-    pub courses_title: String,
-    pub budget_label: String,
-    pub courses: Vec<CourseRow>,
+/// Beranda's reasoning from one snapshot, by `crates/core` (`src/core/needs.ts` and friends).
+pub struct Home {
+    /// This term's courses, once they're known (`snapshotTermCourses`).
+    pub courses: Option<Vec<TermCourse>>,
+    /// Each course's color id (`resolveCourseColors`, the previous version's colors when nothing is saved).
+    pub colors: BTreeMap<String, &'static str>,
+    saved_colors: Option<CourseColors>,
+    /// Everything Beranda reasons from, worked out once (None until the term's courses are known).
+    pub context: Option<HomeContext>,
+    pub card: Option<NowCard>,
+    pub plan: Option<TodayPlan>,
+    /// "Perlu perhatianmu", ranked (`attention`).
+    pub needs: Vec<Need>,
+    /// "Hari ini"'s deadlines as items (`dueItems`).
+    pub due: Vec<Need>,
+    pub range: Option<NeedsRange>,
+    /// The last week's changes, newest first (`recentChanges` with the alert history).
+    pub changes: Vec<Alert>,
+    pub badges: Badges,
 }
 
 /// One snapshot, as the screens read it.
@@ -297,21 +218,38 @@ pub struct Data {
     snapshot: Snapshot,
     statuses: Value,
     pub now: i64,
+    /// This computer's clock, for the words of times and days.
+    pub zone: Zone,
+    home: OnceCell<Home>,
 }
 
 impl Data {
-    /// The demo's snapshot, straight from its file (the tests' and the pictures' data).
+    /// The demo's snapshot, straight from its file (the tests' and the pictures' data), on WIB's clock.
     pub fn load() -> Data {
-        Data::from_snapshot(Snapshot::demo())
+        Data::with_zone(Snapshot::demo(), Zone::wib())
     }
 
-    /// What the engine published (or the demo's data layer).
+    /// What the engine published (or the demo's data layer), on this computer's clock.
     pub fn from_snapshot(snapshot: Snapshot) -> Data {
+        Data::with_zone(snapshot, local_zone())
+    }
+
+    pub fn with_zone(snapshot: Snapshot, zone: Zone) -> Data {
         Data {
             statuses: Value::Array(snapshot.statuses.clone()),
             now: snapshot.now,
             snapshot,
+            zone,
+            home: OnceCell::new(),
         }
+    }
+
+    /// The same data at another moment (tests).
+    #[cfg(test)]
+    pub fn at(&self, now: i64) -> Data {
+        let mut snapshot = self.snapshot.clone();
+        snapshot.now = now;
+        Data::with_zone(snapshot, self.zone.clone())
     }
 
     #[allow(dead_code)] // For the screens being built against it.
@@ -324,63 +262,144 @@ impl Data {
         self.snapshot.dataset(name).unwrap_or(&NULL)
     }
 
+    /// A dataset as its model; None when missing or not of that shape.
+    pub fn typed<T: serde::de::DeserializeOwned>(&self, name: &str) -> Option<T> {
+        self.snapshot
+            .dataset(name)
+            .and_then(|v| serde_json::from_value(v.clone()).ok())
+    }
+
     /// The Student's settings as the engine has them.
     #[allow(dead_code)] // For the screens being built against it.
     pub fn settings(&self) -> &Value {
         &self.snapshot.settings
     }
 
-    fn derived(&self, key: &str) -> &Value {
-        match &self.snapshot.derived {
-            Some(derived) => &derived[key],
-            None => &NULL,
+    /// Each source's status as its model.
+    pub fn statuses(&self) -> Vec<SourceStatus> {
+        self.snapshot
+            .statuses
+            .iter()
+            .filter_map(|s| serde_json::from_value(s.clone()).ok())
+            .collect()
+    }
+
+    /// A source's state ("live", "offline", "signed-out"…), signed out when it has no status yet.
+    pub fn source_state(&self, source: &str) -> String {
+        self.snapshot
+            .statuses
+            .iter()
+            .find(|s| s["source"] == source)
+            .and_then(|s| s["state"].as_str())
+            .unwrap_or("signed-out")
+            .to_string()
+    }
+
+    /// The words of times and days in `lang`, at this snapshot's moment, on this computer's clock.
+    pub fn format(&self, lang: Lang) -> Format {
+        let zone = self.zone.clone();
+        Format::new(lang, self.now as f64, move |ms| zone.offset(ms))
+    }
+
+    /// Beranda's reasoning, worked out on first use.
+    pub fn home(&self) -> &Home {
+        self.home.get_or_init(|| self.reason())
+    }
+
+    fn reason(&self) -> Home {
+        let statuses = self.statuses();
+        let lookup = |name: &str| self.snapshot.dataset(name);
+        let data = Datasets {
+            value: &lookup,
+            statuses: &statuses,
+            settings: &self.snapshot.settings,
+            six_courses_read_at: 0.0,
+        };
+        let now = self.now as f64;
+        let courses = home_world::snapshot_term_courses(&data);
+        let codes: Vec<String> = courses.iter().flatten().map(|c| c.code.clone()).collect();
+        let saved_colors: Option<CourseColors> = self.typed("local.courseColors");
+        let colors =
+            resolve_course_colors(&codes, Some(&with_legacy(&codes, saved_colors.as_ref())))
+                .colors
+                .into_iter()
+                .map(|(code, c)| (code, c.id))
+                .collect();
+        let context =
+            home_world::snapshot_home_world(&data, now, self.zone.clone()).map(needs::home_context);
+        let badges = home_world::badges(&data, now);
+        let mut home = Home {
+            courses,
+            colors,
+            saved_colors,
+            context: None,
+            card: None,
+            plan: None,
+            needs: Vec::new(),
+            due: Vec::new(),
+            range: None,
+            changes: Vec::new(),
+            badges,
+        };
+        if let Some(context) = context {
+            let card = needs::now_card(&context);
+            let plan = needs::today_plan(&context);
+            home.needs = needs::attention(&context, card.as_ref(), &plan);
+            home.due = needs::due_items(&context, &plan);
+            home.range = Some(needs::needs_range(&context));
+            let history: Vec<Alert> = self
+                .typed::<AlertHistory>("app.alerts")
+                .map(|h| h.items)
+                .unwrap_or_default();
+            home.changes = needs::recent_changes(&context, &history);
+            home.card = card;
+            home.plan = Some(plan);
+            home.context = Some(context);
         }
+        home
+    }
+
+    /// This term's courses (empty until they're known).
+    pub fn term_courses(&self) -> &[TermCourse] {
+        self.home().courses.as_deref().unwrap_or(&[])
     }
 
     /// The catalog's words for `key` (`{name}` placeholders filled; `count` picks an English plural form).
     pub fn t(&self, lang: Lang, key: &str, vars: &[(&str, String)]) -> String {
-        let entry = &STRINGS[key];
-        let side = &entry[match lang {
-            Lang::Id => "id",
-            Lang::En => "en",
-        }];
-        let count = vars
+        let vars: Vec<(&str, Var)> = vars
             .iter()
-            .find(|(name, _)| *name == "count")
-            .and_then(|(_, value)| value.parse::<i64>().ok());
-        let template = match side {
-            Value::String(text) => text.as_str(),
-            Value::Object(forms) => forms
-                .get(if count == Some(1) { "one" } else { "other" })
-                .and_then(Value::as_str)
-                .unwrap_or_default(),
-            _ => panic!("no string {key}"),
-        };
-        let mut text = template.to_string();
-        for (name, value) in vars {
-            text = text.replace(&format!("{{{name}}}"), value);
-        }
-        text
+            .map(|(k, v)| (*k, Var::Str(v.clone())))
+            .collect();
+        translate(lang, key, &vars)
     }
 
-    fn course_color(&self, code: &str) -> ColorId {
-        let id = self.derived("courseColors")[code].as_str().unwrap_or("");
-        PALETTE.iter().copied().find(|c| *c == id).unwrap_or("cyan")
+    /// A course's color wherever its code shows: this term's, else the Student's pick for it, else None (an outline).
+    pub fn course_color_of(&self, code: &str) -> Option<ColorId> {
+        let home = self.home();
+        home.colors
+            .get(code)
+            .copied()
+            .or_else(|| picked_color(code, home.saved_colors.as_ref()))
     }
 
-    fn course_name(&self, code: &str) -> String {
-        self.derived("termCourses")
-            .as_array()
-            .and_then(|all| all.iter().find(|c| c["code"] == code))
-            .and_then(|c| c["name"].as_str())
-            .unwrap_or(code)
-            .to_string()
+    /// A course's color, the palette's first when it has none.
+    pub fn course_color(&self, code: &str) -> ColorId {
+        self.course_color_of(code).unwrap_or("cyan")
+    }
+
+    /// A course's one name (SIX's or ITB's), else `fallback`, else its code.
+    pub fn course_name(&self, code: &str) -> String {
+        self.term_courses()
+            .iter()
+            .find(|c| c.code == code)
+            .map_or_else(|| code.to_string(), |c| c.name.clone())
     }
 
     pub fn shell(&self, lang: Lang) -> Shell {
         let t = |key: &str| self.t(lang, key, &[]);
         let name = self.dataset("edunex.account")["name"]
             .as_str()
+            .or_else(|| self.dataset("six.student")["name"].as_str())
             .unwrap_or_default()
             .to_string();
         let initials: String = name
@@ -389,21 +408,14 @@ impl Data {
             .filter_map(|word| word.chars().next())
             .collect();
         let courses = self
-            .derived("termCourses")
-            .as_array()
-            .map(|all| {
-                all.iter()
-                    .map(|c| {
-                        let code = c["code"].as_str().unwrap_or_default();
-                        CourseItem {
-                            code: code.to_string(),
-                            name: c["name"].as_str().unwrap_or_default().to_string(),
-                            color: self.course_color(code),
-                        }
-                    })
-                    .collect()
+            .term_courses()
+            .iter()
+            .map(|c| CourseItem {
+                code: c.code.clone(),
+                name: c.name.clone(),
+                color: self.course_color(&c.code),
             })
-            .unwrap_or_default();
+            .collect();
         let statuses = self.statuses.as_array().cloned().unwrap_or_default();
         let status = |source: &str| {
             statuses
@@ -455,8 +467,9 @@ impl Data {
             None => t("status.neverUpdated"),
         };
         let needs = t("home.needs");
-        let badge = |found: Option<(usize, bool)>| {
-            let (value, warning) = found?;
+        let counts = self.home().badges;
+        let badge = |found: Option<home_world::Badge>| {
+            let home_world::Badge { value, warning } = found?;
             (value > 0).then(|| Badge {
                 text: value.to_string(),
                 warning,
@@ -472,11 +485,11 @@ impl Data {
             .map(|&screen| {
                 let (key, icon, badge) = match screen {
                     Screen::Home => ("nav.home", Icon::Home, None),
-                    Screen::Tasks => ("nav.tasks", Icon::ListChecks, badge(self.badge("tasks"))),
+                    Screen::Tasks => ("nav.tasks", Icon::ListChecks, badge(counts.tasks)),
                     Screen::Schedule => ("nav.schedule", Icon::Calendar, None),
-                    Screen::Presence => ("nav.presence", Icon::Hand, badge(self.badge("presence"))),
+                    Screen::Presence => ("nav.presence", Icon::Hand, badge(counts.presence)),
                     Screen::Grades => ("nav.grades", Icon::GraduationCap, None),
-                    Screen::Plan => ("nav.plan", Icon::BookOpen, badge(self.badge("plan"))),
+                    Screen::Plan => ("nav.plan", Icon::BookOpen, badge(counts.plan)),
                 };
                 NavItem {
                     screen,
@@ -506,414 +519,15 @@ impl Data {
             language_label: t("settings.language"),
         }
     }
-
-    /// The sidebar's counts (value, amber), as `src/app/shell/badges.ts` works them out (`derived.badges`).
-    fn badge(&self, name: &str) -> Option<(usize, bool)> {
-        let badge = &self.derived("badges")[name];
-        let value = badge["value"].as_u64()? as usize;
-        Some((value, badge["tone"] == "warning"))
-    }
-
-    pub fn beranda(&self, lang: Lang) -> Beranda {
-        let t = |key: &str| self.t(lang, key, &[]);
-        let now = self.now;
-        let name = self.dataset("edunex.account")["name"]
-            .as_str()
-            .unwrap_or_default();
-        let first = name.split_whitespace().next().unwrap_or_default();
-        let greeting = format!("{}, {first}", greeting(self, lang, now));
-
-        // The ITB calendar's next UTS or UAS within two weeks (src/app/screens/home.tsx, ExamWeek).
-        let exam = self.dataset("itb.calendar")["events"]
-            .as_array()
-            .and_then(|events| {
-                events
-                    .iter()
-                    .filter(|e| e["kind"] == "uts")
-                    .filter_map(|e| e["start"].as_i64())
-                    .find(|&start| start > now && start - now <= 14 * DAY)
-            });
-        let exam_week = exam.map(|start| {
-            let days = day_offset(start, now).to_string();
-            self.t(lang, "home.utsIn", &[("count", days)])
-        });
-        let exam_week_said = exam.map(|start| {
-            let date = format!("{}, {}", weekday_long(lang, start), day_month(lang, start));
-            self.t(lang, "home.utsStarts", &[("date", date)])
-        });
-
-        let card = self.derived("nowCard");
-        let now_card = card.is_object().then(|| self.now_card(lang, card));
-        let shown_session = card["class"]["session"]["id"].as_str().unwrap_or_default();
-
-        let plan = self.derived("todayPlan");
-        let mut today: Vec<(i64, DayRow)> = Vec::new();
-        let mut tomorrow: Vec<(i64, DayRow)> = Vec::new();
-        for facts in plan["classes"].as_array().into_iter().flatten() {
-            if facts["session"]["id"] == shown_session {
-                continue;
-            }
-            let start = facts["session"]["start"].as_i64().unwrap_or_default();
-            today.push((start, self.class_row(lang, facts, 2)));
-        }
-        for item in plan["announced"].as_array().into_iter().flatten() {
-            let code = item["code"].as_str().unwrap_or_default();
-            let meeting = &item["meeting"];
-            let start = meeting["start"].as_i64().unwrap_or_default();
-            let end = meeting["end"].as_i64().unwrap_or_default();
-            let row = DayRow {
-                start: clock(start),
-                end: clock(end),
-                title: self.course_name(code),
-                code: code.to_string(),
-                color: self.course_color(code),
-                room: None,
-                statuses: Vec::new(),
-                note: Some(t("home.today.notInSix")),
-                join: (meeting["online"] == true).then(|| {
-                    self.t(
-                        lang,
-                        "home.today.joinLabel",
-                        &[("course", code.to_string())],
-                    )
-                }),
-            };
-            if wib_day(start) == wib_day(now) {
-                today.push((start, row));
-            } else {
-                tomorrow.push((start, row));
-            }
-        }
-        today.sort_by_key(|(start, _)| *start);
-        tomorrow.sort_by_key(|(start, _)| *start);
-
-        let needs = self
-            .derived("needs")
-            .as_array()
-            .cloned()
-            .unwrap_or_default();
-        let needs = needs.iter().map(|need| self.need_row(lang, need)).collect();
-
-        // What changed, less what the card and Hari ini already say (a class moved, a meeting only in Edunex).
-        let above: Vec<String> = plan["announced"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|a| {
-                format!(
-                    "meeting:{}:{}",
-                    a["code"].as_str().unwrap_or_default(),
-                    a["meeting"]["start"]
-                )
-            })
-            .chain(std::iter::once(format!("schedule.moved:{shown_session}:")))
-            .collect();
-        let all = self
-            .derived("changes")
-            .as_array()
-            .cloned()
-            .unwrap_or_default();
-        let fresh: Vec<&Value> = all
-            .iter()
-            .filter(|c| {
-                let id = c["id"].as_str().unwrap_or_default();
-                !above
-                    .iter()
-                    .any(|prefix| id == prefix || id.starts_with(prefix.as_str()))
-            })
-            .collect();
-        let changes: Vec<ChangeRow> = fresh
-            .iter()
-            .take(3)
-            .map(|c| {
-                let code = c["title"]["vars"]["course"]
-                    .as_str()
-                    .unwrap_or_default()
-                    .to_string();
-                let at = c["at"].as_i64().unwrap_or_default();
-                let key = c["title"]["key"].as_str().unwrap_or_default();
-                let title = self.t(lang, key, &[("course", code.clone())]);
-                ChangeRow {
-                    kind: title.split(" · ").next().unwrap_or_default().to_string(),
-                    color: self.course_color(&code),
-                    code,
-                    when: if day_offset(at, now) == 0 {
-                        clock(at)
-                    } else {
-                        relative_day(self, lang, at, now)
-                    },
-                }
-            })
-            .collect();
-        let changes_empty = changes.is_empty().then(|| {
-            t(if all.is_empty() {
-                "home.changes.none"
-            } else {
-                "home.changes.shown"
-            })
-        });
-
-        let courses = self
-            .derived("termCourses")
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|c| {
-                let code = c["code"].as_str()?;
-                Some(self.course_row(lang, code))
-            })
-            .collect();
-
-        Beranda {
-            greeting,
-            exam_week,
-            exam_week_said,
-            now_label: t("home.now"),
-            now: now_card,
-            today_title: t("home.today"),
-            today: today.into_iter().map(|(_, row)| row).collect(),
-            tomorrow_title: t("time.tomorrow"),
-            tomorrow: tomorrow.into_iter().map(|(_, row)| row).collect(),
-            needs_title: t("home.needs"),
-            needs,
-            changes_title: t("home.changes"),
-            changes_all: t("home.changes.all"),
-            changes,
-            changes_empty,
-            courses_title: t("home.coursesThisTerm"),
-            budget_label: t("presence.bar.label"),
-            courses,
-        }
-    }
-
-    /// A class's statuses, worst first, as Hari ini says them (`classStatuses` in home.tsx, the slice's cases).
-    fn statuses(&self, lang: Lang, facts: &Value) -> Vec<Status> {
-        let mut out = Vec::new();
-        let status = |text: String, tone, icon| Status {
-            text,
-            tone,
-            icon,
-            explained: false,
-        };
-        if facts["state"] == "out" {
-            let target = facts["health"]["target"].as_i64().unwrap_or(80).to_string();
-            out.push(status(
-                self.t(lang, "home.today.out", &[("target", target)]),
-                Tone::Danger,
-                Some(Icon::Target),
-            ));
-        }
-        if facts["overlap"].is_object() {
-            out.push(status(
-                self.t(lang, "home.today.overlap", &[]),
-                Tone::Warning,
-                Some(Icon::Overlap),
-            ));
-        }
-        if facts["state"] == "none" {
-            out.push(status(
-                self.t(lang, "home.today.mustAttend", &[]),
-                Tone::Muted,
-                Some(Icon::Hand),
-            ));
-        }
-        let moved = &facts["moved"];
-        if moved.is_object() {
-            let start = facts["session"]["start"].as_i64();
-            let end = facts["session"]["end"].as_i64();
-            if moved["usualStart"].as_i64() != start || moved["usualEnd"].as_i64() != end {
-                out.push(Status {
-                    text: self.t(lang, "home.today.changed", &[]),
-                    tone: Tone::Muted,
-                    icon: None,
-                    explained: true,
-                });
-            }
-        }
-        out
-    }
-
-    fn class_row(&self, lang: Lang, facts: &Value, most: usize) -> DayRow {
-        let session = &facts["session"];
-        let code = session["courseCode"].as_str().unwrap_or_default();
-        let mut statuses = self.statuses(lang, facts);
-        statuses.truncate(most);
-        DayRow {
-            start: clock(session["start"].as_i64().unwrap_or_default()),
-            end: clock(session["end"].as_i64().unwrap_or_default()),
-            title: self.course_name(code),
-            code: code.to_string(),
-            color: self.course_color(code),
-            room: session["room"].as_str().map(str::to_string),
-            statuses,
-            note: None,
-            join: None,
-        }
-    }
-
-    fn now_card(&self, lang: Lang, card: &Value) -> NowCard {
-        let facts = &card["class"];
-        let session = &facts["session"];
-        let code = session["courseCode"].as_str().unwrap_or_default();
-        let live = card["state"] == "live";
-        let mut steps = Vec::new();
-        let check_in = &self.dataset("six.checkIn")[session["id"].as_str().unwrap_or_default()];
-        if check_in.is_object() {
-            let open = check_in["state"] == "open";
-            steps.push(Step {
-                source: Source::Six,
-                label: self.t(lang, "home.now.sixStep", &[]),
-                status: self.t(lang, "home.now.sixWaiting", &[]),
-                left: None,
-                button: self.t(lang, "home.now.openSix", &[]),
-                button_label: self.t(lang, "home.now.openSix", &[]),
-                primary: open,
-            });
-        }
-        let presence = &card["presence"];
-        if presence.is_object() {
-            let opens = presence["session"]["opensAt"].as_i64().unwrap_or_default();
-            let closes = presence["session"]["closesAt"].as_i64().unwrap_or_default();
-            let left =
-                ((closes - self.now) as f32 / (closes - opens).max(1) as f32).clamp(0.0, 1.0);
-            steps.push(Step {
-                source: Source::Edunex,
-                label: self.t(lang, "home.now.edunexStep", &[]),
-                status: self.t(
-                    lang,
-                    "home.need.presence.closes",
-                    &[("time", clock(closes))],
-                ),
-                left: Some(left),
-                button: self.t(lang, "presence.open.record", &[]),
-                button_label: self.t(
-                    lang,
-                    "home.now.recordLabel",
-                    &[("course", code.to_string())],
-                ),
-                primary: check_in["state"] != "open",
-            });
-        }
-        NowCard {
-            start: clock(session["start"].as_i64().unwrap_or_default()),
-            end: clock(session["end"].as_i64().unwrap_or_default()),
-            live,
-            eyebrow: self.t(lang, "home.now.live", &[]),
-            title: self.course_name(code),
-            code: code.to_string(),
-            color: self.course_color(code),
-            room: session["room"].as_str().map(str::to_string),
-            statuses: self.statuses(lang, facts),
-            steps,
-        }
-    }
-
-    fn need_row(&self, lang: Lang, need: &Value) -> NeedRow {
-        let code = need["course"].as_str().unwrap_or_default();
-        let at = need["at"].as_i64().unwrap_or_default();
-        let kind = need["exam"]["kind"]
-            .as_str()
-            .unwrap_or_default()
-            .to_string();
-        let sitting = &need["sitting"];
-        let mut meta = vec![
-            format!("{}, {}", weekday_short(lang, at), day_month(lang, at)),
-            clock(sitting["start"].as_i64().unwrap_or(at)),
-        ];
-        if let Some(room) = sitting["room"].as_str() {
-            meta.push(room.to_string());
-        }
-        NeedRow {
-            title: self.t(
-                lang,
-                "home.need.exam",
-                &[("kind", kind), ("course", self.course_name(code))],
-            ),
-            meta,
-            when: from_now(lang, at, self.now),
-            snooze: self.t(lang, "snooze.action", &[]),
-        }
-    }
-
-    fn course_row(&self, lang: Lang, code: &str) -> CourseRow {
-        let health = &self.derived("health")[code];
-        let attended = health["attended"].as_i64().unwrap_or_default();
-        let held = health["held"].as_i64().unwrap_or_default();
-        let left = health["absencesLeft"].as_i64().unwrap_or_default();
-        let target = health["target"].as_f64().unwrap_or(80.0);
-        let missed = held - attended;
-        // `absenceBudget` in src/core/attendance.ts.
-        let (allowed, used, left, over) = if health["state"] == "out" {
-            let remaining = health["left"]["upcoming"].as_array().map_or(0, Vec::len) as i64;
-            let allowed = (allowed_absences(attended, held, remaining, target) + missed).max(0);
-            (allowed, missed.min(allowed), 0, (missed - allowed).max(0))
-        } else {
-            (missed + left, missed, left, 0)
-        };
-        let mut pips = vec![Pip::Used; used as usize];
-        pips.extend(vec![Pip::Left; left as usize]);
-        pips.extend(vec![Pip::Over; over as usize]);
-        let n = |v: i64| v.to_string();
-        let (word, tone, said) = if over > 0 {
-            (
-                self.t(lang, "presence.bar.over", &[("count", n(over))]),
-                Tone::Danger,
-                self.t(
-                    lang,
-                    "presence.bar.a11yOver",
-                    &[
-                        ("allowed", n(allowed)),
-                        ("used", n(used)),
-                        ("over", n(over)),
-                    ],
-                ),
-            )
-        } else if left == 0 {
-            (
-                self.t(lang, "presence.bar.noneLeft", &[]),
-                Tone::Warning,
-                self.t(lang, "presence.bar.a11yFull", &[("allowed", n(allowed))]),
-            )
-        } else {
-            (
-                self.t(lang, "presence.bar.left", &[("count", n(left))]),
-                Tone::Plain,
-                self.t(
-                    lang,
-                    "presence.bar.a11y",
-                    &[
-                        ("allowed", n(allowed)),
-                        ("used", n(used)),
-                        ("left", n(left)),
-                    ],
-                ),
-            )
-        };
-        CourseRow {
-            code: code.to_string(),
-            name: self.course_name(code),
-            color: self.course_color(code),
-            full: left == 0,
-            pips,
-            word,
-            tone,
-            said,
-        }
-    }
 }
 
+#[allow(dead_code)] // The palette by name, for the screens being built against it.
 pub const PALETTE: [&str; 10] = [
     "cyan", "indigo", "berry", "blue", "orchid", "magenta", "purple", "pink", "plum", "lavender",
 ];
 
 /// The sample PDF each slice opens in its own window (made-up text, generated into the crate's test data).
 pub const PDF_NAME: &str = "bakeoff-sample.pdf";
-
-/// ⌊a + r − t·(h + r)⌋ (`allowedAbsences` in src/core/attendance.ts).
-fn allowed_absences(attended: i64, held: i64, remaining: i64, target: f64) -> i64 {
-    (attended as f64 + remaining as f64 - target / 100.0 * (held + remaining) as f64 + 1e-9).floor()
-        as i64
-}
 
 /// Days since 1970-01-01 in WIB.
 fn wib_day(ms: i64) -> i64 {
@@ -924,93 +538,11 @@ fn day_offset(when: i64, now: i64) -> i64 {
     wib_day(when) - wib_day(now)
 }
 
-/// (year, month 1–12, day) from days since the epoch (Howard Hinnant's civil_from_days).
-fn civil(days: i64) -> (i64, u32, u32) {
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
-    (yoe + era * 400 + i64::from(m <= 2), m, d)
-}
-
 /// "08:00" on the WIB clock.
+#[allow(dead_code)] // For the screens being built against it.
 pub fn clock(ms: i64) -> String {
     let minutes = (ms + WIB).rem_euclid(DAY) / MINUTE;
     format!("{:02}:{:02}", minutes / 60, minutes % 60)
-}
-
-fn weekday_index(ms: i64) -> usize {
-    // 1970-01-01 was a Thursday.
-    ((wib_day(ms) + 4).rem_euclid(7)) as usize
-}
-
-fn weekday_short(lang: Lang, ms: i64) -> &'static str {
-    const ID: [&str; 7] = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
-    const EN: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    match lang {
-        Lang::Id => ID[weekday_index(ms)],
-        Lang::En => EN[weekday_index(ms)],
-    }
-}
-
-fn weekday_long(lang: Lang, ms: i64) -> &'static str {
-    const ID: [&str; 7] = [
-        "Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu",
-    ];
-    const EN: [&str; 7] = [
-        "Sunday",
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-    ];
-    match lang {
-        Lang::Id => ID[weekday_index(ms)],
-        Lang::En => EN[weekday_index(ms)],
-    }
-}
-
-/// "15 Okt" / "15 Oct".
-fn day_month(lang: Lang, ms: i64) -> String {
-    const ID: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
-    ];
-    const EN: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
-    let (_, month, day) = civil(wib_day(ms));
-    let name = match lang {
-        Lang::Id => ID[month as usize - 1],
-        Lang::En => EN[month as usize - 1],
-    };
-    format!("{day} {name}")
-}
-
-fn relative_day(data: &Data, lang: Lang, ms: i64, now: i64) -> String {
-    match day_offset(ms, now) {
-        0 => data.t(lang, "time.today", &[]),
-        1 => data.t(lang, "time.tomorrow", &[]),
-        _ => format!("{}, {}", weekday_short(lang, ms), day_month(lang, ms)),
-    }
-}
-
-fn greeting(data: &Data, lang: Lang, now: i64) -> String {
-    let hour = (now + WIB).rem_euclid(DAY) / HOUR;
-    let key = match (lang, hour) {
-        (Lang::Id, h) if h < 11 => "morning",
-        (Lang::Id, h) if h < 15 => "midday",
-        (Lang::Id, h) if h < 18 => "afternoon",
-        (Lang::En, h) if h < 12 => "morning",
-        (_, h) if h < 18 => "afternoon",
-        _ => "evening",
-    };
-    data.t(lang, &format!("time.greeting.{key}"), &[])
 }
 
 /// Intl.RelativeTimeFormat's words ("baru saja", "dalam 7 hari", "5 minutes ago"), as `fromNow` in src/core/format.ts.
@@ -1060,6 +592,26 @@ pub fn row_label(parts: &[&str]) -> String {
         .copied()
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+/// This computer's offset from UTC at a moment (the OS's time zone rules, as JavaScript reads them); WIB where they
+/// can't be read.
+pub fn local_zone() -> Zone {
+    Zone::new(|at| offset_at(at).unwrap_or(WIB as f64))
+}
+
+#[cfg(unix)]
+fn offset_at(at: f64) -> Option<f64> {
+    let seconds = (at / 1000.0).floor() as libc::time_t;
+    // SAFETY: localtime_r writes only into `tm`, which lives on this stack frame.
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    let done = unsafe { libc::localtime_r(&seconds, &mut tm) };
+    (!done.is_null()).then_some(tm.tm_gmtoff as f64 * 1000.0)
+}
+
+#[cfg(not(unix))]
+fn offset_at(_at: f64) -> Option<f64> {
+    None
 }
 
 #[cfg(test)]
@@ -1118,105 +670,5 @@ mod tests {
                 ("PL3032", "pink")
             ]
         );
-    }
-
-    #[test]
-    fn beranda_says_what_electron_says_in_indonesian() {
-        let data = Data::load();
-        let b = data.beranda(Lang::Id);
-        assert_eq!(b.greeting, "Selamat pagi, Dimas");
-        assert_eq!(b.exam_week.as_deref(), Some("UTS 4 hari lagi"));
-        let card = b.now.expect("a class is on");
-        assert_eq!((card.start.as_str(), card.end.as_str()), ("08:00", "10:00"));
-        assert_eq!(card.eyebrow, "Sedang berlangsung");
-        assert_eq!(card.title, "Ekonomi dan Inovasi dalam Perencanaan");
-        assert_eq!(card.room.as_deref(), Some("R.SG PWK LT.6"));
-        assert_eq!(card.statuses[0].text, "Jam berubah");
-        let steps: Vec<_> = card
-            .steps
-            .iter()
-            .map(|s| {
-                (
-                    s.label.as_str(),
-                    s.status.as_str(),
-                    s.button.as_str(),
-                    s.primary,
-                )
-            })
-            .collect();
-        assert_eq!(
-            steps,
-            [
-                ("Tandai Hadir", "belum muncul", "Buka di SIX", false),
-                ("Isi Presensi", "tutup 09:30", "Catat di Edunex", true)
-            ]
-        );
-        let today: Vec<_> = b
-            .today
-            .iter()
-            .map(|r| {
-                (
-                    r.start.as_str(),
-                    r.code.as_str(),
-                    r.statuses
-                        .iter()
-                        .map(|s| s.text.as_str())
-                        .collect::<Vec<_>>(),
-                )
-            })
-            .collect();
-        assert_eq!(
-            today,
-            [
-                ("11:00", "DK4073", vec!["Wajib hadir"]),
-                ("15:00", "PL3032", vec!["Bentrok", "Wajib hadir"]),
-                ("16:00", "KU5014", vec!["Tak bisa capai 80%", "Bentrok"])
-            ]
-        );
-        assert_eq!(b.tomorrow_title, "Besok");
-        assert_eq!(b.tomorrow[0].note.as_deref(), Some("Hanya di Edunex"));
-        assert_eq!(b.needs[0].title, "UTS Komunikasi Pemasaran");
-        assert_eq!(b.needs[0].meta, ["Kam, 15 Okt", "11:00", "TVST C"]);
-        assert_eq!(b.needs[0].when, "dalam 7 hari");
-        let changes: Vec<_> = b
-            .changes
-            .iter()
-            .map(|c| (c.kind.as_str(), c.code.as_str(), c.when.as_str()))
-            .collect();
-        assert_eq!(changes, [("Materi baru", "II4091", "Sen, 5 Okt")]);
-        let words: Vec<_> = b.courses.iter().map(|c| c.word.as_str()).collect();
-        assert_eq!(
-            words,
-            ["habis", "sisa 2×", "lewat batas 1×", "sisa 1×", "habis"]
-        );
-        assert_eq!(
-            b.courses[2].pips,
-            [Pip::Used, Pip::Used, Pip::Used, Pip::Over]
-        );
-    }
-
-    #[test]
-    fn beranda_says_what_electron_says_in_english() {
-        let data = Data::load();
-        let b = data.beranda(Lang::En);
-        assert_eq!(b.greeting, "Good morning, Dimas");
-        assert_eq!(b.exam_week.as_deref(), Some("UTS in 4 days"));
-        assert_eq!(b.needs[0].title, "Komunikasi Pemasaran UTS");
-        assert_eq!(b.needs[0].meta[0], "Thu, 15 Oct");
-        assert_eq!(b.needs[0].when, "in 7 days");
-        assert_eq!(b.today[2].statuses[0].text, "Can't reach 80%");
-        assert_eq!(b.changes[0].when, "Mon, 5 Oct");
-        let words: Vec<_> = b.courses.iter().map(|c| c.word.as_str()).collect();
-        assert_eq!(
-            words,
-            [
-                "none left",
-                "2 left",
-                "1 over the limit",
-                "1 left",
-                "none left"
-            ]
-        );
-        assert_eq!(data.shell(Lang::En).status_text, "Updated 1 minute ago");
     }
 }

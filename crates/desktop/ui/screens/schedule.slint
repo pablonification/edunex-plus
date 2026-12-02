@@ -1,21 +1,216 @@
-// Schedule: a placeholder until its screen child builds it (src/app/screens/ in Electron is the reference).
-// Owner: the screen child for this route. Data comes from SchedulePage, set by src/screens/schedule.rs.
+// Jadwal (src/app/screens/schedule.tsx): the week as a real timetable (the default) and the month as what's
+// unusual in it; each block opens its details in place. Owner: the schedule screen child. Data comes from
+// SchedulePage, set by src/screens/schedule.rs.
+import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { Kit, Icons, Glyph, Segmented, KitButton, IconButton, PageHeader } from "schedule/kit.slint";
+import { WeekGrid, MonthGrid, GridSkeleton, DetailsPanel, NoteLine } from "schedule/parts.slint";
+import {
+    GridDayData, BandData, MarkData, MonthWeekData, DetailsData, NoteData
+} from "schedule/data.slint";
 
 export global SchedulePage {
+    // The header.
     in property <string> title;
+    in property <string> description;
+    in property <string> view-label;
+    in property <string> week-label;
+    in property <string> month-label;
+    in property <bool> week: true;
+    in property <string> prev;
+    in property <string> this;
+    in property <string> next;
+    in property <bool> current: true;
+    in property <string> export;
+    in property <bool> export-enabled: true;
+    in property <string> export-why;
+    // Above the grid.
+    in property <bool> waiting;
+    in property <[NoteData]> notes;
+    in property <string> not-covered;
+    // The week.
+    in property <float> from: 420;
+    in property <float> to: 1080;
+    in property <[MarkData]> marks;
+    in property <string> lane-label;
+    in property <bool> has-lane;
+    in property <[BandData]> bands;
+    in property <int> band-rows;
+    in property <[GridDayData]> days;
+    in property <int> wide-count: 5;
+    in property <int> slim-count: 2;
+    // Where the week opens: the now line, else the first class (minutes after midnight; -1 the top).
+    in property <float> focus-minute: -1;
+    // The month.
+    in property <[string]> weekdays;
+    in property <[MonthWeekData]> month-weeks;
+    // What each block, chip and day says when opened.
+    in property <[DetailsData]> details;
+    in-out property <int> open: -1;
+    callback view-changed(int);
+    callback step(int);
+    callback this-place();
+    callback act(string);
+    callback export-clicked();
 }
 
-export component ScheduleScreen inherits VerticalLayout {
-    padding-left: 40px;
-    padding-top: 32px;
-    alignment: start;
-    Text {
-        text: SchedulePage.title;
-        font-size: Theme.display;
-        font-weight: 600;
-        letter-spacing: -0.56px;
-        color: Theme.fg;
-        accessible-role: text;
+export component ScheduleScreen inherits ScrollView {
+    // Where the opened panel goes: under what opened it, its left edge on its own, kept on screen.
+    property <length> anchor-x;
+    property <length> anchor-y;
+    property <length> anchor-h;
+    // 0 → 1 as the week glides to its now line on opening (400 ms, ease-out).
+    property <float> glide: 0;
+    property <length> target: max(0px, min(self.content-height - self.visible-height, page.y + grid-place.y + grid.focus-y - self.visible-height / 3));
+    animate glide { duration: 400ms; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+    content-width: self.visible-width;
+    content-height: page.preferred-height;
+    content-y: SchedulePage.week && SchedulePage.focus-minute >= 0 ? -root.target * root.glide : 0px;
+    init => {
+        root.glide = 1;
+    }
+
+    // Electron keeps the scrollbar's gutter (10 px) whether or not the page scrolls.
+    page := VerticalLayout {
+        width: min(parent.width - 10px, 1200px);
+        x: (parent.width - 10px - self.width) / 2;
+        padding-left: 40px;
+        padding-right: 40px;
+        padding-top: 32px;
+        padding-bottom: 96px;
+        spacing: 0px;
+        alignment: start;
+
+        VerticalLayout {
+            padding-bottom: 20px;
+            PageHeader {
+                title: SchedulePage.title;
+                description: SchedulePage.description;
+                Segmented {
+                    label: SchedulePage.view-label;
+                    options: [SchedulePage.week-label, SchedulePage.month-label];
+                    value: SchedulePage.week ? 0 : 1;
+                    changed(i) => { SchedulePage.view-changed(i); }
+                }
+                HorizontalLayout {
+                    IconButton {
+                        icon: Icons.chevron-left;
+                        label: SchedulePage.prev;
+                        clicked => { SchedulePage.step(-1); }
+                    }
+                    // On the current week it's there but does nothing: never disabled, so focus stays on it.
+                    KitButton {
+                        text: SchedulePage.this;
+                        variant: 2;
+                        inert: SchedulePage.current;
+                        text-color: Theme.fg;
+                        opacity: SchedulePage.current ? 0.5 : 1;
+                        clicked => { SchedulePage.this-place(); }
+                    }
+                    IconButton {
+                        icon: Icons.chevron-right;
+                        label: SchedulePage.next;
+                        clicked => { SchedulePage.step(1); }
+                    }
+                }
+                KitButton {
+                    text: SchedulePage.export;
+                    said: SchedulePage.export-enabled ? SchedulePage.export : SchedulePage.export + ". " + SchedulePage.export-why;
+                    has-icon: true;
+                    icon: Icons.phone;
+                    inert: !SchedulePage.export-enabled;
+                    opacity: SchedulePage.export-enabled ? 1 : 0.5;
+                    clicked => { SchedulePage.export-clicked(); }
+                }
+            }
+        }
+
+        if SchedulePage.waiting: GridSkeleton { }
+
+        if !SchedulePage.waiting: VerticalLayout {
+            spacing: 0px;
+            for note[i] in SchedulePage.notes: VerticalLayout {
+                padding-bottom: note.tone == 5 ? 12px : 16px;
+                NoteLine {
+                    note: note;
+                    act(t) => { SchedulePage.act(t); }
+                }
+            }
+            if SchedulePage.not-covered != "": VerticalLayout {
+                padding-bottom: 12px;
+                Rectangle {
+                    border-radius: Theme.r-control;
+                    background: Theme.sunken;
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        padding-top: 8px;
+                        padding-bottom: 8px;
+                        spacing: 8px;
+                        VerticalLayout {
+                            alignment: center;
+                            Glyph { source: Icons.info; size: 14px; tint: Theme.muted; }
+                        }
+                        Text {
+                            text: SchedulePage.not-covered;
+                            font-size: Theme.small;
+                            color: Theme.muted;
+                            horizontal-stretch: 1;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+        }
+
+        grid-place := VerticalLayout {
+            padding-top: 8px;
+            visible: !SchedulePage.waiting;
+            height: SchedulePage.waiting ? 0px : self.preferred-height;
+            grid := WeekGrid {
+                visible: SchedulePage.week;
+                height: SchedulePage.week ? self.preferred-height : 0px;
+                days: SchedulePage.days;
+                bands: SchedulePage.bands;
+                band-rows: SchedulePage.band-rows;
+                marks: SchedulePage.marks;
+                from: SchedulePage.from;
+                to: SchedulePage.to;
+                has-lane: SchedulePage.has-lane;
+                lane-label: SchedulePage.lane-label;
+                wide-count: SchedulePage.wide-count;
+                slim-count: SchedulePage.slim-count;
+                focus-minute: SchedulePage.focus-minute;
+                open(i, x, y, w, h) => { root.show-details(i, x, y, h); }
+                act(t) => { SchedulePage.act(t); }
+            }
+            if !SchedulePage.week: MonthGrid {
+                weekdays: SchedulePage.weekdays;
+                weeks: SchedulePage.month-weeks;
+                open(i, x, y, w, h) => { root.show-details(i, x, y, h); }
+            }
+        }
+    }
+
+    function show-details(i: int, x: length, y: length, h: length) {
+        SchedulePage.open = i;
+        root.anchor-x = x - page.absolute-position.x;
+        root.anchor-y = y - page.absolute-position.y;
+        root.anchor-h = h;
+        popup.show();
+    }
+
+    popup := PopupWindow {
+        x: page.x + min(root.anchor-x, page.width - 340px - 8px);
+        y: page.y + (root.anchor-y + root.anchor-h + 4px + panel.preferred-height > -root.content-y + root.visible-height ? max(-root.content-y + 8px, root.anchor-y - panel.preferred-height - 4px) : root.anchor-y + root.anchor-h + 4px);
+        width: 340px;
+        close-policy: close-on-click-outside;
+        panel := DetailsPanel {
+            d: SchedulePage.details[max(0, SchedulePage.open)];
+            act(t) => {
+                popup.close();
+                SchedulePage.act(t);
+            }
+        }
     }
 }

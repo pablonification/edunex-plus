@@ -1,0 +1,584 @@
+// The pieces Jadwal, Presensi and Nilai share that ui/widgets.slint doesn't have yet: the tokens of
+// src/app/styles.css missing from Theme, the Fluent icons they draw, and the kit's controls (Button's
+// sizes and variants, IconButton, Segmented, Notice, Tag, LiveDot, the page header, a section's title).
+// Owner: the schedule screen child; the lead may move them into theme.slint / widgets.slint.
+import { Theme } from "../../theme.slint";
+
+export global Kit {
+    out property <color> fill: Theme.dark ? #232327 : #f4f4f6;
+    out property <color> segment: Theme.dark ? #34343a : #ffffff;
+    out property <color> track: Theme.dark ? #3a3a40 : #d4d4da;
+    out property <color> danger-bg: Theme.dark ? #3a1c19 : #fde7e4;
+    out property <color> success-bg: Theme.dark ? #12301f : #dcf4e5;
+    out property <color> itb-bg: Theme.dark ? #271d3a : #f3ecfd;
+    out property <color> itb-fg: Theme.dark ? #c4b0f5 : #6338b8;
+    out property <color> meter-success: Theme.dark ? #2fbf6c : #1e8f4f;
+    // ring-black/[0.05] and ring-white/[0.06].
+    out property <color> segment-ring: Theme.dark ? #ffffff0f : #0000000d;
+    out property <color> shadow: Theme.dark ? #00000059 : #10182824;
+    out property <length> r-item: 6px;
+    out property <length> r-mark: 2px;
+    out property <length> r-dialog: 16px;
+    out property <length> hero: 50px;
+    out property <duration> base: 200ms;
+    out property <duration> slow: 400ms;
+
+    // A tone as text color: 0 plain, 1 muted, 2 warning, 3 danger, 4 success, 5 faint, 6 accent, 7 ITB.
+    public pure function tone(t: int) -> color {
+        if t == 1 { return Theme.muted; }
+        if t == 2 { return Theme.warning-fg; }
+        if t == 3 { return Theme.danger-fg; }
+        if t == 4 { return Theme.success-fg; }
+        if t == 5 { return Theme.faint; }
+        if t == 6 { return Theme.accent-fg; }
+        if t == 7 { return itb-fg; }
+        return Theme.fg;
+    }
+
+    // A Notice's tone: 0 info, 1 warning, 2 danger, 3 success, 4 neutral.
+    public pure function notice-bg(t: int) -> color {
+        if t == 1 { return Theme.warning-bg; }
+        if t == 2 { return danger-bg; }
+        if t == 3 { return success-bg; }
+        if t == 4 { return fill; }
+        return Theme.info-bg;
+    }
+    public pure function notice-fg(t: int) -> color {
+        if t == 1 { return Theme.warning-fg; }
+        if t == 2 { return Theme.danger-fg; }
+        if t == 3 { return Theme.success-fg; }
+        if t == 4 { return Theme.fg; }
+        return Theme.info-fg;
+    }
+}
+
+// The Fluent icons these screens draw (src/app/ui/icons.tsx: 16 px forms; `-fill` is the "bold" weight).
+export global Icons {
+    out property <image> chevron-left: @image-url("icons/chevron-left-16.svg");
+    out property <image> chevron-right: @image-url("icons/chevron-right-16.svg");
+    out property <image> chevron-right-20: @image-url("icons/chevron-right-20.svg");
+    out property <image> info: @image-url("icons/info-16.svg");
+    out property <image> info-fill: @image-url("icons/info-16-fill.svg");
+    out property <image> lock: @image-url("icons/lock-16.svg");
+    out property <image> flag-fill: @image-url("icons/flag-16-fill.svg");
+    out property <image> overlap: @image-url("icons/overlap-16.svg");
+    out property <image> overlap-fill: @image-url("icons/overlap-16-fill.svg");
+    out property <image> history: @image-url("icons/history-16.svg");
+    out property <image> history-fill: @image-url("icons/history-16-fill.svg");
+    out property <image> plus: @image-url("icons/plus-16.svg");
+    out property <image> plus-fill: @image-url("icons/plus-16-fill.svg");
+    out property <image> upload: @image-url("icons/upload-16.svg");
+    out property <image> upload-fill: @image-url("icons/upload-16-fill.svg");
+    out property <image> check-circle: @image-url("icons/check-circle-16.svg");
+    out property <image> check-circle-fill: @image-url("icons/check-circle-16-fill.svg");
+    out property <image> clock: @image-url("icons/clock-16.svg");
+    out property <image> clock-fill: @image-url("icons/clock-16-fill.svg");
+    out property <image> alert-triangle: @image-url("icons/alert-triangle-16.svg");
+    out property <image> alert-triangle-fill: @image-url("icons/alert-triangle-16-fill.svg");
+    out property <image> hand: @image-url("icons/hand-16.svg");
+    out property <image> hand-20: @image-url("icons/hand-20.svg");
+    out property <image> circle: @image-url("icons/circle-16.svg");
+    out property <image> book-open: @image-url("icons/book-open-16.svg");
+    out property <image> target: @image-url("icons/target-16.svg");
+    out property <image> chat: @image-url("icons/chat-16.svg");
+    out property <image> calendar: @image-url("icons/calendar-16.svg");
+    out property <image> clipboard-check: @image-url("icons/clipboard-check-16.svg");
+    out property <image> graduation-cap: @image-url("icons/graduation-cap-16.svg");
+    out property <image> graduation-cap-fill: @image-url("icons/graduation-cap-16-fill.svg");
+    out property <image> graduation-cap-20: @image-url("icons/graduation-cap-20.svg");
+    out property <image> eye: @image-url("icons/eye-16.svg");
+    out property <image> eye-off: @image-url("icons/eye-off-16.svg");
+    out property <image> user: @image-url("icons/user-16.svg");
+    out property <image> download: @image-url("icons/download-16.svg");
+    out property <image> phone: @image-url("icons/phone-16.svg");
+    out property <image> map-pin: @image-url("icons/map-pin-16.svg");
+    out property <image> video: @image-url("icons/video-16.svg");
+    out property <image> video-fill: @image-url("icons/video-16-fill.svg");
+    out property <image> arrow-right: @image-url("icons/arrow-right-16.svg");
+    out property <image> arrow-up-right: @image-url("icons/arrow-up-right-16.svg");
+}
+
+// view::Glyph by number, as data.slint lists them; `bold` draws the filled form where there is one.
+export global Glyphs {
+    public pure function of(i: int, bold: bool) -> image {
+        if i == 0 { return bold ? Icons.clock-fill : Icons.clock; }
+        if i == 1 { return Icons.map-pin; }
+        if i == 2 { return Icons.user; }
+        if i == 3 { return bold ? Icons.info-fill : Icons.info; }
+        if i == 4 { return bold ? Icons.history-fill : Icons.history; }
+        if i == 5 { return bold ? Icons.plus-fill : Icons.plus; }
+        if i == 6 { return bold ? Icons.overlap-fill : Icons.overlap; }
+        if i == 7 { return Icons.hand; }
+        if i == 8 { return bold ? Icons.video-fill : Icons.video; }
+        if i == 9 { return bold ? Icons.upload-fill : Icons.upload; }
+        if i == 10 { return bold ? Icons.check-circle-fill : Icons.check-circle; }
+        if i == 11 { return Icons.calendar; }
+        if i == 12 { return Icons.book-open; }
+        if i == 13 { return Icons.flag-fill; }
+        if i == 14 { return Icons.arrow-right; }
+        if i == 15 { return Icons.arrow-up-right; }
+        return Icons.circle;
+    }
+}
+
+// An icon of a fixed size, centred across its row (layouts put fixed-size items at the top otherwise).
+export component Glyph inherits Rectangle {
+    in property <image> source;
+    in property <color> tint: Theme.muted;
+    in property <length> size: 16px;
+    width: size;
+    min-height: size;
+    accessible-role: none;
+    Image {
+        source: root.source;
+        colorize: root.tint;
+        width: root.size;
+        height: root.size;
+        image-fit: contain;
+        accessible-role: none;
+    }
+}
+
+// The pulsing green dot of something live (LiveDot): the ring grows and fades every second.
+export component LiveDot inherits Rectangle {
+    width: 8px;
+    min-height: 8px;
+    accessible-role: none;
+    property <float> t: Math.mod(animation-tick() / 1000ms, 1.0);
+    Rectangle {
+        width: 8px * (1 + root.t);
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Theme.live;
+        opacity: 0.6 * (1 - root.t);
+    }
+    Rectangle {
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: Theme.live;
+    }
+}
+
+// A focus ring inside the control (the design system's focus-ring-inset): 2px in --focus.
+export component Ring inherits Rectangle {
+    in property <bool> on;
+    in property <length> radius: Theme.r-control;
+    border-radius: radius;
+    border-width: on ? 2px : 0px;
+    border-color: Theme.focus;
+}
+
+// The kit's Button: variant 0 secondary, 1 primary, 2 ghost; size 0 md (32 px), 1 sm (28 px). An icon before
+// the words (`icon`), or after them (`trailing`, the arrow on "Buka mata kuliah").
+export component KitButton {
+    in property <string> text;
+    in property <string> said;
+    in property <int> variant;
+    in property <int> size;
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <image> trailing;
+    in property <bool> has-trailing;
+    // Looks pressed-in and does nothing (aria-disabled), but keeps focus.
+    in property <bool> inert;
+    in property <color> text-color: variant == 1 ? Theme.on-accent : variant == 2 ? (touch.has-hover && !inert ? Theme.fg : Theme.muted) : Theme.fg;
+    callback clicked;
+    min-width: row.preferred-width;
+    height: size == 1 ? 28px : 32px;
+    accessible-role: button;
+    accessible-label: said != "" ? said : text;
+    accessible-action-default => { clicked(); }
+
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                if !inert { clicked(); }
+                return accept;
+            }
+            reject
+        }
+    }
+
+    Rectangle {
+        border-radius: size == 1 ? Kit.r-item : Theme.r-control;
+        background: variant == 1 ? (touch.has-hover ? Theme.accent-hover : Theme.accent) : variant == 2 ? (touch.has-hover && !inert ? Theme.hover : transparent) : (touch.has-hover ? Theme.hover : Theme.surface);
+        border-width: variant == 0 ? 1px : 0px;
+        border-color: Theme.edge;
+        drop-shadow-blur: variant == 1 ? 2px : 0px;
+        drop-shadow-offset-y: 1px;
+        drop-shadow-color: variant == 1 ? #1018281f : transparent;
+        animate background { duration: Theme.quick; }
+    }
+
+    Ring {
+        on: focus.has-focus;
+        radius: size == 1 ? Kit.r-item : Theme.r-control;
+    }
+
+    row := HorizontalLayout {
+        padding-left: size == 1 ? 10px : 12px;
+        padding-right: size == 1 ? 10px : 12px;
+        spacing: size == 1 ? 4px : 6px;
+        alignment: center;
+        if has-icon: Glyph {
+            source: icon;
+            size: 14px;
+            tint: root.text-color;
+        }
+        Text {
+            text: root.text;
+            font-size: Theme.small;
+            font-weight: size == 1 ? 500 : 600;
+            vertical-alignment: center;
+            color: root.text-color;
+        }
+        if has-trailing: Glyph {
+            source: trailing;
+            size: 14px;
+            tint: root.text-color;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: inert ? default : pointer;
+        clicked => {
+            focus.focus();
+            if !root.inert { root.clicked(); }
+        }
+    }
+}
+
+// A square button with an icon only (IconButton): md 32 px, sm 28 px. `label` is its name.
+export component IconButton {
+    in property <image> icon;
+    in property <string> label;
+    in property <length> size: 32px;
+    in property <length> icon-size: 16px;
+    in property <bool> inert;
+    callback clicked;
+    width: size;
+    height: size;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { clicked(); }
+
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    Rectangle {
+        border-radius: Theme.r-control;
+        background: touch.has-hover && !inert ? Theme.hover : transparent;
+        animate background { duration: Theme.quick; }
+    }
+
+    Ring {
+        on: focus.has-focus;
+    }
+
+    Glyph {
+        source: icon;
+        size: icon-size;
+        tint: touch.has-hover && !inert ? Theme.fg : Theme.muted;
+        opacity: inert ? 0.5 : 1;
+    }
+
+    touch := TouchArea {
+        clicked => {
+            focus.focus();
+            root.clicked();
+        }
+    }
+}
+
+// A few exclusive choices (Segmented): the picked one on a raised highlight that glides to it (150 ms, ease-out).
+export component Segmented inherits Rectangle {
+    in property <[string]> options;
+    in property <string> label;
+    in-out property <int> value;
+    callback changed(int);
+    property <length> cell: 0px;
+    height: 32px;
+    min-width: row.preferred-width;
+    border-radius: Theme.r-control;
+    background: Kit.fill;
+    border-width: 1px;
+    border-color: Kit.segment-ring;
+    accessible-role: tab-list;
+    accessible-label: label;
+
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.RightArrow && root.value < root.options.length - 1 {
+                root.value += 1;
+                root.changed(root.value);
+                return accept;
+            }
+            if event.text == Key.LeftArrow && root.value > 0 {
+                root.value -= 1;
+                root.changed(root.value);
+                return accept;
+            }
+            reject
+        }
+    }
+
+    highlight := Rectangle {
+        y: 2px;
+        height: parent.height - 4px;
+        border-radius: Kit.r-item;
+        background: Kit.segment;
+        drop-shadow-blur: 2px;
+        drop-shadow-offset-y: 1px;
+        drop-shadow-color: Theme.dark ? #00000066 : #1018281a;
+        animate x, width { duration: Theme.quick; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+    }
+
+    row := HorizontalLayout {
+        padding: 2px;
+        for option[i] in root.options: seg := Rectangle {
+            min-width: t.preferred-width + 24px;
+            accessible-role: tab;
+            accessible-label: option;
+            accessible-item-selected: i == root.value;
+            accessible-action-default => { root.value = i; root.changed(i); }
+            // The highlight follows the picked segment.
+            init => {
+                if i == root.value { highlight.x = self.x + 2px; highlight.width = self.width; }
+            }
+            changed x => { if i == root.value { highlight.x = self.x + 2px; highlight.width = self.width; } }
+            changed width => { if i == root.value { highlight.x = self.x + 2px; highlight.width = self.width; } }
+            t := Text {
+                text: option;
+                font-size: Theme.small;
+                font-weight: 500;
+                color: i == root.value || ta.has-hover ? Theme.fg : Theme.muted;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                animate color { duration: Theme.quick; }
+            }
+            ta := TouchArea {
+                clicked => {
+                    focus.focus();
+                    root.value = i;
+                    highlight.x = seg.x + 2px;
+                    highlight.width = seg.width;
+                    root.changed(i);
+                }
+            }
+        }
+    }
+
+    Ring {
+        on: focus.has-focus;
+    }
+}
+
+// A screen's top: its title, the one line under it, and its actions (the children) at the end, on the
+// title's last line (PageHeader).
+export component PageHeader inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> description;
+    // The actions at the title's top (`items-start`, Presensi) instead of its last line.
+    in property <bool> actions-top;
+    spacing: 32px;
+    alignment: space-between;
+    VerticalLayout {
+        alignment: end;
+        spacing: 6px;
+        horizontal-stretch: 1;
+        Text {
+            text: root.title;
+            font-size: Theme.display;
+            font-weight: 600;
+            letter-spacing: -0.56px;
+            color: Theme.fg;
+            accessible-role: text;
+        }
+        // text-lead: 15 px on a 24 px line.
+        if root.description != "": Text {
+            text: root.description;
+            font-size: Theme.lead;
+            min-height: 24px;
+            vertical-alignment: center;
+            color: Theme.muted;
+            wrap: word-wrap;
+        }
+    }
+    VerticalLayout {
+        alignment: root.actions-top ? start : end;
+        HorizontalLayout {
+            spacing: 8px;
+            @children
+        }
+    }
+}
+
+// A section's title, its count after it in the faint color, and an optional line under it (Section).
+export component SectionHead inherits VerticalLayout {
+    in property <string> title;
+    in property <string> count;
+    in property <string> description;
+    spacing: 2px;
+    HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        Text {
+            text: root.title;
+            font-size: Theme.title;
+            font-weight: 600;
+            letter-spacing: -0.16px;
+            color: Theme.fg;
+            accessible-role: text;
+        }
+        if root.count != "": Text {
+            text: root.count;
+            font-size: Theme.title;
+            font-weight: 500;
+            color: Theme.faint;
+        }
+    }
+    if root.description != "": Text {
+        text: root.description;
+        font-size: Theme.small;
+        color: Theme.muted;
+        wrap: word-wrap;
+    }
+}
+
+// Something to know right here, said once (Notice): its tone's icon, a title, a line, and its action (children).
+export component Notice inherits Rectangle {
+    in property <int> tone;
+    in property <string> title;
+    in property <string> body;
+    in property <image> icon: tone == 3 ? Icons.check-circle-fill : tone == 0 || tone == 4 ? Icons.info-fill : Icons.alert-triangle-fill;
+    border-radius: Theme.r-card;
+    background: Kit.notice-bg(tone);
+    accessible-role: groupbox;
+    accessible-label: title;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 12px;
+        VerticalLayout {
+            padding-top: 2px;
+            alignment: start;
+            Glyph {
+                source: root.icon;
+                tint: Kit.notice-fg(root.tone);
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text {
+                text: root.title;
+                font-size: Theme.body;
+                font-weight: 600;
+                color: Kit.notice-fg(root.tone);
+                wrap: word-wrap;
+            }
+            if root.body != "": Text {
+                text: root.body;
+                font-size: Theme.small;
+                color: Kit.notice-fg(root.tone);
+                wrap: word-wrap;
+            }
+        }
+        VerticalLayout {
+            alignment: start;
+            @children
+        }
+    }
+}
+
+// A small label (Tag): neutral by default; tone 1 warning, 2 danger, 3 success, 4 info.
+export component Tag inherits Rectangle {
+    in property <string> text;
+    in property <int> tone;
+    height: 20px;
+    width: t.preferred-width + 12px;
+    border-radius: Theme.r-tag;
+    background: tone == 1 ? Theme.warning-bg : tone == 2 ? Kit.danger-bg : tone == 3 ? Kit.success-bg : tone == 4 ? Theme.info-bg : Theme.neutral-bg;
+    t := Text {
+        text: root.text;
+        font-size: Theme.caption;
+        font-weight: 600;
+        color: tone == 1 ? Theme.warning-fg : tone == 2 ? Theme.danger-fg : tone == 3 ? Theme.success-fg : tone == 4 ? Theme.info-fg : Theme.neutral-fg;
+        vertical-alignment: center;
+        horizontal-alignment: center;
+    }
+}
+
+// A course's mark: a small square in its color, an outline for a course the app doesn't know (CourseDot).
+export component CourseDot inherits Rectangle {
+    in property <color> light;
+    in property <color> dark;
+    in property <bool> known: true;
+    in property <length> size: 8px;
+    width: size;
+    min-height: size;
+    Rectangle {
+        width: root.size;
+        height: root.size;
+        border-radius: Kit.r-mark;
+        background: !root.known ? transparent : Theme.dark ? root.dark : root.light;
+        border-width: root.known ? 0px : 1px;
+        border-color: Theme.faint;
+    }
+}
+
+// A placeholder block while the first data loads (Skeleton).
+export component Skeleton inherits Rectangle {
+    border-radius: Kit.r-item;
+    background: Kit.fill;
+    accessible-role: none;
+}
+
+// Words with a reason behind them (Explained): dotted underline; the reason is in its accessible name. Sized by
+// its words (the dots are drawn under them, out of any layout, so the width never depends on the dots).
+export component Explained inherits Rectangle {
+    in property <string> text;
+    in property <string> why;
+    in property <color> tint: Theme.fg;
+    in property <length> font-size: Theme.small;
+    in property <int> font-weight: 400;
+    width: words.preferred-width;
+    height: words.preferred-height + 2px;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text + ". " + root.why;
+    words := Text {
+        x: 0px;
+        y: 0px;
+        text: root.text;
+        color: root.tint;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        accessible-role: none;
+    }
+    // Dots, as text-decoration: dotted (1px on, 2px off), 1px under the words' line.
+    Rectangle {
+        x: 0px;
+        y: words.preferred-height;
+        width: words.preferred-width;
+        height: 1px;
+        clip: true;
+        for i in Math.max(0, Math.floor(words.preferred-width / 3px)): Rectangle {
+            x: i * 3px;
+            y: 0px;
+            width: 1px;
+            height: 1px;
+            background: root.tint;
+            opacity: 0.8;
+        }
+    }
+}

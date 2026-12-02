@@ -1,0 +1,699 @@
+// Presensi's pieces (src/app/ui/meter.tsx, attendance-parts.tsx, explain.tsx's WhyButton, presence.tsx's rows
+// and cards). Owner: the presence screen child; AbsenceBar, CountdownBar and WhyButton are shared-widget
+// candidates (Beranda, the course page and Jadwal draw them too).
+import { Theme } from "../../theme.slint";
+import { Kit, Icons, Glyph, LiveDot, KitButton, CourseDot, Explained, Ring } from "../schedule/kit.slint";
+import { Separator } from "../../widgets.slint";
+import { PBar, PRow, PStatus, PWindow, PClash, PKeyExample } from "data.slint";
+
+// "Jatah absen" (AbsenceBar, size sm): a segment per absence allowed, filled as they're used, ringed while
+// left; full it turns amber; misses past the limit sit after a short limit line, red.
+export component AbsenceBar inherits HorizontalLayout {
+    in property <PBar> bar;
+    spacing: 2px;
+    alignment: start;
+    if bar.allowed > 0 && bar.allowed < 12: HorizontalLayout {
+        width: 96px;
+        spacing: 2px;
+        for i in bar.allowed: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 8px;
+                border-radius: Kit.r-mark;
+                background: !bar.estimate && i < bar.used ? (bar.used-amber ? Theme.meter-warning : Theme.muted) : bar.estimate ? Kit.fill : transparent;
+                border-width: !bar.estimate && i < bar.used ? 0px : 1.5px;
+                border-color: Theme.pip-ring;
+                animate background { duration: Theme.quick; }
+            }
+        }
+    }
+    if bar.allowed >= 12: VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 96px;
+            height: 8px;
+            border-radius: Kit.r-mark;
+            border-width: 1.5px;
+            border-color: Theme.pip-ring;
+            clip: true;
+            Rectangle {
+                x: 0px;
+                width: parent.width * (bar.estimate ? 0 : bar.used / bar.allowed);
+                background: bar.used-amber ? Theme.meter-warning : Theme.muted;
+            }
+        }
+    }
+    if bar.over > 0: HorizontalLayout {
+        spacing: 2px;
+        padding-left: 2px;
+        VerticalLayout {
+            alignment: center;
+            padding-right: 2px;
+            Rectangle {
+                width: 2px;
+                height: 14px;
+                border-radius: 1px;
+                background: Theme.fg;
+            }
+        }
+        for i in bar.over: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: bar.over-width;
+                height: 8px;
+                border-radius: Kit.r-mark;
+                background: Theme.danger-fg;
+            }
+        }
+    }
+}
+
+// Time left in a window, shrinking as it runs out; amber in its last 15 minutes. It slides as it moves.
+export component CountdownBar inherits HorizontalLayout {
+    in property <float> share;
+    in property <bool> soon;
+    in property <string> label;
+    spacing: 12px;
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        Rectangle {
+            height: 6px;
+            border-radius: 3px;
+            background: Theme.meter-track;
+            clip: true;
+            accessible-role: progress-indicator;
+            accessible-label: root.label;
+            accessible-value: Math.round(root.share * 100) + "%";
+            Rectangle {
+                x: parent.width * (root.share - 1);
+                width: parent.width;
+                border-radius: 3px;
+                background: root.soon ? Theme.meter-warning : Theme.accent;
+                animate x { duration: Kit.slow; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+            }
+        }
+    }
+    Text {
+        text: root.label;
+        font-size: Theme.small;
+        font-weight: 600;
+        color: root.soon ? Theme.warning-fg : Theme.muted;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+}
+
+// The why of a status, an info button away (WhyButton): its words in a small popover under it.
+export component WhyButton inherits Rectangle {
+    in property <string> why;
+    in property <string> prefix;
+    in property <bool> shown: true;
+    width: 28px;
+    height: 28px;
+    accessible-role: button;
+    accessible-label: prefix + why;
+    accessible-action-default => { tip.show(); }
+    opacity: shown || focus.has-focus ? 1 : 0;
+    animate opacity { duration: Theme.quick; }
+
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                tip.show();
+                return accept;
+            }
+            reject
+        }
+    }
+    Rectangle {
+        border-radius: Theme.r-control;
+        background: touch.has-hover ? Theme.hover : transparent;
+    }
+    Ring {
+        on: focus.has-focus;
+    }
+    Glyph {
+        source: Icons.info;
+        size: 14px;
+        tint: touch.has-hover ? Theme.fg : Theme.muted;
+    }
+    touch := TouchArea {
+        clicked => {
+            focus.focus();
+            tip.show();
+        }
+    }
+    tip := PopupWindow {
+        x: -8px;
+        y: root.height + 4px;
+        width: 280px;
+        Rectangle {
+            border-radius: Kit.r-item;
+            background: Theme.dark ? #3a3a40 : #1d1d1f;
+            drop-shadow-blur: 12px;
+            drop-shadow-color: #00000030;
+            VerticalLayout {
+                padding: 8px;
+                padding-left: 10px;
+                padding-right: 10px;
+                Text {
+                    text: root.why;
+                    font-size: Theme.caption;
+                    color: #ffffff;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}
+
+// A group's icon (GROUP_ICON).
+export component GroupIcon inherits Glyph {
+    in property <int> kind;
+    size: 16px;
+    source: kind == 0 || kind == 1 || kind == 5 ? Icons.alert-triangle-fill : kind == 2 ? Icons.hand : kind == 3 || kind == 6 ? Icons.check-circle-fill : kind == 4 ? Icons.circle : Icons.book-open;
+    tint: kind == 0 || kind == 5 ? Theme.danger-fg : kind == 1 ? Theme.warning-fg : kind == 2 ? Theme.muted : kind == 3 || kind == 6 ? Theme.success-fg : Theme.faint;
+}
+
+// A status's icon (STATUS_ICON).
+component StatusIcon inherits Glyph {
+    in property <int> kind;
+    size: 14px;
+    source: kind == 1 ? Icons.chat : kind == 2 ? Icons.alert-triangle : kind == 3 ? Icons.overlap : kind == 4 ? Icons.calendar : kind == 5 ? Icons.clipboard-check : Icons.hand;
+}
+
+// A row's own action, a link in blue above the row's button (RowLink).
+component RowLink {
+    in property <string> text;
+    in property <string> said;
+    in property <image> icon;
+    callback clicked;
+    min-width: l.preferred-width;
+    height: 20px;
+    accessible-role: button;
+    accessible-label: said != "" ? said : text;
+    accessible-action-default => { clicked(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    Ring {
+        on: focus.has-focus;
+        radius: Theme.r-tag;
+    }
+    l := HorizontalLayout {
+        spacing: 4px;
+        Glyph {
+            source: root.icon;
+            size: 14px;
+            tint: Theme.accent-fg;
+        }
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: root.text;
+                font-size: Theme.small;
+                font-weight: 500;
+                color: Theme.accent-fg;
+            }
+            Rectangle {
+                height: 1px;
+                background: touch.has-hover ? Theme.accent-fg : transparent;
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            focus.focus();
+            root.clicked();
+        }
+    }
+}
+
+// Facts on one line with "·" between them (Meta).
+export component Facts inherits HorizontalLayout {
+    in property <[string]> parts;
+    in property <length> font-size: Theme.small;
+    in property <color> color: Theme.muted;
+    spacing: 0px;
+    alignment: start;
+    for part[i] in parts: HorizontalLayout {
+        if i > 0: Text {
+            text: " · ";
+            font-size: root.font-size;
+            color: Theme.faint;
+            accessible-role: none;
+        }
+        Text {
+            text: part;
+            font-size: root.font-size;
+            color: root.color;
+        }
+    }
+}
+
+// A course (CourseRow): its code and name with its next class under them, its absences and SIX's share at the
+// row's end, one line of statuses under both. The whole row opens the course's meetings.
+export component CourseRow inherits Rectangle {
+    in property <PRow> item;
+    in property <bool> first;
+    in property <string> why-prefix;
+    callback open(string);
+    callback open-url(string);
+    callback change-target(string);
+    background: touch.has-hover ? Theme.hover : transparent;
+    accessible-role: list-item;
+    accessible-label: item.said;
+    accessible-action-default => { open(item.code); }
+
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.open(item.code);
+                return accept;
+            }
+            reject
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            focus.focus();
+            root.open(item.code);
+        }
+    }
+    if !first: Rectangle {
+        y: 0px;
+        height: 1px;
+        background: Theme.line;
+    }
+    Ring {
+        on: focus.has-focus;
+        radius: 0px;
+    }
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 32px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        VerticalLayout {
+                            alignment: center;
+                            CourseDot {
+                                light: item.light;
+                                dark: item.dark;
+                                known: item.known;
+                            }
+                        }
+                        Text {
+                            text: item.code;
+                            font-size: Theme.small;
+                            font-weight: 600;
+                            letter-spacing: 0.13px;
+                            color: Theme.fg;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Text {
+                        text: item.name;
+                        font-size: Theme.body;
+                        font-weight: 600;
+                        color: Theme.fg;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+                }
+                if item.meta.length > 0: Facts {
+                    parts: item.meta;
+                }
+            }
+            if item.side == 1: HorizontalLayout {
+                width: 384px;
+                spacing: 20px;
+                alignment: space-between;
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
+                    if item.bar.shown: AbsenceBar {
+                        bar: item.bar;
+                    }
+                    if item.bold != "" || item.own != "": HorizontalLayout {
+                        spacing: 4px;
+                        if item.bold != "": Text {
+                            text: item.bold;
+                            font-size: Theme.small;
+                            font-weight: 600;
+                            color: Kit.tone(item.bold-tone);
+                            vertical-alignment: center;
+                        }
+                        if item.own != "": Text {
+                            text: item.own;
+                            font-size: Theme.small;
+                            color: Theme.muted;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+                if item.share != "": Text {
+                    text: item.share;
+                    font-size: Theme.small;
+                    color: Theme.muted;
+                    vertical-alignment: center;
+                    accessible-label: item.share-said;
+                }
+            }
+            if item.side == 2: Text {
+                width: 384px;
+                text: item.side-text;
+                font-size: Theme.small;
+                font-weight: item.side-danger ? 600 : 400;
+                color: item.side-danger ? Theme.danger-fg : Theme.muted;
+                vertical-alignment: top;
+                wrap: word-wrap;
+            }
+        }
+        if item.has-line: HorizontalLayout {
+            spacing: 24px;
+            HorizontalLayout {
+                spacing: 4px;
+                alignment: start;
+                horizontal-stretch: 1;
+                for status[i] in item.statuses: HorizontalLayout {
+                    if i > 0: Text {
+                        text: " · ";
+                        font-size: Theme.small;
+                        color: Theme.faint;
+                        vertical-alignment: center;
+                    }
+                    HorizontalLayout {
+                        spacing: 4px;
+                        if status.icon >= 0: StatusIcon {
+                            kind: status.icon;
+                            tint: Kit.tone(status.tone);
+                        }
+                        Text {
+                            text: status.text;
+                            font-size: Theme.small;
+                            font-weight: status.tone == 1 ? 400 : 500;
+                            color: Kit.tone(status.tone);
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+                if item.why != "": WhyButton {
+                    why: item.why;
+                    prefix: root.why-prefix;
+                    shown: touch.has-hover;
+                }
+            }
+            HorizontalLayout {
+                spacing: 16px;
+                alignment: end;
+                if item.six != "": RowLink {
+                    text: item.six;
+                    icon: Icons.arrow-up-right;
+                    clicked => { root.open-url(item.six-url); }
+                }
+                if item.target != "": RowLink {
+                    text: item.target;
+                    said: item.target-said;
+                    icon: Icons.target;
+                    clicked => { root.change-target(item.code); }
+                }
+            }
+        }
+    }
+}
+
+// An Edunex window open now that may count (OpenPresence): what to do, until when, the way to do it, time left.
+export component WindowCard inherits Rectangle {
+    in property <PWindow> card;
+    in property <string> why-prefix;
+    in property <string> label;
+    callback act(PWindow);
+    border-radius: Kit.r-dialog;
+    border-width: 1px;
+    border-color: Theme.edge;
+    background: Theme.raised;
+    drop-shadow-blur: 24px;
+    drop-shadow-offset-y: 8px;
+    drop-shadow-color: Kit.shadow;
+    accessible-role: groupbox;
+    accessible-label: label;
+    hover := TouchArea { }
+    VerticalLayout {
+        padding-left: 20px;
+        padding-right: 20px;
+        padding-top: 16px;
+        padding-bottom: 16px;
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 24px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                alignment: center;
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    VerticalLayout {
+                        alignment: center;
+                        LiveDot { }
+                    }
+                    Text {
+                        text: card.title;
+                        font-size: Theme.title;
+                        font-weight: 600;
+                        color: Theme.fg;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: "·";
+                        font-size: Theme.title;
+                        color: Theme.faint;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: card.closes;
+                        font-size: Theme.title;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+                    WhyButton {
+                        why: card.why;
+                        prefix: root.why-prefix;
+                        shown: hover.has-hover;
+                    }
+                }
+                Facts {
+                    parts: card.meta;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                KitButton {
+                    text: card.button;
+                    variant: card.primary ? 1 : 0;
+                    has-icon: !card.task;
+                    icon: Icons.arrow-up-right;
+                    has-trailing: card.task;
+                    trailing: Icons.arrow-right;
+                    clicked => { root.act(card); }
+                }
+            }
+        }
+        CountdownBar {
+            share: card.left;
+            soon: card.soon;
+            label: card.left-label;
+        }
+    }
+}
+
+// Two classes today at the same time (ClashCard): when, and which to go to, its why on hover.
+export component ClashLine inherits HorizontalLayout {
+    in property <PClash> clash;
+    spacing: 12px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    alignment: start;
+    VerticalLayout {
+        alignment: center;
+        Glyph {
+            source: Icons.overlap-fill;
+            tint: Theme.warning-fg;
+        }
+    }
+    Text {
+        text: clash.title;
+        font-size: Theme.body;
+        font-weight: 600;
+        color: Theme.fg;
+        vertical-alignment: center;
+    }
+    if clash.answer != "": Separator {
+        font-size: Theme.body;
+    }
+    if clash.answer != "": Explained {
+        text: clash.answer;
+        why: clash.why;
+        tint: Theme.warning-fg;
+        font-size: Theme.body;
+        font-weight: 500;
+    }
+}
+
+// The key to the bars (BudgetKey), drawn with the bars themselves.
+export component KeyCard inherits Rectangle {
+    in property <string> title;
+    in property <string> lead;
+    in property <string> got-it;
+    in property <[PKeyExample]> examples;
+    callback close;
+    border-radius: Theme.r-card;
+    border-width: 1px;
+    border-color: Theme.edge;
+    background: Theme.surface;
+    accessible-role: groupbox;
+    accessible-label: title;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 16px;
+        HorizontalLayout {
+            spacing: 16px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 2px;
+                Text {
+                    text: root.title;
+                    font-size: Theme.body;
+                    font-weight: 600;
+                    color: Theme.fg;
+                }
+                Text {
+                    text: root.lead;
+                    font-size: Theme.small;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                }
+            }
+            VerticalLayout {
+                alignment: start;
+                KitButton {
+                    text: root.got-it;
+                    size: 1;
+                    clicked => { root.close(); }
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 24px;
+            // Three equal columns: each asks for no width of its own and stretches alike.
+            for example in root.examples: Rectangle {
+                horizontal-stretch: 1;
+                preferred-width: 1px;
+              VerticalLayout {
+                spacing: 4px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
+                    AbsenceBar {
+                        bar: example.bar;
+                    }
+                    Text {
+                        text: example.word;
+                        font-size: Theme.small;
+                        font-weight: 600;
+                        color: Kit.tone(example.tone);
+                        vertical-alignment: center;
+                    }
+                }
+                Text {
+                    text: example.means;
+                    font-size: Theme.small;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                }
+              }
+            }
+        }
+    }
+}
+
+// "Target 80%": the Targets panel's button, the name bold and the value quiet in one button.
+export component TargetsButton {
+    in property <string> label;
+    in property <string> value;
+    in property <string> said;
+    callback clicked;
+    min-width: row.preferred-width;
+    height: 32px;
+    accessible-role: button;
+    accessible-label: said;
+    accessible-action-default => { clicked(); }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    Rectangle {
+        border-radius: Theme.r-control;
+        border-width: 1px;
+        border-color: Theme.edge;
+        background: touch.has-hover ? Theme.hover : Theme.surface;
+        animate background { duration: Theme.quick; }
+    }
+    Ring {
+        on: focus.has-focus;
+    }
+    row := HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 6px;
+        Glyph {
+            source: Icons.target;
+            size: 14px;
+            tint: Theme.fg;
+        }
+        Text {
+            text: root.label;
+            font-size: Theme.small;
+            font-weight: 600;
+            color: Theme.fg;
+            vertical-alignment: center;
+        }
+        Text {
+            text: root.value;
+            font-size: Theme.small;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            focus.focus();
+            root.clicked();
+        }
+    }
+}
