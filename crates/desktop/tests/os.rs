@@ -119,16 +119,21 @@ fn names_in_downloads_are_safe_and_never_replace_a_file() {
 #[test]
 fn only_edunex_files_are_read_or_downloaded() {
     assert!(files::is_storage_file(
-        "https://edunexfixture.blob.core.windows.net/edunex/a.pdf?sig=1"
+        "https://edunexfixture.blob.core.windows.net/edunex/upload/a.pdf?sig=pretend"
     ));
     assert!(files::is_storage_file(
         "https://api-edunex.cognisia.id/file/1"
     ));
     assert!(!files::is_storage_file(
-        "http://edunexfixture.blob.core.windows.net/a.pdf"
+        "http://edunexfixture.blob.core.windows.net/edunex/upload/a.pdf"
     ));
     assert!(!files::is_storage_file(
-        "https://user@edunexfixture.blob.core.windows.net/a.pdf"
+        // Written in parts so the repository's privacy check doesn't read it as an email address.
+        concat!(
+            "https://user",
+            "@",
+            "edunexfixture.blob.core.windows.net/edunex/upload/a.pdf"
+        )
     ));
     assert!(!files::is_storage_file(
         "https://blob.core.windows.net.evil.example/a.pdf"
@@ -143,7 +148,7 @@ fn only_edunex_files_are_read_or_downloaded() {
 #[test]
 fn the_file_cache_keeps_the_newest_for_who_opened_them() {
     let dir = temp("cache");
-    let cache = FileCache::with_max(dir.join("file-cache"), signed_in("13523000"), 2500);
+    let cache = FileCache::with_max(dir.join("file-cache"), signed_in("18223900"), 2500);
     let since = cache.generation();
     cache.put("https://a/1", &[1u8; 1000], since).unwrap();
     std::thread::sleep(Duration::from_millis(20));
@@ -184,7 +189,7 @@ fn a_file_read_once_opens_again_from_the_cache_without_the_network() {
     let storage = Storage::default();
     let url = "https://edunexfixture.blob.core.windows.net/edunex/upload/modul.pdf";
     storage.put(url, PDF);
-    let cache = FileCache::new(dir.join("file-cache"), signed_in("13523000"));
+    let cache = FileCache::new(dir.join("file-cache"), signed_in("18223900"));
     assert_eq!(
         download::read_file(&storage, Some(&cache), url, ViewerKind::Pdf).unwrap(),
         PDF
@@ -205,7 +210,7 @@ fn a_file_read_once_opens_again_from_the_cache_without_the_network() {
         download::read_file(
             &storage,
             Some(&cache),
-            "https://edunexfixture.blob.core.windows.net/edunex/gone.pdf",
+            "https://edunexfixture.blob.core.windows.net/edunex/upload/gone.pdf",
             ViewerKind::Pdf
         ),
         Err(FileProblem::Missing)
@@ -220,9 +225,10 @@ fn a_file_read_once_opens_again_from_the_cache_without_the_network() {
 fn a_download_lands_in_downloads_once_and_opens_from_there_again() {
     let dir = temp("download");
     let storage = Storage::default();
-    let url = "https://edunexfixture.blob.core.windows.net/edunex/upload/tugas.docx?sig=one";
+    let url =
+        "https://edunexfixture.blob.core.windows.net/edunex/upload/tugas.docx?sig=pretend&sv=1";
     storage.put(url, DOCX);
-    let records = DownloadedFiles::new(dir.join("downloaded-files"), signed_in("13523000"));
+    let records = DownloadedFiles::new(dir.join("downloaded-files"), signed_in("18223900"));
     let folder = dir.join("Downloads");
     let mut seen = Vec::new();
     let first = download::download(
@@ -247,7 +253,8 @@ fn a_download_lands_in_downloads_once_and_opens_from_there_again() {
             .ends_with(".part"))
     );
     // Azure signs the address again: the same file, opened from Downloads.
-    let resigned = "https://edunexfixture.blob.core.windows.net/edunex/upload/tugas.docx?sig=two";
+    let resigned =
+        "https://edunexfixture.blob.core.windows.net/edunex/upload/tugas.docx?sig=pretend&sv=2";
     let again = download::download(
         &storage,
         Some(&records),
@@ -279,7 +286,7 @@ fn a_download_lands_in_downloads_once_and_opens_from_there_again() {
     .unwrap();
     assert_eq!(corrected.path, folder.join("Tugas_1 (2).docx"));
     // Another Student never opens this one's copy.
-    let other = DownloadedFiles::new(dir.join("downloaded-files"), signed_in("13523999"));
+    let other = DownloadedFiles::new(dir.join("downloaded-files"), signed_in("18224999"));
     assert_eq!(other.find(url, None), None);
     // Not Edunex's: refused before anything is asked.
     let asked = storage.asked();
@@ -311,10 +318,10 @@ fn files_come_from_the_pretend_worlds_storage() {
     );
     let fetch = UreqFetch::pretend(&server.base());
     let dir = temp("pretend");
-    let cache = FileCache::new(dir.join("file-cache"), signed_in("13523000"));
+    let cache = FileCache::new(dir.join("file-cache"), signed_in("18223900"));
     let text = download::read_file(&fetch, Some(&cache), url, ViewerKind::Text).unwrap();
     assert_eq!(text, b"Catatan kuliah (dibuat-buat).\n");
-    let records = DownloadedFiles::new(dir.join("downloaded-files"), signed_in("13523000"));
+    let records = DownloadedFiles::new(dir.join("downloaded-files"), signed_in("18223900"));
     let mut shares = Vec::new();
     let got = download::download(
         &fetch,

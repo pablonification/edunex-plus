@@ -381,7 +381,7 @@ mod tests {
             "Pertemuan 03: Jumat, 09 Oktober 2026 Pkl. 15:00 - 17:00 WIB (Online - Link meeting teams)",
         );
         a.text
-            .push_str(" Link kelas: https://teams.microsoft.com/l/meetup-join/abc.");
+            .push_str(" Link kelas: https://teams.microsoft.com/l/meeting/000.");
         let found = announced_meetings(&[], &[a]);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].number, 3.0);
@@ -390,7 +390,7 @@ mod tests {
         assert!(found[0].online);
         assert_eq!(
             found[0].link.as_deref(),
-            Some("https://teams.microsoft.com/l/meetup-join/abc")
+            Some("https://teams.microsoft.com/l/meeting/000")
         );
     }
 

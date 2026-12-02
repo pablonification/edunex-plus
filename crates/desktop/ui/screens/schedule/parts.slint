@@ -392,7 +392,7 @@ export component Chip inherits Rectangle {
     accessible-label: chip.said;
     accessible-action-default => { clicked(); }
     if chip.kind != 2: Dashes {
-        ink: chip.kind == 0 ? (Theme.dark ? #7aa2ff80 : #2862d680) : chip.kind == 1 ? (Theme.dark ? #80e0a966 : #16624066) : Theme.edge;
+        ink: chip.kind == 0 ? (Theme.dark ? #7aa2ff80 : #2862d680) : chip.kind == 1 ? (Theme.dark ? #80e0a966 : rgba(22, 98, 64, 40%)) : Theme.edge;
     }
     row := HorizontalLayout {
         padding-left: 6px;
