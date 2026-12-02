@@ -360,6 +360,9 @@ impl Clock for StepClock {
     }
 
     fn hold_result(&self) {
+        // Work in flight while held: the clock doesn't move on meanwhile (its own wait below sleeps a moment
+        // at a time, and must not read as everything being done).
+        let _busy = self.busy();
         let ticket = {
             let settling = self.inner.settling.lock().expect("settling");
             if settling.is_empty() {

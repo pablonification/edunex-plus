@@ -79,7 +79,19 @@ fn once(server: &Server) -> Run {
     });
     let first_runs = (RUN_CPU_NS.load(Relaxed) - runs_before) as f64 / 1e6;
     let first_http = (HTTP_CPU_NS.load(Relaxed) - http_before) as f64 / 1e6;
-    let requests = world.log().len();
+    let first_log = world.log();
+    let requests = first_log.len();
+    // SYNC_BENCH_DUMP=<dir>: each run's first-read requests, to put next to the golden's.
+    if let Ok(dir) = std::env::var("SYNC_BENCH_DUMP") {
+        let at = |r: &serde_json::Value| r["at"].as_i64().unwrap_or(0) - world.t0;
+        let lines: Vec<String> = first_log
+            .iter()
+            .map(|r| format!("{} {} {} {}", at(r), r["method"], r["url"], r["status"]))
+            .collect();
+        static RUN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let file = format!("{dir}/first-read-{}.txt", RUN.fetch_add(1, Relaxed));
+        let _ = std::fs::write(file, lines.join("\n"));
+    }
     first.stop();
 
     world.clock.advance(5 * MINUTE);
