@@ -21,7 +21,10 @@
       "!crates/*/tests/samples",
       "!test/differential/golden",
       "!scripts/rust/demo-snapshot.json",
-      "!crates/engine/tests/ts-store"
+      "!crates/engine/tests/ts-store",
+      "!crates/desktop/icons",
+      "!crates/desktop/ui/**/icons",
+      "!crates/desktop/src/shell/licences.json"
     ]
   },
   "css": {

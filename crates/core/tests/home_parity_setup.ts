@@ -10,9 +10,7 @@ const seen = new Set<string>();
 
 /** JSON as the Rust side reads it: Maps and Sets as objects and arrays, undefined dropped. */
 const plain = (value: unknown) =>
-  JSON.parse(
-    JSON.stringify(value, (_key, v) => (v instanceof Map ? Object.fromEntries(v) : v instanceof Set ? [...v] : v)),
-  ) as unknown;
+  JSON.parse(JSON.stringify(value, (_key, v) => (v instanceof Map ? Object.fromEntries(v) : v instanceof Set ? [...v] : v))) as unknown;
 
 /** The world without what homeContext adds. */
 function worldOf(world: Record<string, unknown>) {
@@ -22,7 +20,7 @@ function worldOf(world: Record<string, unknown>) {
 
 function note(fn: string, world: unknown, extra: Record<string, unknown>, result: unknown) {
   if (!out) return;
-  const line = JSON.stringify({ fn, world: plain(worldOf(world as Record<string, unknown>)), ...plain(extra) as object, result: plain(result) });
+  const line = JSON.stringify({ fn, world: plain(worldOf(world as Record<string, unknown>)), ...(plain(extra) as object), result: plain(result) });
   if (seen.has(line)) return;
   seen.add(line);
   appendFileSync(out, `${line}\n`);
