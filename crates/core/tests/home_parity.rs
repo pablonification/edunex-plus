@@ -255,7 +255,8 @@ fn answer(call: &Value) -> Result<Value, String> {
             let card = if call["card"] == "own" { card() } else { None };
             needs_json(&needs::attention_with_today(&context, card.as_ref()))
         }
-        "dueItems" => needs_json(&needs::due_items(&context, &needs::today_plan(&context))),
+        // TS gives drafts here, not yet ranked: no `rank` to compare.
+        "dueItems" => drafts_json(&needs::due_items(&context, &needs::today_plan(&context))),
         "recentChanges" => {
             serde_json::to_value(needs::recent_changes(&context, &history()?)).unwrap_or_default()
         }
@@ -416,7 +417,7 @@ fn beranda_reasons_as_ts_does_on_the_pretend_world() {
             );
             compare(
                 &format!("{at} dueItems"),
-                &needs_json(&needs::due_items(&context, &plan)),
+                &drafts_json(&needs::due_items(&context, &plan)),
                 &moment["dueItems"],
                 false,
                 &mut failures,
@@ -451,4 +452,17 @@ fn beranda_reasons_as_ts_does_on_the_pretend_world() {
             .collect::<Vec<_>>()
             .join("\n")
     );
+}
+
+/// Needs as TS's drafts are (`NeedDraft`): the same, without the rank they get once ranked.
+fn drafts_json(needs: &[needs::Need]) -> Value {
+    let mut out = needs_json(needs);
+    if let Value::Array(items) = &mut out {
+        for item in items {
+            if let Value::Object(map) = item {
+                map.remove("rank");
+            }
+        }
+    }
+    out
 }
