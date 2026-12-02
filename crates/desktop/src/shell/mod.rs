@@ -64,13 +64,16 @@ struct State {
     six_asked: bool,
 }
 
+/// Redraws everything in a language (main's `show`), and sets the theme.
+type Appearance = dyn Fn(&AppWindow, Option<Lang>, Option<bool>);
+
 /// The engine the shell acts through (none while the data layer couldn't start).
 struct Engines {
     engine: Option<Engine>,
     wiring: Option<Arc<Wiring>>,
     demo: bool,
     /// Redraws everything in a language (main's `show`), and sets the theme.
-    appearance: Box<dyn Fn(&AppWindow, Option<Lang>, Option<bool>)>,
+    appearance: Box<Appearance>,
 }
 
 thread_local! {
@@ -776,10 +779,10 @@ fn update_settings(window: &AppWindow, patch: Value) {
         .map(|l| if l == "en" { Lang::En } else { Lang::Id });
     let dark = patch["theme"].as_str().map(|t| t == "dark");
     if let Some(e) = engines() {
-        if let (Some(engine), Some(map)) = (e.engine.clone(), patch.as_object().cloned()) {
-            if let Err(error) = engine.update_settings(&map) {
-                eprintln!("settings: {error}");
-            }
+        if let (Some(engine), Some(map)) = (e.engine.clone(), patch.as_object().cloned())
+            && let Err(error) = engine.update_settings(&map)
+        {
+            eprintln!("settings: {error}");
         }
         if lang.is_some() || dark.is_some() {
             (e.appearance)(window, lang, dark);

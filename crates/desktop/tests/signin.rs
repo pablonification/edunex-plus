@@ -146,7 +146,7 @@ fn one_sign_in_captures_edunex_then_six_and_the_engine_keeps_both() {
         "{said:?}"
     );
     // No passkeys offered: Microsoft asks for the password instead (fix c780e77492).
-    assert_eq!(at("passkeys edunex off").is_some(), true, "{said:?}");
+    assert!(at("passkeys edunex off").is_some(), "{said:?}");
     // Microsoft handed back: the window hid and said it's finishing, then Edunex's session.
     let finishing = at("step edunex finishing").expect("finishing");
     let edunex = at(&format!("session edunex {TOKEN}")).expect("Edunex's token");
