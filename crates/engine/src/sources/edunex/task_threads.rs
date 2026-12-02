@@ -8,7 +8,7 @@ use super::dom::decode_uri_component;
 use super::feeds::MINUTE;
 use super::schema::Schema;
 use super::schema::build::*;
-use super::shared::takes_answers;
+use edunex_core::tasks::takes_answers;
 use super::task_records::{edunex_time, id, num};
 use crate::clock::Millis;
 use crate::errors::{EngineError, ErrorKind};

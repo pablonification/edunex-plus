@@ -31,6 +31,14 @@ pub fn ends_in_turn() {
     ENDS_IN_TURN.with(|e| e.set(true));
 }
 
+/// A thread named for its part (a profile tells a feed's run from a turn's starting by it).
+fn spawn(name: &str, work: impl FnOnce() + Send + 'static) {
+    std::thread::Builder::new()
+        .name(name.into())
+        .spawn(work)
+        .expect("a thread");
+}
+
 pub const FIRST_RETRY_MS: Millis = 30_000;
 pub const MAX_BACKOFF_MS: Millis = 15 * 60_000;
 
@@ -254,7 +262,7 @@ impl Scheduler {
         self.shared.clock.set_timeout(
             0,
             Box::new(move || {
-                std::thread::spawn(move || me.in_turns(due, None));
+                spawn("turns", move || me.in_turns(due, None));
             }),
         );
     }
@@ -288,7 +296,7 @@ impl Scheduler {
         let ids = self.queue(matches);
         let (started, first) = std::sync::mpsc::channel();
         let me = self.clone();
-        std::thread::spawn(move || me.in_turns(ids, Some(started)));
+        spawn("turns", move || me.in_turns(ids, Some(started)));
         let _ = first.recv();
     }
 
@@ -345,7 +353,10 @@ impl Scheduler {
             for (_, feeds) in by_source {
                 // TS starts each source's first turn in order before any of them waits.
                 let (first, begun) = std::sync::mpsc::channel();
-                scope.spawn(move || self.source_in_turns(&feeds, first));
+                std::thread::Builder::new()
+                    .name("turns".into())
+                    .spawn_scoped(scope, move || self.source_in_turns(&feeds, first))
+                    .expect("a thread");
                 let _ = begun.recv();
             }
             if let Some(started) = started {
@@ -475,7 +486,7 @@ impl Scheduler {
         let run = feed.spec.run.clone();
         let begun = self.shared.clock.mark();
         let (me, done) = (self.clone(), running.clone());
-        std::thread::spawn(move || {
+        spawn("feed", move || {
             use std::sync::atomic::Ordering;
             let measure = MEASURE_RUNS.load(Ordering::Relaxed);
             // Less the step clock's own waiting on this thread (a bench's clock, not the engine's work).

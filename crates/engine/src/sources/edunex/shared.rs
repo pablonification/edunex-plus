@@ -1,5 +1,6 @@
 //! What Edunex's source needs from `src/core` that `crates/core` doesn't have yet, copied here privately
-//! until the shared helpers move into core: a Task's status at a moment (`core/tasks.ts`), what a lecturer's
+//! until the shared helpers move into core: a Task's status from its raw facts (`core/tasks.ts`; from a
+//! whole Task, and whether it takes answers, are core's `tasks`), what a lecturer's
 //! edit changed (`core/task-edits.ts`) and the files an answer takes (`core/actions/tasks.ts`). An HTML
 //! text's words, SHA-256 and JavaScript's `Number` are `crates/core`'s.
 
@@ -20,20 +21,6 @@ pub struct StatusFacts<'a> {
 }
 
 impl<'a> StatusFacts<'a> {
-    pub fn of(task: &'a Task) -> Self {
-        let answer = task.answer.as_ref();
-        Self {
-            sent: answer.map(|a| a.sent),
-            reviewed: answer.is_some_and(|a| a.reviewed_at.is_some()),
-            handed_back: answer.is_some_and(|a| matches!(a.handed_back, Some(Some(_)))),
-            closed: task.closed,
-            due_at: task.due_at,
-            late_allowed: task.late_allowed,
-            score: task.score,
-            _task: std::marker::PhantomData,
-        }
-    }
-
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         sent: Option<bool>,
@@ -81,20 +68,6 @@ pub fn task_status(facts: &StatusFacts, now: f64) -> TaskStatus {
     } else {
         TaskStatus::NotStarted
     }
-}
-
-/// `isOpenStatus`: still to hand in.
-pub fn is_open_status(status: TaskStatus) -> bool {
-    matches!(
-        status,
-        TaskStatus::NotStarted | TaskStatus::Draft | TaskStatus::Overdue | TaskStatus::Returned
-    )
-}
-
-/// `takesAnswers`: the Student can hand in right now.
-pub fn takes_answers(task: &Task, now: f64) -> bool {
-    is_open_status(task_status(&StatusFacts::of(task), now))
-        && !task.opens_at.is_some_and(|opens| now < opens)
 }
 
 /// `byDeadline`: soonest deadline first, Tasks without one last, then by id.
