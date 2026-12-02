@@ -8,6 +8,7 @@
 //!   EDUNEX_PARITY_CALLS=<file.jsonl> cargo test -p edunex-engine --test edunex_parity
 
 use edunex_core::models::{Task, TaskEdit};
+use edunex_core::tasks::takes_answers;
 use edunex_engine::errors::EngineError;
 use edunex_engine::http::transport::Response;
 use edunex_engine::sources::edunex::answer_html::{answer_words, clean_answer};
@@ -20,7 +21,7 @@ use edunex_engine::sources::edunex::hand_in::NAMED;
 use edunex_engine::sources::edunex::instructions_text::instructions_text;
 use edunex_engine::sources::edunex::notifications::NOTIFICATION_FEED;
 use edunex_engine::sources::edunex::schema::Schema;
-use edunex_engine::sources::edunex::shared::{StatusFacts, next_edits, takes_answers, task_status};
+use edunex_engine::sources::edunex::shared::{StatusFacts, next_edits, task_status};
 use edunex_engine::sources::edunex::signin::read_sign_in_token;
 use edunex_engine::sources::edunex::task_records::{
     COURSE_TASKS, EdunexTask, edunex_time, to_task,
