@@ -79,12 +79,21 @@ describe("saving a course's files on the phone", () => {
 class Folder implements PickedFolder {
   readonly files = new Map<string, string>();
   readonly folders = new Map<string, Folder>();
+  /** Sizes of files whose size the test cares about; others the phone can't say. */
+  readonly sizes = new Map<string, number>();
   made = 0;
   names() {
     return [...this.folders.keys(), ...this.files.keys()];
   }
   child(name: string) {
     return [...this.folders].find(([n]) => n.toLowerCase() === name.toLowerCase())?.[1] ?? null;
+  }
+  size(name: string) {
+    return this.sizes.get(name) ?? null;
+  }
+  remove(name: string) {
+    this.files.delete(name);
+    this.sizes.delete(name);
   }
   make(name: string) {
     // Android names a second folder of the same name apart ("PL3002 (1)"): the save must never make one.
@@ -200,6 +209,39 @@ describe("saving a course's files into a folder the Student picked (#406)", () =
     expect(Object.fromEntries(other.at("II4091 Proyek", "Minggu 1")!.files)).toEqual({ "Tugas 1 (2).pdf": "https://a/link", "Tugas 1.pdf": "https://a/pdf" });
     // Again: both kept. The title-only one, named apart, is fetched again but not copied twice.
     expect(await saveInto(root, both, pdf)).toEqual({ saved: 0, kept: 2, failed: 0 });
+  });
+
+  it("doesn't let one title-only file take the name another will need", async () => {
+    // Edunex's planner names a second "Materi" "Materi (2)": the first, arriving as Materi.pdf beside a real Materi.pdf,
+    // mustn't become "Materi (2).pdf", which the second would then be taken for.
+    const plan = course([
+      { url: "https://a/pdf", name: "Materi.pdf" },
+      { url: "https://a/one", name: "Materi" },
+      { url: "https://a/two", name: "Materi (2)" },
+    ]);
+    const pdf = (file: OfflineFile) => (file.name.endsWith(".pdf") ? file.name : `${file.name}.pdf`);
+    const root = new Folder();
+    expect(await saveInto(root, plan, pdf)).toEqual({ saved: 3, kept: 0, failed: 0 });
+    expect(Object.fromEntries(root.at("II4091 Proyek")!.files)).toEqual({
+      "Materi.pdf": "https://a/pdf",
+      "Materi (3).pdf": "https://a/one",
+      "Materi (2).pdf": "https://a/two",
+    });
+  });
+
+  it("downloads again a file cut short when the app closed mid-copy, instead of calling it saved", async () => {
+    const root = new Folder();
+    const folder = root.make("II4091 Proyek");
+    folder.files.set("Video.mp4", "partial");
+    folder.sizes.set("Video.mp4", 4_000);
+    const plan: OfflinePlan = { folder: "II4091 Proyek", files: [{ url: "https://a/video", folders: [], name: "Video.mp4", sizeBytes: 200_000 }] };
+    expect(await saveInto(root, plan)).toEqual({ saved: 1, kept: 0, failed: 0 });
+    expect(folder.files.get("Video.mp4")).toBe("https://a/video");
+    // Whole (or a size Edunex doesn't give): kept.
+    folder.sizes.set("Video.mp4", 200_000);
+    expect(await saveInto(root, plan)).toEqual({ saved: 0, kept: 1, failed: 0 });
+    folder.sizes.delete("Video.mp4");
+    expect(await saveInto(root, { ...plan, files: [{ ...plan.files[0]!, sizeBytes: null }] })).toEqual({ saved: 0, kept: 1, failed: 0 });
   });
 
   it("a folder that can't be read fails each file, and the save goes on", async () => {

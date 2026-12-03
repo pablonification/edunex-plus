@@ -1,7 +1,7 @@
 # "Simpan ke folder lain…" (issue #406): a course's files go into a folder the Student picks with Android's own
 # folder picker, where their Files app shows them, by course and module as on the desktop. Saved twice into the
-# same folder: the second time keeps what's there and fetches nothing (the first may keep some too, on an emulator
-# that ran this before: clearState doesn't empty Documents). On the demo's made-up student: nothing leaves the phone.
+# same folder: the second time keeps what's there and fetches nothing. clearState doesn't empty Documents: to run it
+# again on the same emulator, first `adb shell rm -r "/sdcard/Documents/PL3032*"`. On the demo's made-up student: nothing leaves the phone.
 # scripts/ci/mobile-e2e.sh lists the emulator's Documents afterwards (documents.txt), the files as Android has them.
 # Its pictures are "save-folder-*".
 appId: io.github.pablonification.edunexplus.demo
@@ -37,7 +37,7 @@ appId: io.github.pablonification.edunexplus.demo
     visible:
       id: action.courseMenu.saveOfflinePick
     timeout: 10000
-- assertVisible: "Ke folder pilihanmu, muncul di aplikasi File"
+- assertVisible: "Muncul di aplikasi File HP-mu"
 - takeScreenshot: save-folder-01-menu
 - tapOn:
     id: action.courseMenu.saveOfflinePick
@@ -53,13 +53,17 @@ appId: io.github.pablonification.edunexplus.demo
     timeout: 10000
 - tapOn: "(?i)allow"
 - extendedWaitUntil:
-    visible: "[0-9]+ berkas baru tersimpan, [0-9]+ sudah ada"
+    visible: "[1-9][0-9]* berkas baru tersimpan, 0 sudah ada"
     timeout: 60000
 - takeScreenshot: save-folder-03-saved
 
 # Again into the same folder: nothing fetched twice, nothing named "(1)".
 - tapOn:
     id: action.courseMenu
+- extendedWaitUntil:
+    visible:
+      id: action.courseMenu.saveOfflinePick
+    timeout: 10000
 - tapOn:
     id: action.courseMenu.saveOfflinePick
 - extendedWaitUntil:

@@ -359,7 +359,7 @@ export const mobileStrings = {
     en: { one: "Saving {done} of {total} file", other: "Saving {done} of {total} files" },
   },
   // Under "Simpan ke folder lain…" (Android): unlike "Simpan untuk offline", the files land where the phone's Files app shows them.
-  "mobile.offline.pickHint": { id: "Ke folder pilihanmu, muncul di aplikasi File", en: "To a folder you pick, shown in your Files app" },
+  "mobile.offline.pickHint": { id: "Muncul di aplikasi File HP-mu", en: "Shows in your phone's Files app" },
   // schedule
   // Between Jadwal's arrows, the week or month on screen, said from today; "Hari ini" beside the view is the way back.
   "mobile.schedule.lastWeek": { id: "Minggu lalu", en: "Last week" },

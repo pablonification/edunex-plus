@@ -60,6 +60,10 @@ export interface PickedFolder {
   child(name: string): PickedFolder | null;
   /** A new folder of that name in it. */
   make(name: string): PickedFolder;
+  /** The size of the file of that name in it, in bytes, or null when the phone can't say. */
+  size(name: string): number | null;
+  /** Deletes the file of that name in it. */
+  remove(name: string): void;
 }
 
 /**
@@ -134,12 +138,26 @@ export function intoPickedFolder(
   return {
     has: (file) => {
       const into = at([plan.folder, ...file.folders], false);
-      return into !== null && isAmong(into.names, file.name, othersOf(file));
+      const others = othersOf(file);
+      const there = into?.names.find((name) => isAmong([name], file.name, others));
+      if (!into || there === undefined) return false;
+      // A copy Android cut short (the app closed mid-copy) is smaller than Edunex says the file is: it goes, and the
+      // file downloads again, rather than being "already there" on every save from then on.
+      const size = file.sizeBytes === null ? null : into.folder.size(there);
+      if (size === null || file.sizeBytes === null || size >= file.sizeBytes) return true;
+      into.folder.remove(there);
+      into.names.splice(into.names.indexOf(there), 1);
+      return false;
     },
     download: async (file) => {
       const into = at([plan.folder, ...file.folders], true)!;
       const others = othersOf(file);
-      const got = await put(into.folder, file, (name) => others.has(name.toLowerCase()));
+      // Another file's name, or the name another title-only file will have once it has its extension. A file's own
+      // name is always its own: "Materi.pdf" stays Materi.pdf beside a title-only "Materi".
+      const own = file.name.toLowerCase();
+      const taken = (name: string) =>
+        name.toLowerCase() !== own && (others.has(name.toLowerCase()) || [...others].some((other) => extensionOf(other) === null && isAmong([name], other)));
+      const got = await put(into.folder, file, taken);
       if (got === "kept") return "kept";
       into.names.push(got);
     },

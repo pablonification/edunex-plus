@@ -78,7 +78,7 @@ const folders = new WeakMap<PickedFolder, Directory>();
  * Each entry's name is what the Files app shows: the file library reads it from the entry's address. Listed once:
  * Android answers each entry of a listing with a query of its own. `failed` says what went wrong, for the app's log.
  */
-function pickedFolder(dir: Directory, failed: (what: string, error: unknown) => Error): PickedFolder {
+function pickedFolder(dir: Directory, failed: (what: string, error: unknown, name?: string) => Error): PickedFolder {
   let entries: (Directory | File)[] | null = null;
   const list = () => {
     try {
@@ -88,11 +88,29 @@ function pickedFolder(dir: Directory, failed: (what: string, error: unknown) => 
       throw failed("couldn't list a folder", error);
     }
   };
+  const fileNamed = (name: string) => list().find((entry): entry is File => entry instanceof File && entry.name.toLowerCase() === name.toLowerCase());
   const folder: PickedFolder = {
     names: () => list().map((entry) => entry.name),
     child: (name) => {
       const found = list().find((entry) => entry instanceof Directory && entry.name.toLowerCase() === name.toLowerCase());
       return found instanceof Directory ? pickedFolder(found, failed) : null;
+    },
+    size: (name) => {
+      try {
+        return fileNamed(name)?.size ?? null;
+      } catch {
+        return null;
+      }
+    },
+    remove: (name) => {
+      const file = fileNamed(name);
+      if (!file) return;
+      try {
+        file.delete();
+      } catch (error) {
+        throw failed("couldn't delete a file cut short", error, name);
+      }
+      entries = list().filter((entry) => entry !== file);
     },
     make: (name) => {
       try {
@@ -331,7 +349,8 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
               } catch (error) {
                 // A file of that name is in the folder already (one the Student put there, or named apart from the plan).
                 if (said(error, "ERR_DESTINATION_ALREADY_EXISTS", /already exists/i)) return "kept" as const;
-                // Cut short (a full phone, the app closed): what the copy began goes, or saving again would keep it.
+                // Cut short (a full phone): what the copy began goes. When the app is closed mid-copy instead, nothing here
+                // runs: the next save finds the file smaller than Edunex says and fetches it again (./save-offline.ts).
                 try {
                   dir
                     .list()
