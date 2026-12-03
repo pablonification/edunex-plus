@@ -337,7 +337,12 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
               got.moveSync(named);
               const dir = folders.get(into)!;
               // One of that name is there already: kept, or replaced if it's a copy cut short (keepOrReplace).
-              const there = dir.list().find((entry): entry is File => entry instanceof File && entry.name.toLowerCase() === named.name.toLowerCase());
+              let there: File | undefined;
+              try {
+                there = dir.list().find((entry): entry is File => entry instanceof File && entry.name.toLowerCase() === named.name.toLowerCase());
+              } catch (error) {
+                throw failed("couldn't list a folder", error, named.name);
+              }
               if (there) {
                 if (keepOrReplace(into.size(there.name), named.size) === "keep") return "kept" as const;
                 try {
