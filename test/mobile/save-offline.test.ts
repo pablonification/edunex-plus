@@ -1,8 +1,9 @@
 // "Simpan untuk offline" on the phone (mobile/src/host/save-offline.ts): the desktop's counts
-// (src/desktop/handlers/course-page.ts), into the app's downloads, with how far it has got.
+// (src/desktop/handlers/course-page.ts), into the app's downloads or a folder the Student picked
+// (issue #406), with how far it has got.
 import { describe, expect, it } from "vitest";
-import { type SaveProgress, saveOffline, saveProgress } from "../../mobile/src/host/save-offline";
-import type { OfflinePlan } from "../../src/core/course-materials";
+import { intoPickedFolder, isAmong, type PickedFolder, type SaveProgress, saveOffline, saveProgress } from "../../mobile/src/host/save-offline";
+import type { OfflineFile, OfflinePlan } from "../../src/core/course-materials";
 
 const plan = (...urls: string[]): OfflinePlan => ({
   folder: "II4091 Proyek",
@@ -15,8 +16,8 @@ describe("saving a course's files on the phone", () => {
     const fetched: string[] = [];
     const counts = await saveOffline(plan("https://a/kept", "https://a/new", "https://a/broken", "http://elsewhere/x"), {
       isDownloadable: (url) => url.startsWith("https://a/"),
-      has: (url) => have.has(url),
-      download: async (url) => {
+      has: ({ url }) => have.has(url),
+      download: async ({ url }) => {
         if (url.endsWith("broken")) throw new Error("404");
         fetched.push(url);
         have.add(url);
@@ -30,8 +31,8 @@ describe("saving a course's files on the phone", () => {
     const have = new Set<string>();
     const ways = {
       isDownloadable: () => true,
-      has: (url: string) => have.has(url),
-      download: async (url: string) => void have.add(url),
+      has: ({ url }: OfflineFile) => have.has(url),
+      download: async ({ url }: OfflineFile) => void have.add(url),
     };
     await saveOffline(plan("https://a/1", "https://a/2"), ways);
     expect(await saveOffline(plan("https://a/1", "https://a/2", "https://a/3"), ways)).toEqual({ saved: 1, kept: 2, failed: 0 });
@@ -71,5 +72,132 @@ describe("saving a course's files on the phone", () => {
     stop();
     saveProgress.set("II4091", null);
     expect(heard).toBe(2);
+  });
+});
+
+/** A folder on the phone as Android's picker hands it over: its entries, files and folders, by name. */
+class Folder implements PickedFolder {
+  readonly files = new Map<string, string>();
+  readonly folders = new Map<string, Folder>();
+  made = 0;
+  names() {
+    return [...this.folders.keys(), ...this.files.keys()];
+  }
+  child(name: string) {
+    return [...this.folders].find(([n]) => n.toLowerCase() === name.toLowerCase())?.[1] ?? null;
+  }
+  make(name: string) {
+    // Android names a second folder of the same name apart ("PL3002 (1)"): the save must never make one.
+    if (this.folders.has(name)) throw new Error(`${name} is there already`);
+    const folder = new Folder();
+    this.folders.set(name, folder);
+    this.made += 1;
+    return folder;
+  }
+  at(...path: string[]): Folder | undefined {
+    return path.reduce<Folder | undefined>((folder, name) => folder?.folders.get(name), this);
+  }
+}
+
+const course = (files: Array<Pick<OfflineFile, "url" | "name"> & { folders?: string[] }>): OfflinePlan => ({
+  folder: "II4091 Proyek",
+  files: files.map((file) => ({ folders: [], sizeBytes: 10, ...file })),
+});
+
+/** Saves `plan` into `root` as the phone does; `as` names a download the way its bytes say (a title without an extension gets one). */
+const saveInto = (root: Folder, plan: OfflinePlan, as: (file: OfflineFile) => string = (file) => file.name) =>
+  saveOffline(plan, {
+    isDownloadable: () => true,
+    ...intoPickedFolder(root, plan, async (into, file) => {
+      const name = as(file);
+      const folder = into as Folder;
+      if (folder.files.has(name)) return "kept";
+      folder.files.set(name, file.url);
+      return name;
+    }),
+  });
+
+describe("saving a course's files into a folder the Student picked (#406)", () => {
+  it("puts them where their file manager shows them, by course and module, as the desktop does", async () => {
+    const root = new Folder();
+    const plan = course([
+      { url: "https://a/kontrak", name: "Kontrak Kuliah.pdf" },
+      { url: "https://a/slide", name: "Slide 1.pdf", folders: ["Minggu 1"] },
+      { url: "https://a/tugas", name: "Tugas 1.docx", folders: ["Minggu 2"] },
+    ]);
+    expect(await saveInto(root, plan)).toEqual({ saved: 3, kept: 0, failed: 0 });
+    expect([...root.folders.keys()]).toEqual(["II4091 Proyek"]);
+    expect([...root.at("II4091 Proyek")!.files.keys()]).toEqual(["Kontrak Kuliah.pdf"]);
+    expect([...root.at("II4091 Proyek", "Minggu 1")!.files.keys()]).toEqual(["Slide 1.pdf"]);
+    expect([...root.at("II4091 Proyek", "Minggu 2")!.files.keys()]).toEqual(["Tugas 1.docx"]);
+  });
+
+  it("saving again into the same folder fetches only what's new, and makes no second course folder", async () => {
+    const root = new Folder();
+    const fetched: string[] = [];
+    const plan = (...urls: string[]) => course(urls.map((url) => ({ url, name: `${url.slice(-1)}.pdf`, folders: ["Minggu 1"] })));
+    const save = (p: OfflinePlan) =>
+      saveOffline(p, {
+        isDownloadable: () => true,
+        ...intoPickedFolder(root, p, async (into, file) => {
+          fetched.push(file.url);
+          (into as Folder).files.set(file.name, file.url);
+          return file.name;
+        }),
+      });
+    await save(plan("https://a/1", "https://a/2"));
+    expect(await save(plan("https://a/1", "https://a/2", "https://a/3"))).toEqual({ saved: 1, kept: 2, failed: 0 });
+    expect(fetched).toEqual(["https://a/1", "https://a/2", "https://a/3"]);
+    expect(root.made).toBe(1);
+    expect(root.at("II4091 Proyek")!.made).toBe(1);
+  });
+
+  it("knows a file saved under the extension its download gave it", async () => {
+    const root = new Folder();
+    const plan = course([{ url: "https://a/slide", name: "Slide Pengantar" }]);
+    expect(await saveInto(root, plan, (file) => `${file.name}.pdf`)).toEqual({ saved: 1, kept: 0, failed: 0 });
+    expect([...root.at("II4091 Proyek")!.files.keys()]).toEqual(["Slide Pengantar.pdf"]);
+    expect(await saveInto(root, plan, () => "never fetched")).toEqual({ saved: 0, kept: 1, failed: 0 });
+  });
+
+  it("counts a file the folder turned out to have as kept, and a failed one as failed, making no folder for nothing", async () => {
+    const root = new Folder();
+    const plan = course([
+      { url: "https://a/ada", name: "Ada" },
+      { url: "https://a/rusak", name: "Rusak.pdf", folders: ["Minggu 9"] },
+    ]);
+    const counts = await saveOffline(plan, {
+      isDownloadable: () => true,
+      ...intoPickedFolder(root, plan, async (_into, file) => {
+        if (file.url.endsWith("rusak")) throw new Error("404");
+        return "kept";
+      }),
+    });
+    expect(counts).toEqual({ saved: 0, kept: 1, failed: 1 });
+    // Asking whether a file is there makes nothing: only a file going in makes its folders.
+    const empty = new Folder();
+    intoPickedFolder(empty, plan, async () => "x").has(plan.files[1]!);
+    expect(empty.made).toBe(0);
+  });
+
+  it("finds a folder the Student already has under another case, as Android's storage does", async () => {
+    const root = new Folder();
+    root.make("ii4091 proyek").files.set("Kontrak.pdf", "old");
+    const plan = course([{ url: "https://a/kontrak", name: "Kontrak.pdf" }]);
+    expect(await saveInto(root, plan)).toEqual({ saved: 0, kept: 1, failed: 0 });
+    expect(root.made).toBe(1);
+  });
+});
+
+describe("whether a name is already in a folder", () => {
+  it("by its name, ignoring case, or with the extension its download added", () => {
+    expect(isAmong(["Slide.pdf"], "Slide.pdf")).toBe(true);
+    expect(isAmong(["slide.PDF"], "Slide.pdf")).toBe(true);
+    expect(isAmong(["Slide Pengantar.pdf"], "Slide Pengantar")).toBe(true);
+    // A name with its own extension is that file only.
+    expect(isAmong(["Slide.pdf.docx"], "Slide.pdf")).toBe(false);
+    expect(isAmong(["Slide Pengantar (2).pdf"], "Slide Pengantar")).toBe(false);
+    expect(isAmong(["Slide Pengantar.unknownext"], "Slide Pengantar")).toBe(false);
+    expect(isAmong([], "Slide")).toBe(false);
   });
 });

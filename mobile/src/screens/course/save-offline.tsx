@@ -1,10 +1,10 @@
 // "Simpan untuk offline" (src/app/screens/course.tsx's MoreMenu): every file of the course into the
 // app's downloads (mobile/src/host/save-offline.ts), each then opening offline from its own row.
 // The menu's choice says how many files and how big, as the desktop's; while it saves, the page says
-// how far it has got, and the result is said the desktop's way. A phone has no folder to pick, so
-// "Simpan ke folder lain…" isn't offered.
+// how far it has got, and the result is said the desktop's way. On Android, "Simpan ke folder lain…"
+// puts them in a folder the Student picks, where their file manager shows them (issue #406).
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { errorKey } from "../../../../src/app/bridge";
 import { useFormat, useLang, useT } from "../../../../src/app/i18n";
 import type { CoursePage } from "../../../../src/app/screens/course/data";
@@ -23,8 +23,8 @@ function useSaveProgress(code: string): SaveProgress | null {
   return useSyncExternalStore(saveProgress.subscribe, () => saveProgress.get(code));
 }
 
-/** The ⋯ menu's "Simpan untuk offline", or null for a course Edunex doesn't have. */
-export function useSaveOfflineChoice(page: CoursePage): SheetChoice | null {
+/** The ⋯ menu's "Simpan untuk offline" and, on Android, "Simpan ke folder lain…"; none for a course Edunex doesn't have. */
+export function useSaveOfflineChoices(page: CoursePage): SheetChoice[] {
   const t = useT();
   const f = useFormat();
   const lang = useLang();
@@ -41,14 +41,16 @@ export function useSaveOfflineChoice(page: CoursePage): SheetChoice | null {
         : null,
     [course, page.outline, page.materials, lang],
   );
-  if (!plan) return null;
+  if (!plan) return [];
 
-  const save = async () => {
+  const save = async (pick: boolean) => {
     setAsked(true);
     try {
-      const result = await bridge.invoke("course.saveOffline", { code: course.code, pick: false });
+      const result = await bridge.invoke("course.saveOffline", { code: course.code, pick });
+      // The folder picker closed without a folder.
+      if (result.folder === null) return;
       if (result.saved + result.kept + result.failed === 0) toast(t("offline.nothing"));
-      else if (result.failed > 0) toast(t("offline.failed", { count: result.failed, action: t("offline.save") }), "danger");
+      else if (result.failed > 0) toast(t(pick ? "offline.failedPicked" : "offline.failed", { count: result.failed, action: t("offline.save") }), "danger");
       else {
         // Every file is on the phone: felt, as every commit is.
         haptic.confirm();
@@ -69,14 +71,27 @@ export function useSaveOfflineChoice(page: CoursePage): SheetChoice | null {
       : size > 0
         ? t("offline.files", { count: files.length, size: f.fileSize(size) })
         : t("offline.filesNoSize", { count: files.length });
-  return {
-    label: t("offline.save"),
-    hint,
-    icon: <Icons.FolderDown size={18} color={theme.color.muted} />,
-    disabled: busy || files.length === 0,
-    onPress: () => void save(),
-    testID: "action.courseMenu.saveOffline",
-  };
+  const choices: SheetChoice[] = [
+    {
+      label: t("offline.save"),
+      hint,
+      icon: <Icons.FolderDown size={18} color={theme.color.muted} />,
+      disabled: busy || files.length === 0,
+      onPress: () => void save(false),
+      testID: "action.courseMenu.saveOffline",
+    },
+  ];
+  // An iPhone lets an app keep a picked folder only until it closes: there, the files stay in the app.
+  if (Platform.OS === "android")
+    choices.push({
+      label: t("offline.pick"),
+      hint: t("mobile.offline.pickHint"),
+      icon: <Icons.FolderDown size={18} color={theme.color.muted} />,
+      disabled: busy || files.length === 0,
+      onPress: () => void save(true),
+      testID: "action.courseMenu.saveOfflinePick",
+    });
+  return choices;
 }
 
 /**
