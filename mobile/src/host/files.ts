@@ -18,7 +18,7 @@ import { EngineError } from "../../../src/engine/errors";
 import { codeOf, downloadTrouble, type FileStep, fileTroubleLine, linkGone, siteOf, statusIn, withoutLinks } from "./download-errors";
 import { downloadName, extensionOf, typeOf } from "./file-kind";
 import type { Handlers } from "./handlers";
-import { freeName, intoPickedFolder, type PickedFolder, type SaveWays, saveOffline, saveProgress } from "./save-offline";
+import { freeName, intoPickedFolder, keepOrReplace, type PickedFolder, type SaveWays, saveOffline, saveProgress } from "./save-offline";
 
 type FileAction = "files.download" | "files.local" | "files.open" | "files.reveal" | "files.read" | "course.saveOffline";
 
@@ -95,22 +95,14 @@ function pickedFolder(dir: Directory, failed: (what: string, error: unknown, nam
       const found = list().find((entry) => entry instanceof Directory && entry.name.toLowerCase() === name.toLowerCase());
       return found instanceof Directory ? pickedFolder(found, failed) : null;
     },
+    // Android answers 0 for a size it can't tell: unknown, not empty.
     size: (name) => {
       try {
-        return fileNamed(name)?.size ?? null;
+        const size = fileNamed(name)?.size ?? 0;
+        return size > 0 ? size : null;
       } catch {
         return null;
       }
-    },
-    remove: (name) => {
-      const file = fileNamed(name);
-      if (!file) return;
-      try {
-        file.delete();
-      } catch (error) {
-        throw failed("couldn't delete a file cut short", error, name);
-      }
-      entries = list().filter((entry) => entry !== file);
     },
     make: (name) => {
       try {
@@ -344,6 +336,16 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
               named.parentDirectory.create({ intermediates: true });
               got.moveSync(named);
               const dir = folders.get(into)!;
+              // One of that name is there already: kept, or replaced if it's a copy cut short (keepOrReplace).
+              const there = dir.list().find((entry): entry is File => entry instanceof File && entry.name.toLowerCase() === named.name.toLowerCase());
+              if (there) {
+                if (keepOrReplace(into.size(there.name), named.size) === "keep") return "kept" as const;
+                try {
+                  there.delete();
+                } catch (error) {
+                  throw failed("couldn't replace a file cut short", error, named.name);
+                }
+              }
               try {
                 await named.copy(dir);
               } catch (error) {

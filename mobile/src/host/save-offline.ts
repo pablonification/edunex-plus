@@ -60,10 +60,17 @@ export interface PickedFolder {
   child(name: string): PickedFolder | null;
   /** A new folder of that name in it. */
   make(name: string): PickedFolder;
-  /** The size of the file of that name in it, in bytes, or null when the phone can't say. */
+  /** The size of the file of that name in it, in bytes, or null when the phone can't say (Android says 0 then). */
   size(name: string): number | null;
-  /** Deletes the file of that name in it. */
-  remove(name: string): void;
+}
+
+/**
+ * A file of the same name already in the picked folder, now that its download is in hand: kept, unless it's smaller than
+ * what arrived, a copy cut short (the app closed mid-copy). Only then is it replaced, and only once the bytes are here,
+ * so a failed download never costs the Student a file. A size the phone can't tell (null) keeps it.
+ */
+export function keepOrReplace(there: number | null, arrived: number): "keep" | "replace" {
+  return there !== null && there > 0 && there < arrived ? "replace" : "keep";
 }
 
 /**
@@ -141,13 +148,10 @@ export function intoPickedFolder(
       const others = othersOf(file);
       const there = into?.names.find((name) => isAmong([name], file.name, others));
       if (!into || there === undefined) return false;
-      // A copy Android cut short (the app closed mid-copy) is smaller than Edunex says the file is: it goes, and the
-      // file downloads again, rather than being "already there" on every save from then on.
+      // Smaller than Edunex says, it may be a copy Android cut short (the app closed mid-copy): downloaded again, and
+      // `put` decides with the bytes in hand (keepOrReplace). Nothing is deleted here.
       const size = file.sizeBytes === null ? null : into.folder.size(there);
-      if (size === null || file.sizeBytes === null || size >= file.sizeBytes) return true;
-      into.folder.remove(there);
-      into.names.splice(into.names.indexOf(there), 1);
-      return false;
+      return size === null || size <= 0 || file.sizeBytes === null || size >= file.sizeBytes;
     },
     download: async (file) => {
       const into = at([plan.folder, ...file.folders], true)!;

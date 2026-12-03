@@ -78,3 +78,63 @@ appId: io.github.pablonification.edunexplus.demo
     visible: "0 berkas baru tersimpan, [1-9][0-9]* sudah ada"
     timeout: 60000
 - takeScreenshot: save-folder-04-kept
+
+# The menu in dark, for the pull request's pictures: Settings' Tema to dark, the course's menu again, then back as it was.
+- tapOn:
+    id: action.back
+- tapOn:
+    id: tab.profile
+- extendedWaitUntil:
+    visible:
+      id: screen.profile
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: action.account
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: action.account
+- extendedWaitUntil:
+    visible:
+      id: screen.settings
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: segment.theme
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: segment.theme
+- tapOn:
+    id: segment.theme.dark
+- extendedWaitUntil:
+    visible:
+      id: segment.theme
+      text: ".*Gelap.*"
+    timeout: 10000
+# Settings is over Profil: back to it, where the tabs are.
+- back
+- extendedWaitUntil:
+    visible:
+      id: screen.profile
+    timeout: 10000
+- tapOn:
+    id: tab.courses
+- scrollUntilVisible:
+    element:
+      id: row.course.PL3032
+    direction: DOWN
+- tapOn:
+    id: row.course.PL3032
+- extendedWaitUntil:
+    visible:
+      id: screen.course
+    timeout: 20000
+- tapOn:
+    id: action.courseMenu
+- extendedWaitUntil:
+    visible:
+      id: action.courseMenu.saveOfflinePick
+    timeout: 10000
+- takeScreenshot: save-folder-05-menu-dark

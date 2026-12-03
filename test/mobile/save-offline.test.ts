@@ -2,7 +2,16 @@
 // (src/desktop/handlers/course-page.ts), into the app's downloads or a folder the Student picked
 // (issue #406), with how far it has got.
 import { describe, expect, it } from "vitest";
-import { freeName, intoPickedFolder, isAmong, type PickedFolder, type SaveProgress, saveOffline, saveProgress } from "../../mobile/src/host/save-offline";
+import {
+  freeName,
+  intoPickedFolder,
+  isAmong,
+  keepOrReplace,
+  type PickedFolder,
+  type SaveProgress,
+  saveOffline,
+  saveProgress,
+} from "../../mobile/src/host/save-offline";
 import type { OfflineFile, OfflinePlan } from "../../src/core/course-materials";
 
 const plan = (...urls: string[]): OfflinePlan => ({
@@ -79,7 +88,7 @@ describe("saving a course's files on the phone", () => {
 class Folder implements PickedFolder {
   readonly files = new Map<string, string>();
   readonly folders = new Map<string, Folder>();
-  /** Sizes of files whose size the test cares about; others the phone can't say. */
+  /** Sizes of the files in it; a file without one is one the phone can't tell the size of. */
   readonly sizes = new Map<string, number>();
   made = 0;
   names() {
@@ -90,10 +99,6 @@ class Folder implements PickedFolder {
   }
   size(name: string) {
     return this.sizes.get(name) ?? null;
-  }
-  remove(name: string) {
-    this.files.delete(name);
-    this.sizes.delete(name);
   }
   make(name: string) {
     // Android names a second folder of the same name apart ("PL3002 (1)"): the save must never make one.
@@ -118,14 +123,22 @@ const course = (files: Array<Pick<OfflineFile, "url" | "name"> & { folders?: str
  * title without an extension gets one), a name another file of the folder owns is named apart, and a name already in
  * the folder is kept.
  */
-const saveInto = (root: Folder, plan: OfflinePlan, as: (file: OfflineFile) => string = (file) => file.name) =>
+const saveInto = (
+  root: Folder,
+  plan: OfflinePlan,
+  as: (file: OfflineFile) => string = (file) => file.name,
+  /** How big each download really is: what Edunex says, unless a test says otherwise. Throws for one that fails. */
+  arrived: (file: OfflineFile) => number = (file) => file.sizeBytes ?? 1,
+) =>
   saveOffline(plan, {
     isDownloadable: () => true,
     ...intoPickedFolder(root, plan, async (into, file, taken) => {
+      const bytes = arrived(file);
       const name = freeName(as(file), taken);
       const folder = into as Folder;
-      if (folder.files.has(name)) return "kept";
+      if (folder.files.has(name) && keepOrReplace(folder.size(name), bytes) === "keep") return "kept";
       folder.files.set(name, file.url);
+      folder.sizes.set(name, bytes);
       return name;
     }),
   });
@@ -229,19 +242,42 @@ describe("saving a course's files into a folder the Student picked (#406)", () =
     });
   });
 
-  it("downloads again a file cut short when the app closed mid-copy, instead of calling it saved", async () => {
+  it("replaces a file cut short when the app closed mid-copy, once the whole one has arrived", async () => {
     const root = new Folder();
     const folder = root.make("II4091 Proyek");
-    folder.files.set("Video.mp4", "partial");
+    folder.files.set("Video.mp4", "cut short");
     folder.sizes.set("Video.mp4", 4_000);
     const plan: OfflinePlan = { folder: "II4091 Proyek", files: [{ url: "https://a/video", folders: [], name: "Video.mp4", sizeBytes: 200_000 }] };
+    // The download fails: the copy already there stays, whatever it is.
+    const fails = () => {
+      throw new Error("no signal");
+    };
+    expect(await saveInto(root, plan, undefined, fails)).toEqual({ saved: 0, kept: 0, failed: 1 });
+    expect(folder.files.get("Video.mp4")).toBe("cut short");
+    // It arrives whole: the short one is replaced.
     expect(await saveInto(root, plan)).toEqual({ saved: 1, kept: 0, failed: 0 });
     expect(folder.files.get("Video.mp4")).toBe("https://a/video");
-    // Whole (or a size Edunex doesn't give): kept.
-    folder.sizes.set("Video.mp4", 200_000);
     expect(await saveInto(root, plan)).toEqual({ saved: 0, kept: 1, failed: 0 });
-    folder.sizes.delete("Video.mp4");
-    expect(await saveInto(root, { ...plan, files: [{ ...plan.files[0]!, sizeBytes: null }] })).toEqual({ saved: 0, kept: 1, failed: 0 });
+  });
+
+  it("keeps a file whose size Edunex gives wrong, or the phone can't tell", async () => {
+    const root = new Folder();
+    const folder = root.make("II4091 Proyek");
+    folder.files.set("K1.pdf", "whole");
+    folder.sizes.set("K1.pdf", 1_500);
+    // Edunex says 1.9 MB, the file is 1.5 kB (the demo's pretend storage): fetched to compare, and kept as it is.
+    const plan: OfflinePlan = { folder: "II4091 Proyek", files: [{ url: "https://a/k1", folders: [], name: "K1.pdf", sizeBytes: 1_947_726 }] };
+    expect(await saveInto(root, plan, undefined, () => 1_500)).toEqual({ saved: 0, kept: 1, failed: 0 });
+    expect(folder.files.get("K1.pdf")).toBe("whole");
+    // The phone can't tell its size, or Edunex gives none: kept without a download.
+    folder.sizes.delete("K1.pdf");
+    expect(await saveInto(root, plan, undefined, () => Number.NaN)).toEqual({ saved: 0, kept: 1, failed: 0 });
+    folder.sizes.set("K1.pdf", 1_500);
+    expect(await saveInto(root, { ...plan, files: [{ ...plan.files[0]!, sizeBytes: null }] }, undefined, () => Number.NaN)).toEqual({
+      saved: 0,
+      kept: 1,
+      failed: 0,
+    });
   });
 
   it("a folder that can't be read fails each file, and the save goes on", async () => {
@@ -270,6 +306,17 @@ describe("saving a course's files into a folder the Student picked (#406)", () =
     const plan = course([{ url: "https://a/kontrak", name: "Kontrak.pdf" }]);
     expect(await saveInto(root, plan)).toEqual({ saved: 0, kept: 1, failed: 0 });
     expect(root.made).toBe(1);
+  });
+});
+
+describe("a file of the same name already in the folder", () => {
+  it("is replaced only when it's smaller than what arrived, and kept when its size can't be told", () => {
+    expect(keepOrReplace(4_000, 200_000)).toBe("replace");
+    expect(keepOrReplace(200_000, 200_000)).toBe("keep");
+    // Bigger: another version the Student kept. Not ours to throw away.
+    expect(keepOrReplace(300_000, 200_000)).toBe("keep");
+    expect(keepOrReplace(null, 200_000)).toBe("keep");
+    expect(keepOrReplace(0, 200_000)).toBe("keep");
   });
 });
 

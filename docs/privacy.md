@@ -124,7 +124,7 @@ The phone app (Android and iPhone) keeps and sends the same things, with these d
 - **Simpan ke folder lain…** (Android) puts a course's files in a folder you pick instead, outside the
   app: your Files app shows them, other apps allowed to read your storage can read them, and they stay
   when you sign out or remove the app. Android lets the app keep its access to that folder until the
-  app is removed.
+  app is removed or its data is cleared.
 - **Course files open in your phone's own apps** (a PDF or Office reader), not inside Edunex Plus:
   the app you choose gets the file you open.
 - **Kalender HP** (in Jadwal's menu), only if you turn it on: your classes and exams are copied
