@@ -2,7 +2,7 @@
 // (src/desktop/handlers/course-page.ts), into the app's downloads or a folder the Student picked
 // (issue #406), with how far it has got.
 import { describe, expect, it } from "vitest";
-import { intoPickedFolder, isAmong, type PickedFolder, type SaveProgress, saveOffline, saveProgress } from "../../mobile/src/host/save-offline";
+import { freeName, intoPickedFolder, isAmong, type PickedFolder, type SaveProgress, saveOffline, saveProgress } from "../../mobile/src/host/save-offline";
 import type { OfflineFile, OfflinePlan } from "../../src/core/course-materials";
 
 const plan = (...urls: string[]): OfflinePlan => ({
@@ -104,12 +104,16 @@ const course = (files: Array<Pick<OfflineFile, "url" | "name"> & { folders?: str
   files: files.map((file) => ({ folders: [], sizeBytes: 10, ...file })),
 });
 
-/** Saves `plan` into `root` as the phone does; `as` names a download the way its bytes say (a title without an extension gets one). */
+/**
+ * Saves `plan` into `root` as the phone does (mobile/src/host/files.ts): `as` names a download the way its bytes say (a
+ * title without an extension gets one), a name another file of the folder owns is named apart, and a name already in
+ * the folder is kept.
+ */
 const saveInto = (root: Folder, plan: OfflinePlan, as: (file: OfflineFile) => string = (file) => file.name) =>
   saveOffline(plan, {
     isDownloadable: () => true,
-    ...intoPickedFolder(root, plan, async (into, file) => {
-      const name = as(file);
+    ...intoPickedFolder(root, plan, async (into, file, taken) => {
+      const name = freeName(as(file), taken);
       const folder = into as Folder;
       if (folder.files.has(name)) return "kept";
       folder.files.set(name, file.url);
@@ -160,7 +164,7 @@ describe("saving a course's files into a folder the Student picked (#406)", () =
     expect(await saveInto(root, plan, () => "never fetched")).toEqual({ saved: 0, kept: 1, failed: 0 });
   });
 
-  it("counts a file the folder turned out to have as kept, and a failed one as failed, making no folder for nothing", async () => {
+  it("counts a file the folder turned out to have as kept, a failed one as failed, and only looking makes no folder", async () => {
     const root = new Folder();
     const plan = course([
       { url: "https://a/ada", name: "Ada" },
@@ -180,12 +184,59 @@ describe("saving a course's files into a folder the Student picked (#406)", () =
     expect(empty.made).toBe(0);
   });
 
+  it("tells a title-only file from another file of its module named like it once it has its extension", async () => {
+    const both = course([
+      { url: "https://a/pdf", name: "Tugas 1.pdf", folders: ["Minggu 1"] },
+      { url: "https://a/link", name: "Tugas 1", folders: ["Minggu 1"] },
+    ]);
+    const pdf = (file: OfflineFile) => (file.name.endsWith(".pdf") ? file.name : `${file.name}.pdf`);
+    // The .pdf first: the title-only one still downloads, and is named apart.
+    const root = new Folder();
+    expect(await saveInto(root, both, pdf)).toEqual({ saved: 2, kept: 0, failed: 0 });
+    expect(Object.fromEntries(root.at("II4091 Proyek", "Minggu 1")!.files)).toEqual({ "Tugas 1.pdf": "https://a/pdf", "Tugas 1 (2).pdf": "https://a/link" });
+    // The title-only one first: it doesn't take the .pdf's name.
+    const other = new Folder();
+    expect(await saveInto(other, { ...both, files: [...both.files].reverse() }, pdf)).toEqual({ saved: 2, kept: 0, failed: 0 });
+    expect(Object.fromEntries(other.at("II4091 Proyek", "Minggu 1")!.files)).toEqual({ "Tugas 1 (2).pdf": "https://a/link", "Tugas 1.pdf": "https://a/pdf" });
+    // Again: both kept. The title-only one, named apart, is fetched again but not copied twice.
+    expect(await saveInto(root, both, pdf)).toEqual({ saved: 0, kept: 2, failed: 0 });
+  });
+
+  it("a folder that can't be read fails each file, and the save goes on", async () => {
+    const root = new Folder();
+    root.names = () => {
+      throw new Error("the card was taken out");
+    };
+    expect(
+      await saveInto(
+        root,
+        course([
+          { url: "https://a/1", name: "1.pdf" },
+          { url: "https://a/2", name: "2.pdf" },
+        ]),
+      ),
+    ).toEqual({
+      saved: 0,
+      kept: 0,
+      failed: 2,
+    });
+  });
+
   it("finds a folder the Student already has under another case, as Android's storage does", async () => {
     const root = new Folder();
     root.make("ii4091 proyek").files.set("Kontrak.pdf", "old");
     const plan = course([{ url: "https://a/kontrak", name: "Kontrak.pdf" }]);
     expect(await saveInto(root, plan)).toEqual({ saved: 0, kept: 1, failed: 0 });
     expect(root.made).toBe(1);
+  });
+});
+
+describe("naming a file apart", () => {
+  it("as the app's own downloads do: (2), then (3)", () => {
+    const taken = new Set(["tugas 1.pdf", "tugas 1 (2).pdf"]);
+    expect(freeName("Tugas 1.pdf", (name) => taken.has(name.toLowerCase()))).toBe("Tugas 1 (3).pdf");
+    expect(freeName("Slide.pdf", () => false)).toBe("Slide.pdf");
+    expect(freeName("Catatan", (name) => name === "Catatan")).toBe("Catatan (2)");
   });
 });
 
@@ -199,5 +250,7 @@ describe("whether a name is already in a folder", () => {
     expect(isAmong(["Slide Pengantar (2).pdf"], "Slide Pengantar")).toBe(false);
     expect(isAmong(["Slide Pengantar.unknownext"], "Slide Pengantar")).toBe(false);
     expect(isAmong([], "Slide")).toBe(false);
+    // Unless that name is another file's own.
+    expect(isAmong(["Tugas 1.pdf"], "Tugas 1", new Set(["tugas 1.pdf"]))).toBe(false);
   });
 });

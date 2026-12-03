@@ -18,7 +18,7 @@ import { EngineError } from "../../../src/engine/errors";
 import { codeOf, downloadTrouble, type FileStep, fileTroubleLine, linkGone, siteOf, statusIn, withoutLinks } from "./download-errors";
 import { downloadName, extensionOf, typeOf } from "./file-kind";
 import type { Handlers } from "./handlers";
-import { intoPickedFolder, type PickedFolder, type SaveWays, saveOffline, saveProgress } from "./save-offline";
+import { freeName, intoPickedFolder, type PickedFolder, type SaveWays, saveOffline, saveProgress } from "./save-offline";
 
 type FileAction = "files.download" | "files.local" | "files.open" | "files.reveal" | "files.read" | "course.saveOffline";
 
@@ -75,16 +75,34 @@ const folders = new WeakMap<PickedFolder, Directory>();
 
 /**
  * A folder Android's picker gave (a content:// folder, written through Android's own storage), as the save wants it.
- * Each entry's name is what the Files app shows: the file library reads it from the entry's address.
+ * Each entry's name is what the Files app shows: the file library reads it from the entry's address. Listed once:
+ * Android answers each entry of a listing with a query of its own. `failed` says what went wrong, for the app's log.
  */
-function pickedFolder(dir: Directory): PickedFolder {
+function pickedFolder(dir: Directory, failed: (what: string, error: unknown) => Error): PickedFolder {
+  let entries: (Directory | File)[] | null = null;
+  const list = () => {
+    try {
+      entries ??= dir.list();
+      return entries;
+    } catch (error) {
+      throw failed("couldn't list a folder", error);
+    }
+  };
   const folder: PickedFolder = {
-    names: () => dir.list().map((entry) => entry.name),
+    names: () => list().map((entry) => entry.name),
     child: (name) => {
-      const found = dir.list().find((entry) => entry instanceof Directory && entry.name.toLowerCase() === name.toLowerCase());
-      return found instanceof Directory ? pickedFolder(found) : null;
+      const found = list().find((entry) => entry instanceof Directory && entry.name.toLowerCase() === name.toLowerCase());
+      return found instanceof Directory ? pickedFolder(found, failed) : null;
     },
-    make: (name) => pickedFolder(dir.createDirectory(safeName(name))),
+    make: (name) => {
+      try {
+        const made = dir.createDirectory(safeName(name));
+        list().push(made);
+        return pickedFolder(made, failed);
+      } catch (error) {
+        throw failed("couldn't make a folder", error);
+      }
+    },
   };
   folders.set(folder, dir);
   return folder;
@@ -296,19 +314,31 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
           throw trouble("save", null, `Android's folder picker failed (${codeOf(error)})`, new EngineError("Failed", "The folder picker failed"), "error");
         }
       }
+      // Android failing in the picked folder: logged as the save's step, by the file's kind only, and the file failed.
+      const failed = (what: string, error: unknown, name: string | null = null) =>
+        trouble("save", name, `${what} in the picked folder (${codeOf(error)})`, new EngineError("Failed", "The picked folder refused it"), "error");
       const where: Pick<SaveWays, "has" | "download"> = picked
-        ? intoPickedFolder(pickedFolder(picked), plan, (into, file) =>
+        ? intoPickedFolder(pickedFolder(picked, failed), plan, (into, file, taken) =>
             download(file.url, file.name, async (got, name) => {
-              // Named in the cache as it'll be in the folder: the copy takes the name and type from it.
-              const named = new File(got.parentDirectory, "named", safeName(name));
+              // Named in the cache as it'll be in the folder: the copy takes the name and type from it. A title-only
+              // file named like another file of the folder once it has its extension is named apart ("Tugas 1 (2).pdf").
+              const named = new File(got.parentDirectory, "named", freeName(safeName(name), taken));
               named.parentDirectory.create({ intermediates: true });
               got.moveSync(named);
+              const dir = folders.get(into)!;
               try {
-                await named.copy(folders.get(into)!);
+                await named.copy(dir);
               } catch (error) {
                 // A file of that name is in the folder already (one the Student put there, or named apart from the plan).
                 if (said(error, "ERR_DESTINATION_ALREADY_EXISTS", /already exists/i)) return "kept" as const;
-                throw error;
+                // Cut short (a full phone, the app closed): what the copy began goes, or saving again would keep it.
+                try {
+                  dir
+                    .list()
+                    .find((entry) => entry instanceof File && entry.name === named.name)
+                    ?.delete();
+                } catch {}
+                throw failed("couldn't copy a file", error, named.name);
               }
               return named.name;
             }),

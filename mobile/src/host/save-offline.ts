@@ -36,10 +36,10 @@ export async function saveOffline(plan: OfflinePlan, ways: SaveWays): Promise<Sa
   ways.onProgress?.({ done: 0, total });
   for (const [i, file] of plan.files.entries()) {
     if (!ways.isDownloadable(file.url)) counts.failed += 1;
-    else if (ways.has(file)) counts.kept += 1;
     else {
+      // Looking can fail too (a picked folder on a card taken out): that file failed, the rest go on.
       try {
-        if ((await ways.download(file)) === "kept") counts.kept += 1;
+        if (ways.has(file) || (await ways.download(file)) === "kept") counts.kept += 1;
         else counts.saved += 1;
       } catch {
         counts.failed += 1;
@@ -64,28 +64,51 @@ export interface PickedFolder {
 
 /**
  * Whether a file of this name is already among `names`: by its name, or, for a name without an extension, with the one
- * its download gave it ("Slide Pengantar" kept as "Slide Pengantar.pdf"). Android's shared storage ignores case.
+ * its download gave it ("Slide Pengantar" kept as "Slide Pengantar.pdf"), unless that name is another file's own
+ * (`others`: "Tugas 1" and "Tugas 1.pdf" in one module are two files). Android's shared storage ignores case.
  */
-export function isAmong(names: readonly string[], name: string): boolean {
+export function isAmong(names: readonly string[], name: string, others: ReadonlySet<string> = new Set()): boolean {
   const wanted = name.toLowerCase();
   return names.some((other) => {
     const have = other.toLowerCase();
     if (have === wanted) return true;
     const ext = extensionOf(other);
-    return extensionOf(name) === null && ext !== null && have.slice(0, -ext.length) === wanted;
+    return extensionOf(name) === null && ext !== null && have.slice(0, -ext.length) === wanted && !others.has(have);
   });
 }
 
+/** `name` as "Name (2).ext", "Name (3).ext" … until `taken` says it's free: as the app's own downloads name a clash. */
+export function freeName(name: string, taken: (name: string) => boolean): string {
+  if (!taken(name)) return name;
+  const ext = /\.[^.]{1,8}$/.exec(name)?.[0] ?? "";
+  const base = name.slice(0, name.length - ext.length);
+  let n = 2;
+  while (taken(`${base} (${n})${ext}`)) n += 1;
+  return `${base} (${n})${ext}`;
+}
+
 /**
- * The ways to save `plan` into `root`, the desktop's way: <root>/<course>/<module>/<file>, folders made only when a file
- * goes in them, a file already there by its name kept. `put` downloads a file into its folder and gives the name it
- * got, or "kept" when the folder had it after all.
+ * The ways to save `plan` into `root`, the desktop's way: <root>/<course>/<module>/<file>, a file already there by its
+ * name kept. A file's folders are made when it's about to download, never when only looking. `put` downloads a file
+ * into its folder and gives the name it got, or "kept" when the folder had it after all; `taken` says a name belongs to
+ * another file of that folder, so a download named after it ("Tugas 1" arriving as "Tugas 1.pdf") is named apart.
  */
 export function intoPickedFolder(
   root: PickedFolder,
   plan: OfflinePlan,
-  put: (into: PickedFolder, file: OfflineFile) => Promise<string | "kept">,
+  put: (into: PickedFolder, file: OfflineFile, taken: (name: string) => boolean) => Promise<string | "kept">,
 ): Pick<SaveWays, "has" | "download"> {
+  // The names the plan gives each folder's files, to tell a file from one named like it.
+  const planned = new Map<string, Set<string>>();
+  for (const file of plan.files) {
+    const key = file.folders.join("/");
+    planned.set(key, (planned.get(key) ?? new Set()).add(file.name.toLowerCase()));
+  }
+  const othersOf = (file: OfflineFile) => {
+    const others = new Set(planned.get(file.folders.join("/")));
+    others.delete(file.name.toLowerCase());
+    return others;
+  };
   // Each folder found or made once, and its names read once: Android answers a folder's listing slowly.
   const folders = new Map<string, { folder: PickedFolder; names: string[] }>();
   const at = (path: readonly string[], make: boolean): { folder: PickedFolder; names: string[] } | null => {
@@ -111,11 +134,12 @@ export function intoPickedFolder(
   return {
     has: (file) => {
       const into = at([plan.folder, ...file.folders], false);
-      return into !== null && isAmong(into.names, file.name);
+      return into !== null && isAmong(into.names, file.name, othersOf(file));
     },
     download: async (file) => {
       const into = at([plan.folder, ...file.folders], true)!;
-      const got = await put(into.folder, file);
+      const others = othersOf(file);
+      const got = await put(into.folder, file, (name) => others.has(name.toLowerCase()));
       if (got === "kept") return "kept";
       into.names.push(got);
     },
