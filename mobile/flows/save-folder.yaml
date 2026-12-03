@@ -138,3 +138,7 @@ appId: io.github.pablonification.edunexplus.demo
       id: action.courseMenu.saveOfflinePick
     timeout: 10000
 - takeScreenshot: save-folder-05-menu-dark
+
+# Android's own file picker reopens where it was last: at Documents now, where use.yaml's attach wouldn't find its
+# jawaban.pdf in Downloads (run 47020367970). Its memory is cleared, as a phone that never used it.
+- clearState: com.google.android.documentsui
