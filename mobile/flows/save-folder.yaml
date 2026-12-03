@@ -1,0 +1,144 @@
+# "Simpan ke folder lain…" (issue #406): a course's files go into a folder the Student picks with Android's own
+# folder picker, where their Files app shows them, by course and module as on the desktop. Saved twice into the
+# same folder: the second time keeps what's there and fetches nothing. clearState doesn't empty Documents: to run it
+# again on the same emulator, first `adb shell rm -r "/sdcard/Documents/PL3032*"`. On the demo's made-up student: nothing leaves the phone.
+# scripts/ci/mobile-e2e.sh lists the emulator's Documents afterwards (documents.txt), the files as Android has them.
+# Its pictures are "save-folder-*".
+appId: io.github.pablonification.edunexplus.demo
+---
+- clearState: io.github.pablonification.edunexplus.demo
+- openLink: "edunexplusdemo://demo?EDUNEX_DEMO=signed-in"
+- extendedWaitUntil:
+    visible:
+      id: tab.home
+    timeout: 180000
+- extendedWaitUntil:
+    notVisible:
+      id: status.settling
+    timeout: 180000
+
+- tapOn:
+    id: tab.courses
+- scrollUntilVisible:
+    element:
+      id: row.course.PL3032
+    direction: DOWN
+- tapOn:
+    id: row.course.PL3032
+- extendedWaitUntil:
+    visible:
+      id: screen.course
+    timeout: 20000
+
+# The ⋮ menu: "Simpan untuk offline" keeps them in the app, "Simpan ke folder lain…" says where they go instead.
+- tapOn:
+    id: action.courseMenu
+- extendedWaitUntil:
+    visible:
+      id: action.courseMenu.saveOfflinePick
+    timeout: 10000
+- assertVisible: "Muncul di aplikasi File HP-mu"
+- takeScreenshot: save-folder-01-menu
+- tapOn:
+    id: action.courseMenu.saveOfflinePick
+
+# Android's folder picker, opened at Documents (where the desktop saves too): this folder, then Android's own question.
+- extendedWaitUntil:
+    visible: "(?i)use this folder"
+    timeout: 20000
+- takeScreenshot: save-folder-02-picker
+- tapOn: "(?i)use this folder"
+- extendedWaitUntil:
+    visible: "(?i)allow"
+    timeout: 10000
+- tapOn: "(?i)allow"
+- extendedWaitUntil:
+    visible: "[1-9][0-9]* berkas baru tersimpan, 0 sudah ada"
+    timeout: 60000
+- takeScreenshot: save-folder-03-saved
+
+# Again into the same folder: nothing fetched twice, nothing named "(1)".
+- tapOn:
+    id: action.courseMenu
+- extendedWaitUntil:
+    visible:
+      id: action.courseMenu.saveOfflinePick
+    timeout: 10000
+- tapOn:
+    id: action.courseMenu.saveOfflinePick
+- extendedWaitUntil:
+    visible: "(?i)use this folder"
+    timeout: 20000
+- tapOn: "(?i)use this folder"
+- extendedWaitUntil:
+    visible: "(?i)allow"
+    timeout: 10000
+- tapOn: "(?i)allow"
+- extendedWaitUntil:
+    visible: "0 berkas baru tersimpan, [1-9][0-9]* sudah ada"
+    timeout: 60000
+- takeScreenshot: save-folder-04-kept
+
+# The menu in dark, for the pull request's pictures: Settings' Tema to dark, the course's menu again, then back as it was.
+- tapOn:
+    id: action.back
+- tapOn:
+    id: tab.profile
+- extendedWaitUntil:
+    visible:
+      id: screen.profile
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: action.account
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: action.account
+- extendedWaitUntil:
+    visible:
+      id: screen.settings
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: segment.theme
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: segment.theme
+- tapOn:
+    id: segment.theme.dark
+- extendedWaitUntil:
+    visible:
+      id: segment.theme
+      text: ".*Gelap.*"
+    timeout: 10000
+# Settings is over Profil: back to it, where the tabs are.
+- back
+- extendedWaitUntil:
+    visible:
+      id: screen.profile
+    timeout: 10000
+- tapOn:
+    id: tab.courses
+- scrollUntilVisible:
+    element:
+      id: row.course.PL3032
+    direction: DOWN
+- tapOn:
+    id: row.course.PL3032
+- extendedWaitUntil:
+    visible:
+      id: screen.course
+    timeout: 20000
+- tapOn:
+    id: action.courseMenu
+- extendedWaitUntil:
+    visible:
+      id: action.courseMenu.saveOfflinePick
+    timeout: 10000
+- takeScreenshot: save-folder-05-menu-dark
+
+# Android's own file picker reopens where it was last: at Documents now, where use.yaml's attach wouldn't find its
+# jawaban.pdf in Downloads (run 47020367970). Its memory is cleared, as a phone that never used it.
+- clearState: com.google.android.documentsui

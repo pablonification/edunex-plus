@@ -50,7 +50,7 @@ import { AnnouncementsTab, TasksTab } from "./lists";
 import { MeetingsTab, pageModules } from "./meetings";
 import { ModulesTab } from "./modules";
 import { MeetingNow, moduleSaidAbove, useRecordInEdunexUrl } from "./now";
-import { SaveOfflineProgress, useSaveOfflineChoice } from "./save-offline";
+import { SaveOfflineProgress, useSaveOfflineChoices } from "./save-offline";
 import { TABS, type Tab, useVisitTabs } from "./tab-order";
 
 /** The tabs' names: the desktop's, but "Tugas" alone, so five fit a phone's width better. */
@@ -232,7 +232,7 @@ function MoreMenu({ page }: { page: CoursePage }) {
   const open = useOpenExternal();
   const student = useDataset("six.student");
   const [picking, setPicking] = useState(false);
-  const saveOffline = useSaveOfflineChoice(page);
+  const saveOffline = useSaveOfflineChoices(page);
   const record = useRecordInEdunexUrl(page);
   const { course } = page;
   const choices: SheetChoice[] = [
@@ -247,7 +247,7 @@ function MoreMenu({ page }: { page: CoursePage }) {
           },
         ]
       : []),
-    ...(saveOffline ? [saveOffline] : []),
+    ...saveOffline,
     {
       label: t("courseColor.change"),
       hint: factsLabel(colorName(t, course.colorId), t(course.colorPicked ? "courseColor.yours" : "courseColor.automatic")),

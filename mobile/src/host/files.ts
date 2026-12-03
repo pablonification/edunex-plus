@@ -8,6 +8,7 @@
 import { fetch as expoFetch } from "expo/fetch";
 import { Directory, File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
+import { Platform } from "react-native";
 import { planOfflineFiles } from "../../../src/core/course-materials";
 import type { DatasetName, DatasetValue } from "../../../src/core/models";
 import { type FetchFile, readFile } from "../../../src/desktop/remote-files";
@@ -17,7 +18,7 @@ import { EngineError } from "../../../src/engine/errors";
 import { codeOf, downloadTrouble, type FileStep, fileTroubleLine, linkGone, siteOf, statusIn, withoutLinks } from "./download-errors";
 import { downloadName, extensionOf, typeOf } from "./file-kind";
 import type { Handlers } from "./handlers";
-import { saveOffline, saveProgress } from "./save-offline";
+import { freeName, intoPickedFolder, keepOrReplace, type PickedFolder, type SaveWays, saveOffline, saveProgress } from "./save-offline";
 
 type FileAction = "files.download" | "files.local" | "files.open" | "files.reveal" | "files.read" | "course.saveOffline";
 
@@ -60,6 +61,61 @@ function attachmentName(header: string | null): string | null {
   } catch {
     return safeName(match[1]!);
   }
+}
+
+/** Where Android's folder picker opens: the phone's Documents, where the desktop saves too ("Documents/Edunex Plus"). */
+const DOCUMENTS = "content://com.android.externalstorage.documents/document/primary%3ADocuments";
+
+/** The code or message an Expo error carries: the picker closed, or a file of that name already in the folder. */
+const said = (error: unknown, code: string, message: RegExp) =>
+  (error as { code?: unknown } | null)?.code === code || (error instanceof Error && message.test(error.message));
+
+/** Each picked folder's own folder on the phone, for the copy into it. */
+const folders = new WeakMap<PickedFolder, Directory>();
+
+/**
+ * A folder Android's picker gave (a content:// folder, written through Android's own storage), as the save wants it.
+ * Each entry's name is what the Files app shows: the file library reads it from the entry's address. Listed once:
+ * Android answers each entry of a listing with a query of its own. `failed` says what went wrong, for the app's log.
+ */
+function pickedFolder(dir: Directory, failed: (what: string, error: unknown, name?: string) => Error): PickedFolder {
+  let entries: (Directory | File)[] | null = null;
+  const list = () => {
+    try {
+      entries ??= dir.list();
+      return entries;
+    } catch (error) {
+      throw failed("couldn't list a folder", error);
+    }
+  };
+  const fileNamed = (name: string) => list().find((entry): entry is File => entry instanceof File && entry.name.toLowerCase() === name.toLowerCase());
+  const folder: PickedFolder = {
+    names: () => list().map((entry) => entry.name),
+    child: (name) => {
+      const found = list().find((entry) => entry instanceof Directory && entry.name.toLowerCase() === name.toLowerCase());
+      return found instanceof Directory ? pickedFolder(found, failed) : null;
+    },
+    // Android answers 0 for a size it can't tell: unknown, not empty.
+    size: (name) => {
+      try {
+        const size = fileNamed(name)?.size ?? 0;
+        return size > 0 ? size : null;
+      } catch {
+        return null;
+      }
+    },
+    make: (name) => {
+      try {
+        const made = dir.createDirectory(safeName(name));
+        list().push(made);
+        return pickedFolder(made, failed);
+      } catch (error) {
+        throw failed("couldn't make a folder", error);
+      }
+    },
+  };
+  folders.set(folder, dir);
+  return folder;
 }
 
 const phoneFetch: FetchFile = (url, init) => expoFetch(url, init) as unknown as Promise<Response>;
@@ -116,11 +172,20 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
     return error;
   };
 
+  /** Keeps a download in the app's own downloads, under the name it should have, and records it by its link. */
+  const inApp = (url: string) => (got: File, name: string) => {
+    const file = downloads.place(name);
+    got.moveSync(file);
+    downloads.record(url, file);
+    return file;
+  };
+
   /**
    * Downloads `url` and keeps it as `name` with the extension the file really has (./file-kind.ts: the server's name
-   * or type, else its first bytes), so Android knows which app opens it; records it. Nothing is left behind when it fails.
+   * or type, else its first bytes), so Android knows which app opens it: in the app's downloads, recorded, unless `keep`
+   * says where else. Nothing is left in the cache when it fails.
    */
-  const download = async (url: string, name: string): Promise<File> => {
+  const download = async <T>(url: string, name: string, keep: (got: File, name: string) => T | Promise<T>): Promise<T> => {
     // A folder of its own for each download: Android names the file there from the server's answer.
     const incoming = new Directory(Paths.cache, "incoming", Math.random().toString(36).slice(2, 10));
     // Past this, the bytes are on the phone: what fails then is keeping them (a full phone), not the download.
@@ -151,10 +216,7 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
       const handle = got.open();
       const head = handle.readBytesSync(4096);
       handle.close();
-      const file = downloads.place(downloadName(name, { serverName: got.name, contentType, head }));
-      got.moveSync(file);
-      downloads.record(url, file);
-      return file;
+      return await keep(got, downloadName(name, { serverName: got.name, contentType, head }));
     } catch (error) {
       if (error instanceof EngineError) throw error;
       const message = error instanceof Error ? error.message : String(error);
@@ -193,7 +255,7 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
       // Already on the phone: that copy is the one, rather than another "Notes (2).docx" next to it.
       const existing = downloads.find(url);
       if (existing) return { path: existing.name, existing: true };
-      const file = await download(url, name);
+      const file = await download(url, name, inApp(url));
       // The screens never learn where it is: the name is all they show.
       return { path: file.name, existing: false };
     },
@@ -236,10 +298,11 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
       return {};
     },
     "files.read": ({ url, as }) => readFile({ fetch: fetchFile }, url, as),
-    // Every file of a course into the same downloads, so each one's own row opens it offline. A phone
-    // has no folder to pick: "Simpan ke folder lain…" isn't offered, and asking for it is refused.
+    // Every file of a course into the same downloads, so each one's own row opens it offline. On Android, "Simpan ke
+    // folder lain…" (`pick`) puts them in a folder the Student picks instead, where the phone's Files app shows them
+    // (issue #406). An iPhone lets an app keep a picked folder only until it closes, so it isn't offered there.
     "course.saveOffline": async ({ code, pick }) => {
-      if (pick) throw new EngineError("Rejected", "The phone saves into the app's own files only");
+      if (pick && Platform.OS !== "android") throw new EngineError("Rejected", "Only Android saves into a folder the Student picks");
       if (saveProgress.get(code)) throw new EngineError("Rejected", `${code}'s files are already being saved`);
       const snapshot = context.engine.snapshot();
       const dataset = <N extends DatasetName>(name: N) => snapshot.datasets.find((d) => d.name === name)?.value as DatasetValue<N> | undefined;
@@ -251,13 +314,64 @@ export function phoneFileHandlers(context: FileContext): Pick<Handlers, FileActi
         dataset("edunex.materials")?.[code] ?? [],
         snapshot.settings.lang,
       );
+      let picked: Directory | null = null;
+      if (pick) {
+        try {
+          picked = await Directory.pickDirectoryAsync(DOCUMENTS);
+        } catch (error) {
+          // Closed without a folder: nothing saved, nothing said, as the desktop's picker.
+          if (said(error, "ERR_PICKER_CANCELLED", /cancel/i)) return { folder: null, saved: 0, kept: 0, failed: 0 };
+          throw trouble("save", null, `Android's folder picker failed (${codeOf(error)})`, new EngineError("Failed", "The folder picker failed"), "error");
+        }
+      }
+      // Android failing in the picked folder: logged as the save's step, by the file's kind only, and the file failed.
+      const failed = (what: string, error: unknown, name: string | null = null) =>
+        trouble("save", name, `${what} in the picked folder (${codeOf(error)})`, new EngineError("Failed", "The picked folder refused it"), "error");
+      const where: Pick<SaveWays, "has" | "download"> = picked
+        ? intoPickedFolder(pickedFolder(picked, failed), plan, (into, file, taken) =>
+            download(file.url, file.name, async (got, name) => {
+              // Named in the cache as it'll be in the folder: the copy takes the name and type from it. A title-only
+              // file named like another file of the folder once it has its extension is named apart ("Tugas 1 (2).pdf").
+              const named = new File(got.parentDirectory, "named", freeName(safeName(name), taken));
+              named.parentDirectory.create({ intermediates: true });
+              got.moveSync(named);
+              const dir = folders.get(into)!;
+              // One of that name is there already: kept, or replaced if it's a copy cut short (keepOrReplace).
+              let there: File | undefined;
+              try {
+                there = dir.list().find((entry): entry is File => entry instanceof File && entry.name.toLowerCase() === named.name.toLowerCase());
+              } catch (error) {
+                throw failed("couldn't list a folder", error, named.name);
+              }
+              if (there) {
+                if (keepOrReplace(into.size(there.name), named.size) === "keep") return "kept" as const;
+                try {
+                  there.delete();
+                } catch (error) {
+                  throw failed("couldn't replace a file cut short", error, named.name);
+                }
+              }
+              try {
+                await named.copy(dir);
+              } catch (error) {
+                // A file of that name is in the folder already (one the Student put there, or named apart from the plan).
+                if (said(error, "ERR_DESTINATION_ALREADY_EXISTS", /already exists/i)) return "kept" as const;
+                // Cut short (a full phone): what the copy began goes. When the app is closed mid-copy instead, nothing here
+                // runs: the next save finds the file smaller than Edunex says and fetches it again (./save-offline.ts).
+                try {
+                  dir
+                    .list()
+                    .find((entry) => entry instanceof File && entry.name === named.name)
+                    ?.delete();
+                } catch {}
+                throw failed("couldn't copy a file", error, named.name);
+              }
+              return named.name;
+            }),
+          )
+        : { has: (file) => downloads.find(file.url) !== null, download: async (file) => void (await download(file.url, file.name, inApp(file.url))) };
       try {
-        const counts = await saveOffline(plan, {
-          isDownloadable,
-          has: (url) => downloads.find(url) !== null,
-          download: async (url, name) => void (await download(url, name)),
-          onProgress: (progress) => saveProgress.set(code, progress),
-        });
+        const counts = await saveOffline(plan, { isDownloadable, ...where, onProgress: (progress) => saveProgress.set(code, progress) });
         return { folder: plan.folder, ...counts };
       } finally {
         saveProgress.set(code, null);

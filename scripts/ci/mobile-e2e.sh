@@ -32,6 +32,8 @@ adb shell settings put global hide_error_dialogs 1
 # A made-up answer in Downloads, for mobile/flows/use.yaml to attach through Android's own file picker.
 adb push "$root/mobile/flows/files/jawaban.pdf" /sdcard/Download/jawaban.pdf > /dev/null
 adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null 2>&1 || true
+# Documents, where mobile/flows/save-folder.yaml's folder picker opens (most phones have it, an emulator may not yet).
+adb shell mkdir -p /sdcard/Documents > /dev/null 2>&1 || true
 adb logcat -c
 adb logcat > "$out/logcat.txt" 2>&1 &
 logcat=$!
@@ -80,6 +82,8 @@ cd "$out" || exit 1
 # --debug-output keeps each look's result (commands.json), which mobile/scripts/flows-from-inventory-report.mjs counts.
 maestro test --format junit --output "$out/junit.xml" --test-output-dir "$out/maestro" --debug-output "$out/debug" "${flows[@]}"
 status=$?
+# What mobile/flows/save-folder.yaml saved through Android's folder picker, as Android has it: course, module, file.
+adb shell ls -R /sdcard/Documents > "$out/documents.txt" 2>&1 || true
 
 # With the app's flows (not a scenario's): each tab's first screen in words, the text budget's measure
 # (mobile/qa/words.sh: the demo fresh, light, font 1.0, no scrolling), into words-<tab>.txt with its dump and picture.

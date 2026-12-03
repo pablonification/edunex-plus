@@ -22,8 +22,8 @@ export function withoutLinks(message: string): string {
   return message.replace(LINKS, "");
 }
 
-/** The steps a file goes through on the phone, as the log names them. */
-export type FileStep = "download" | "open" | "share";
+/** The steps a file goes through on the phone, as the log names them. "save": into a folder the Student picked. */
+export type FileStep = "download" | "open" | "share" | "save";
 
 /**
  * Why a download that didn't arrive failed, in a few words for the app's log (ADR 0014): the status the storage
