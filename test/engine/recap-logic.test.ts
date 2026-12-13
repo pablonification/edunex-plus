@@ -88,9 +88,11 @@ describe("what counts as handed in", () => {
 
   it("doesn't call a Task missed when its answer went in at a time Edunex didn't give", () => {
     const facts = recap(student({ tasks: [{ courseCode: "II3160", title: "Kuis", dueAt: at("2026-10-01T23:59"), answer: answer({ sentAt: null }) }] }));
-    // With no time it can't be placed on a chart, so it isn't counted either way.
-    expect(facts.handedIn).toBe(0);
-    expect(facts.deadlines.missed).toBe(0);
+    // It was handed in, so it counts; with no time it can't be placed on a chart or set against its deadline.
+    expect(facts.handedIn).toBe(1);
+    expect(facts.perCourse).toEqual([{ code: "II3160", count: 1 }]);
+    expect(facts.deadlines).toMatchObject({ onTime: 0, late: 0, missed: 0, untimed: 1, leads: [] });
+    expect(facts.hours.byHour.every((n) => n === 0)).toBe(true);
     // The same for one the lecturer handed back, whose first hand-in time Edunex didn't keep.
     const back = {
       courseCode: "II3160",
@@ -236,6 +238,11 @@ describe("month by month", () => {
     expect(december.months.map((m) => m.month)).toEqual([12]);
   });
 
+  it("names no course for a month where two tie for the most", () => {
+    const facts = recap(student({ tasks: [handedIn("II3160", "2026-10-05T23:59", HOUR), handedIn("II3130", "2026-10-06T23:59", HOUR)] }));
+    expect(facts.months).toEqual([{ year: 2026, month: 10, count: 2, top: null }]);
+  });
+
   it("keeps the five latest months, across a new year", () => {
     const due = ["2026-07-10", "2026-08-10", "2026-09-10", "2026-10-10", "2026-11-10", "2026-12-10", "2027-01-10"];
     const facts = recap(student({ now: at("2027-01-20T09:00"), tasks: due.map((day) => handedIn("II3160", `${day}T23:59`, HOUR)) }));
@@ -262,6 +269,11 @@ describe("attendance", () => {
   it("calls the course with more sessions the best when two share the same rate", () => {
     const facts = recap(student({ courses: [course("KU2071", 2, 9, 9), course("II3160", 3, 14, 14)] }));
     expect(facts.attendance.best?.code).toBe("II3160");
+  });
+
+  it("names a course as the best only with five sessions or more counted", () => {
+    const facts = recap(student({ courses: [course("KU2071", 2, 1, 1), course("II3160", 3, 13, 14)] }));
+    expect(facts.attendance).toMatchObject({ attended: 14, held: 15, best: { code: "II3160", attended: 13, held: 14 }, perfect: [] });
   });
 
   it("never rounds a missed session away", () => {
@@ -347,6 +359,58 @@ describe("the type", () => {
     expect(typeOf({ tasks: [...weekly("II3160", 9, "17:00", 4 * DAY), handedIn("II3130", "2026-11-20T17:00", -HOUR)] })).toBe("early");
   });
 
+  it("draws the line at three on time for each one that wasn't", () => {
+    const early = (n: number) => weekly("II3160", n, "17:00", 4 * DAY);
+    const late = [handedIn("II3130", "2026-11-19T17:00", -HOUR), handedIn("II3130", "2026-11-20T17:00", -HOUR)];
+    expect(typeOf({ tasks: [...early(6), ...late] })).toBe("early");
+    expect(typeOf({ tasks: [...early(5), ...late] })).toBe("own-pace");
+    // A Task never handed in counts against it like a late one, and so does an answer sent nobody knows when.
+    const missed = [notHandedIn("II3130", "2026-11-19T17:00"), notHandedIn("II3130", "2026-11-20T17:00")];
+    expect(typeOf({ tasks: [...early(6), ...missed] })).toBe("early");
+    expect(typeOf({ tasks: [...early(5), ...missed] })).toBe("own-pace");
+    const untimed = ["2026-11-19T17:00", "2026-11-20T17:00"].map((due) => ({
+      courseCode: "II3130",
+      title: "Kuis",
+      dueAt: at(due),
+      answer: answer({ sentAt: null }),
+    }));
+    expect(typeOf({ tasks: [...early(5), ...untimed] })).toBe("own-pace");
+  });
+
+  it("doesn't call a Student who is mostly late a deadline racer", () => {
+    const close = weekly("II3160", 5, "17:00", 2 * HOUR);
+    expect(typeOf({ tasks: [...close, ...weekly("II3130", 4, "17:00", -2 * DAY)] })).toBe("racer");
+    expect(typeOf({ tasks: [...close, ...weekly("II3130", 5, "17:00", -2 * DAY)] })).toBe("own-pace");
+  });
+
+  it("calls nobody steady on answers that had no deadline, or with one sent nobody knows when", () => {
+    const undated = Array.from({ length: 10 }, () => ({
+      courseCode: "II3160",
+      title: "Refleksi",
+      dueAt: null,
+      answer: answer({ sentAt: at("2026-10-01T10:00") }),
+    }));
+    expect(typeOf({ tasks: undated })).toBe("own-pace");
+    const untimed = { courseCode: "II3160", title: "Kuis", dueAt: at("2026-11-20T17:00"), answer: answer({ sentAt: null }) };
+    expect(typeOf({ tasks: [...weekly("II3160", 10, "17:00", DAY), untimed] })).toBe("own-pace");
+  });
+
+  it("is a night type only when late night is the part of the day that leads", () => {
+    // Four in ten after 22:00, but six in the evening: the chart would show evening ahead.
+    const facts = recap(student({ tasks: [...weekly("II3160", 6, "23:59", 3 * HOUR + 29 * MINUTE), ...weekly("II3130", 4, "23:59", 40 * MINUTE)] }));
+    expect(facts.hours.byPart).toEqual([0, 0, 6, 4]);
+    expect(facts.type).not.toBe("night");
+  });
+
+  it("changes part of the day on the hour: 04:00, 12:00, 18:00 and 22:00", () => {
+    const sentAtHour = (time: string) => ({ courseCode: "II3160", title: "Tugas", dueAt: null, answer: answer({ sentAt: at(`2026-10-01T${time}`) }) });
+    const parts = (...times: string[]) => recap(student({ tasks: times.map(sentAtHour) })).hours.byPart;
+    expect(parts("03:59", "22:00", "00:00")).toEqual([0, 0, 0, 3]);
+    expect(parts("04:00", "11:59")).toEqual([2, 0, 0, 0]);
+    expect(parts("12:00", "17:59")).toEqual([0, 2, 0, 0]);
+    expect(parts("18:00", "21:59")).toEqual([0, 0, 2, 0]);
+  });
+
   it("reads an answer sent at dawn as a morning one, not as a late night", () => {
     const facts = recap(student({ tasks: weekly("II3160", 8, "09:00", 3 * HOUR + 30 * MINUTE) }));
     expect(facts.hours.byPart).toEqual([8, 0, 0, 0]);
@@ -426,6 +490,8 @@ describe("badges", () => {
     expect(recap(student({ courses: [course("KU2071", 2, 1, 1), course("II3160", 3, 14, 14)] })).badges).toEqual([
       { kind: "neverMissed", courses: ["II3160"] },
     ]);
+    // Every session attended, in courses too short to name: no "nearly always" for someone who was always there.
+    expect(kinds({ courses: [course("II3160", 3, 4, 4), course("II3130", 3, 4, 4), course("KU2071", 2, 4, 4)] })).toEqual([]);
     // 95 in 100 with no course at full marks; 35 of 37 only prints as 95%.
     expect(recap(student({ courses: [course("II3160", 3, 19, 20), course("II3130", 3, 19, 20)] })).badges).toEqual([{ kind: "nearlyAlways", percent: 95 }]);
     expect(kinds({ courses: [course("II3160", 3, 18, 19), course("II3130", 3, 17, 18)] })).toEqual([]);
@@ -443,7 +509,7 @@ describe("badges", () => {
         sksPassed: 0,
       }),
     );
-    // Five were earned (early comes fifth): the first four in the fixed order stay.
+    // Six were earned (early and late night come after these): the first four in the fixed order stay.
     expect(facts.badges.map((b) => b.kind)).toEqual(["allOnTime", "closeCall", "neverMissed", "firstSks"]);
   });
 });
@@ -482,6 +548,12 @@ describe("which chapters a Student gets", () => {
     // One on-time answer among seven late ones is no habit either.
     const one = recap(student({ tasks: [...weekly("II3160", 7, "17:00", -2 * HOUR), handedIn("II3160", "2026-11-20T17:00", 5 * DAY)] }));
     expect(one.chapters).not.toContain("habit");
+    // It takes five on time, and more on time than late.
+    const habitOf = (onTime: number, late: number) =>
+      recap(student({ tasks: [...weekly("II3160", onTime, "17:00", DAY), ...weekly("II3130", late, "17:00", -DAY)] })).chapters.includes("habit");
+    expect(habitOf(5, 4)).toBe(true);
+    expect(habitOf(4, 4)).toBe(false);
+    expect(habitOf(5, 5)).toBe(false);
   });
 
   it("leaves the top course out when two courses tie for the most", () => {

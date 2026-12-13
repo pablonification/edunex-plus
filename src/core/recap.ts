@@ -31,7 +31,10 @@ export const DAY_PARTS = [
 ] as const;
 export type DayPart = 0 | 1 | 2 | 3;
 
-/** Something the Student earned this term. Only what happened: a badge is never handed out to fill a row. */
+/**
+ * Something the Student earned this term. Only what happened: a badge is never handed out to fill a row. The
+ * three SKS badges count this Term's SKS as passed, so until the grades are in their words say "once passed".
+ */
 export type RecapBadge =
   /** Every Task with a deadline went in on time (none late, none missed, none at a time Edunex didn't give). */
   | { kind: "allOnTime"; count: number }
@@ -51,7 +54,7 @@ export type RecapBadge =
   | { kind: "lateNight"; count: number }
   /** Eight Tasks or more due in one month (1 to 12). */
   | { kind: "busyMonth"; month: number; count: number }
-  /** Present at 95% or more, with no course at a full count. */
+  /** Present at 95% or more, short of every session, with no course to name for never missing. */
   | { kind: "nearlyAlways"; percent: number };
 
 export interface RecapInput {
@@ -85,7 +88,7 @@ export interface RecapHandIn {
 
 export interface Recap {
   term: string;
-  /** Tasks handed in, and how many per course, most first. */
+  /** Tasks handed in, and how many per course, most first. Counts an answer whose time Edunex didn't give. */
   handedIn: number;
   perCourse: { code: string; count: number }[];
   deadlines: {
@@ -94,6 +97,8 @@ export interface Recap {
     late: number;
     /** Past their deadline with nothing handed in. A group's Task isn't counted: the group hands it in elsewhere. */
     missed: number;
+    /** Handed in, deadline set, but at a time Edunex didn't give: on time or late, nobody can say. */
+    untimed: number;
     /** How long before its deadline each answer went in (ms), shortest first; a late one is below zero. */
     leads: number[];
     /** The usual gap before a deadline, over the answers that were on time (the middle one). */
@@ -102,7 +107,7 @@ export interface Recap {
     closest: RecapHandIn | null;
   };
   hours: {
-    /** Answers by the hour they went in (0 to 23) and by part of the day. */
+    /** Answers by the hour they went in (0 to 23) and by part of the day, of those with a time. */
     byHour: number[];
     byPart: [number, number, number, number];
     /** The part with the most, and whether it wins clearly enough to ask the Student to guess it. */
@@ -112,7 +117,10 @@ export interface Recap {
     peak: number;
     clearPeak: boolean;
   };
-  /** The latest months with a deadline in them (five at most, oldest first) and the course that asked the most in each. */
+  /**
+   * The latest months with a deadline in them (five at most, oldest first) and the course that asked the most
+   * in each: null in a month with no Task, and where two courses tie.
+   */
   months: { year: number; month: number; count: number; top: { code: string; count: number } | null }[];
   attendance: {
     /** A row per course SIX has a count for. Which Class session was missed isn't known, so nothing here says. */
@@ -121,9 +129,11 @@ export interface Recap {
     held: number;
     /** Whole percent. Never 100 with a session missed, never 0 with one attended. */
     percent: number | null;
-    /** The course with the best share (the one with more sessions when two tie). */
+    /**
+     * The course with the best share (the one with more sessions when two tie), and the courses with every
+     * session attended. Both only among courses with five sessions or more counted: one of one says little.
+     */
     best: { code: string; attended: number; held: number } | null;
-    /** Courses with every session attended. */
     perfect: string[];
   };
   sks: {
@@ -150,6 +160,9 @@ const wibParts = (ms: number) => {
   return { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, hour: t.getUTCHours() };
 };
 
+/** By course code, the same on every device whatever its language. */
+const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
 const partOf = (hour: number): DayPart => {
   const part = DAY_PARTS.findIndex(([from, to]) => (from < to ? hour >= from && hour < to : hour >= from || hour < to));
   return part as DayPart;
@@ -173,28 +186,31 @@ function sentAt(task: Pick<Task, "answer">): number | null {
 }
 
 export function recap(input: RecapInput): Recap {
-  // `handed`: the answers that can be set against a deadline. `sentTimes`: every answer, deadline or not.
+  // `handed`: the answers that can be set against a deadline. `sentTimes`: every answer with a time, deadline or not.
   const handed: RecapHandIn[] = [];
   const sentTimes: number[] = [];
   const tally = new Map<string, number>();
   let missed = 0;
   // Handed in before a deadline or after it, nobody can say: Edunex gave no time.
   let untimed = 0;
+  const count = (code: string) => tally.set(code, (tally.get(code) ?? 0) + 1);
   for (const task of input.tasks) {
     const sent = sentAt(task);
     if (sent === null) {
-      // Handed in, with a time Edunex didn't give: not an answer the charts can place, and not a missed Task either.
-      const handedInAnyway = task.answer?.sent || task.answer?.handedBack;
-      if (handedInAnyway && task.dueAt !== null) untimed++;
-      else if (!handedInAnyway && task.dueAt !== null && task.dueAt < input.now && !task.group) missed++;
+      // Handed in, with a time Edunex didn't give: counted, but not an answer the charts can place.
+      if (task.answer?.sent || task.answer?.handedBack) {
+        count(task.courseCode);
+        if (task.dueAt !== null) untimed++;
+      } else if (task.dueAt !== null && task.dueAt < input.now && !task.group) missed++;
       continue;
     }
     sentTimes.push(sent);
-    tally.set(task.courseCode, (tally.get(task.courseCode) ?? 0) + 1);
+    count(task.courseCode);
     if (task.dueAt !== null) handed.push({ courseCode: task.courseCode, title: task.title, dueAt: task.dueAt, sentAt: sent });
   }
-  const handedIn = sentTimes.length;
-  const perCourse = [...tally].map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
+  const timed = sentTimes.length;
+  const perCourse = [...tally].map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count || byCode(a.code, b.code));
+  const handedIn = perCourse.reduce((sum, course) => sum + course.count, 0);
 
   const onTime = handed.filter((h) => h.sentAt <= h.dueAt);
   const late = handed.length - onTime.length;
@@ -203,8 +219,9 @@ export function recap(input: RecapInput): Recap {
   const medianLead = onTimeLeads.length ? (onTimeLeads[(onTimeLeads.length - 1) >> 1] + onTimeLeads[onTimeLeads.length >> 1]) / 2 : null;
   const closest = onTime.reduce<RecapHandIn | null>((best, h) => (best === null || h.dueAt - h.sentAt < best.dueAt - best.sentAt ? h : best), null);
   const closestLead = closest ? closest.dueAt - closest.sentAt : null;
-  // A "usual" lead needs enough on-time answers to be usual, and "none late" needs every answer's time known.
-  const hasUsualLead = onTime.length >= 5 && medianLead !== null;
+  // A "usual" lead needs enough on-time answers to be usual, and more of them than late ones. "None late" needs
+  // every answer's time known.
+  const hasUsualLead = onTime.length >= 5 && onTime.length > late && medianLead !== null;
   const nothingLate = late === 0 && missed === 0 && untimed === 0;
 
   // When in the day the answers went in: four parts of the day, the hours after midnight counting as late night.
@@ -216,7 +233,7 @@ export function recap(input: RecapInput): Recap {
   });
   const part = byPart.indexOf(Math.max(...byPart)) as DayPart;
   const runnerUp = Math.max(...byPart.filter((_, i) => i !== part));
-  const clearPart = handedIn >= 8 && byPart[part] / handedIn >= 0.38 && byPart[part] - runnerUp >= 2;
+  const clearPart = timed >= 8 && byPart[part] / timed >= 0.38 && byPart[part] - runnerUp >= 2;
   const peak = byHour.indexOf(Math.max(...byHour));
   const clearPeak = byHour[peak] >= 3 && byHour.filter((count) => count === byHour[peak]).length === 1;
 
@@ -239,12 +256,13 @@ export function recap(input: RecapInput): Recap {
   if (keys.length) {
     const last = keys[keys.length - 1];
     for (let key = Math.max(keys[0], last - 4); key <= last; key++) {
-      const ranked = [...(byMonth.get(key) ?? [])].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      const ranked = [...(byMonth.get(key) ?? [])].sort((a, b) => b[1] - a[1]);
+      const alone = ranked.length > 0 && ranked[0][1] > (ranked[1]?.[1] ?? 0);
       months.push({
         year: Math.floor(key / 12),
         month: (key % 12) + 1,
         count: ranked.reduce((sum, [, count]) => sum + count, 0),
-        top: ranked.length ? { code: ranked[0][0], count: ranked[0][1] } : null,
+        top: alone ? { code: ranked[0][0], count: ranked[0][1] } : null,
       });
     }
   }
@@ -255,7 +273,9 @@ export function recap(input: RecapInput): Recap {
   const attended = rows.reduce((sum, row) => sum + row.attended, 0);
   const held = rows.reduce((sum, row) => sum + row.held, 0);
   const share = (row: { attended: number; held: number }) => row.attended / row.held;
-  const best = rows.reduce<(typeof rows)[number] | null>(
+  // One session attended out of one says little: a course is named only with enough sessions behind it.
+  const counted = rows.filter((row) => row.held >= 5);
+  const best = counted.reduce<(typeof rows)[number] | null>(
     (top, row) => (top === null || share(row) > share(top) || (share(row) === share(top) && row.held > top.held) ? row : top),
     null,
   );
@@ -265,10 +285,8 @@ export function recap(input: RecapInput): Recap {
     held,
     percent: held ? wholePercent(attended, held) : null,
     best,
-    perfect: rows.filter((row) => row.attended === row.held).map((row) => row.code),
+    perfect: counted.filter((row) => row.attended === row.held).map((row) => row.code),
   };
-  // One session attended out of one says little: a course is named only with enough sessions behind it.
-  const neverMissed = rows.filter((row) => row.attended === row.held && row.held >= 5).map((row) => row.code);
 
   // An SKS SIX writes in a way the app can't read is no SKS: nothing is added up on a guess.
   const now = input.courses.reduce((sum, c) => sum + (c.sks ?? 0), 0);
@@ -279,25 +297,28 @@ export function recap(input: RecapInput): Recap {
   const sks: Recap["sks"] = { now, added, passed, target, after, left: target === null || after === null ? null : Math.max(0, target - after) };
   const nearlyAlways = held >= 10 && attended / held >= 0.95;
 
-  const lateNight = handedIn >= 8 && byPart[3] / handedIn >= 0.4;
-  // Early is a compliment, so it isn't paid on a few early answers among many late ones: three in four on time.
-  const earlyHabit = hasUsualLead && medianLead >= EARLY && onTime.length >= 3 * late;
-  const type: RecapType = lateNight
-    ? "night"
-    : hasUsualLead && medianLead < CLOSE_CALL
-      ? "racer"
-      : earlyHabit
-        ? "early"
-        : nearlyAlways
-          ? "regular"
-          : handedIn >= 10 && nothingLate
-            ? "steady"
-            : "own-pace";
+  const lateNight = timed >= 8 && byPart[3] / timed >= 0.4;
+  // Early is a compliment, so it isn't paid on a few early answers among many that were late, never handed in,
+  // or sent nobody knows when: three in four on time.
+  const earlyHabit = hasUsualLead && medianLead >= EARLY && onTime.length >= 3 * (late + missed + untimed);
+  // A night type whose own chart shows another part of the day ahead would contradict itself.
+  const type: RecapType =
+    lateNight && part === 3
+      ? "night"
+      : hasUsualLead && medianLead < CLOSE_CALL
+        ? "racer"
+        : earlyHabit
+          ? "early"
+          : nearlyAlways
+            ? "regular"
+            : handed.length >= 10 && nothingLate
+              ? "steady"
+              : "own-pace";
 
   const badges: RecapBadge[] = [];
   if (handed.length >= 5 && nothingLate) badges.push({ kind: "allOnTime", count: handed.length });
   if (closestLead !== null && closestLead < 10 * MINUTE) badges.push({ kind: "closeCall", leadMs: closestLead });
-  if (held >= 10 && neverMissed.length) badges.push({ kind: "neverMissed", courses: neverMissed });
+  if (held >= 10 && attendance.perfect.length) badges.push({ kind: "neverMissed", courses: attendance.perfect });
   if (passed !== null && after !== null && after > passed) {
     const mark = [100, 50].find((m) => passed < m && after >= m);
     if (passed === 0) badges.push({ kind: "firstSks", sks: after });
@@ -308,7 +329,7 @@ export function recap(input: RecapInput): Recap {
   if (lateNight) badges.push({ kind: "lateNight", count: byPart[3] });
   const busiest = months.reduce<Recap["months"][number] | null>((top, m) => (m.count > (top?.count ?? 0) ? m : top), null);
   if (busiest && busiest.count >= 8) badges.push({ kind: "busyMonth", month: busiest.month, count: busiest.count });
-  if (nearlyAlways && !neverMissed.length) badges.push({ kind: "nearlyAlways", percent: attendance.percent ?? 0 });
+  if (nearlyAlways && attended < held && !attendance.perfect.length) badges.push({ kind: "nearlyAlways", percent: attendance.percent ?? 0 });
 
   const shown: Record<RecapChapter, boolean> = {
     cover: true,
@@ -330,7 +351,7 @@ export function recap(input: RecapInput): Recap {
     term: input.term,
     handedIn,
     perCourse,
-    deadlines: { onTime: onTime.length, late, missed, leads, medianLead, closest },
+    deadlines: { onTime: onTime.length, late, missed, untimed, leads, medianLead, closest },
     hours: { byHour, byPart, part, clearPart, peak, clearPeak },
     months,
     attendance,
