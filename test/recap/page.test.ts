@@ -1,0 +1,361 @@
+// @vitest-environment jsdom
+// Kilas, the page (src/recap): mounted for made-up Students, it tells exactly the chapters the calculator gave,
+// each with its own numbers, and leaves nothing behind when it is taken away. Every Student here is made up.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { RECAP_CHAPTERS, type RecapChapter } from "../../src/core/recap";
+import { taskColumns } from "../../src/recap/chapters/tasks";
+import { EDGE_STUDENTS, type MadeUpStudent, STUDENTS, storyOf } from "../../src/recap/dev/students";
+import { mountRecap } from "../../src/recap/index";
+import { openRecap, type RecapPlayer } from "../../src/recap/page";
+import type { RecapHost, RecapStory } from "../../src/recap/story";
+import { viewOf } from "../../src/recap/view";
+
+const EVERYONE = [...STUDENTS, ...EDGE_STUDENTS];
+const student = (key: string): MadeUpStudent => {
+  const found = EVERYONE.find((s) => s.key === key);
+  if (!found) throw new Error(`no made-up student ${key}`);
+  return found;
+};
+
+let root: HTMLElement;
+let player: RecapPlayer | null = null;
+/** The page as a picture of it would show: every chapter answered and opened. */
+function open(story: RecapStory, host?: RecapHost, options: { still?: boolean } = { still: true }): RecapPlayer {
+  root = document.body.appendChild(document.createElement("div"));
+  player = openRecap(root, story, host, options);
+  return player;
+}
+afterEach(() => {
+  player?.remove();
+  player = null;
+  document.body.replaceChildren();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+const chapter = (id: RecapChapter) => root.querySelector<HTMLElement>(`.slide[data-id="${id}"]`);
+/** The words of one part of a chapter, as read. */
+const text = (id: RecapChapter, selector: string) => (chapter(id)?.querySelector(selector)?.textContent ?? "").replace(/\s+/g, " ").trim();
+const texts = (id: RecapChapter, selector: string) =>
+  [...(chapter(id)?.querySelectorAll(selector) ?? [])].map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim());
+const key = (name: string) => window.dispatchEvent(new KeyboardEvent("keydown", { key: name }));
+
+describe("the made-up students come out of the calculator as they were drawn", () => {
+  // The numbers the first sketch of this page showed for the same seeds: a change here means the seeded stream moved.
+  it.each([
+    ["raka", 52, 52, 0, "night", 12],
+    ["nadia", 25, 25, 0, "early", 10],
+    ["bima", 31, 26, 5, "racer", 11],
+    ["sari", 6, 6, 0, "own-pace", 8],
+    ["dito", 17, 13, 4, "racer", 11],
+    ["many", 80, 75, 5, "night", 12],
+    ["nine", 56, 34, 22, "own-pace", 12],
+    ["alllate", 10, 0, 10, "own-pace", 9],
+  ])("%s", (who, handedIn, onTime, late, type, chapters) => {
+    const { facts } = storyOf(student(who));
+    expect([facts.handedIn, facts.deadlines.onTime, facts.deadlines.late, facts.type, facts.chapters.length]).toEqual([handedIn, onTime, late, type, chapters]);
+  });
+});
+
+describe("the story has the chapters the calculator gave", () => {
+  it.each(EVERYONE.map((s) => [s.key, s] as const))("%s gets exactly those, in order", (_key, who) => {
+    const story = storyOf(who);
+    const opened = open(story);
+    const shown = [...root.querySelectorAll<HTMLElement>(".slide")].map((el) => el.dataset.id);
+    expect(shown).toEqual(story.facts.chapters);
+    expect(opened.chapters).toEqual(story.facts.chapters);
+    // One bar per chapter over the card.
+    expect(root.querySelectorAll(".bars i")).toHaveLength(story.facts.chapters.length);
+  });
+
+  it("never shows the class-hours chapter, sound or a song", () => {
+    open(storyOf(student("raka")));
+    expect(RECAP_CHAPTERS).not.toContain("hours");
+    expect(root.querySelector("audio, .eqz, #sound")).toBeNull();
+    expect(root.textContent).not.toMatch(/Pelita|music|Class hours|hours of class/i);
+  });
+});
+
+describe("nothing on screen reads as a missing value", () => {
+  it.each(EVERYONE.map((s) => [s.key, s] as const))("%s", (_key, who) => {
+    open(storyOf(who));
+    expect(root.textContent).not.toMatch(/undefined|NaN|null/);
+    // Sizes and places are written into the markup too.
+    expect(root.innerHTML).not.toMatch(/undefined|NaN/);
+  });
+
+  it("holds for every type's card", () => {
+    for (const type of ["night", "racer", "early", "regular", "steady", "own-pace"] as const) {
+      open(storyOf(student("dito"), type));
+      expect(root.textContent).not.toMatch(/undefined|NaN|null/);
+      player?.remove();
+    }
+  });
+});
+
+describe("each chapter tells its own number", () => {
+  it("Raka: a full semester, at night", () => {
+    open(storyOf(student("raka")));
+    expect(text("cover", ".k")).toBe("Hi, Raka. Here’s your semester, summed up from Edunex and SIX.");
+    expect(text("cover", ".pill")).toBe("Odd 2026/27");
+    expect(text("tasks", ".tease h3")).toBe("You’ve been busy this semester.");
+    expect(text("tasks", ".big")).toBe("52");
+    expect(text("tasks", ".n")).toBe("Across 7 courses. Most came from IF3170: 11 tasks.");
+    expect(text("top", ".title")).toBe("Inteligensi Artifisial");
+    expect(texts("top", ".tbl div")).toEqual(["Tasks11", "Materials24", "Present14/14"]);
+    expect(texts("top", ".row small")).toEqual(["IF3110 · 9 tasks", "IF3130 · 8 tasks"]);
+    expect(texts("months", ".mrow")).toEqual(["AugIF31101 task", "SepIF31403 tasks", "OctIF31513 tasks", "NovIF31103 tasks", "DecIF31101 task"]);
+    expect(text("habit", ".stack")).toBe("1 hour 13 min before the deadline.");
+    expect(text("guess", ".clock .big")).toBe("23:00");
+    expect(text("guess", ".verdict")).toBe("Spot on. You know yourself.");
+    expect(text("guess", ".ans .n")).toBe("32 of your 52 tasks went in between 22:00 and 06:00.");
+    expect(texts("close", ".stamp span")).toEqual(["23", "59", "22"]);
+    expect(text("close", ".badge")).toBe("38 seconds left");
+    expect(text("close", ".t5")).toBe("Tugas Besar 2");
+    expect(text("close", ".m")).toBe("IF3110 · closed at 00:00");
+    expect(text("attendance", ".say")).toBe("Present at 89 of 93 sessions.");
+    expect(text("attendance", ".pad > .n")).toBe("You never missed a class in 3 courses.");
+    expect(text("attendance", ".sticker")).toBe("96%present");
+    expect(text("badges", ".h34")).toBe("Four, and all yours.");
+    expect(texts("badges", ".coin p")).toEqual([
+      "Not one task was late",
+      "Made it with 38 seconds left",
+      "Never missed a class in 3 courses",
+      "Passed 100 SKS",
+    ]);
+    expect(text("sks", ".h20")).toBe("20 SKS");
+    expect(texts("sks", ".lv .x")).toEqual(["44 to go", "+20 under way", "80 SKS passed"]);
+    expect(text("type", ".pcard h2")).toBe("The Midnight Sprinter");
+    expect(text("type", ".pcard .no")).toBe("Type 1 of 6Kilas ’26");
+    expect(texts("type", ".traits div")).toEqual(["23:00go-to hour", "52/52on time", "96%attendance"]);
+    expect(text("share", ".poster h3")).toBe("The Midnight Sprinter");
+  });
+
+  it("Bima: last minute, some late", () => {
+    open(storyOf(student("bima")));
+    expect(text("habit", ".stack")).toBe("57 minutes before the deadline.");
+    expect(text("habit", ".pad > .n")).toBe("One dot, one task. The one on the far right nearly touched the line. 5 of them crossed it.");
+    // A dot per answer with a deadline: the late ones hollow, past the line, and one that glows.
+    expect(chapter("habit")?.querySelectorAll(".swarm .d")).toHaveLength(31);
+    expect(chapter("habit")?.querySelectorAll(".swarm .d.late")).toHaveLength(5);
+    expect(chapter("habit")?.querySelectorAll(".swarm .d.hot")).toHaveLength(1);
+    expect(text("close", ".tease h3")).toBe("26 of your 31 tasks went in on time.");
+    expect(texts("close", ".stamp span")).toEqual(["16", "59", "48"]);
+    expect(text("close", ".badge")).toBe("12 seconds left");
+    expect(text("attendance", ".pad > .n")).toBe("Most present in TI3002: 12 of 14 sessions.");
+    expect(text("type", ".pcard h2")).toBe("The Deadline Racer");
+    expect(chapter("guess")).toBeNull();
+  });
+
+  it("Nadia: a first year, early, with no SKS chapter", () => {
+    open(storyOf(student("nadia")));
+    expect(text("habit", ".stack")).toBe("3 days 10 hours before the deadline.");
+    expect(texts("badges", ".coin .face")).toEqual(["25/25on time", "100%5 courses", "18SKS", "3 daysearly"]);
+    expect(text("type", ".pcard h2")).toBe("The Early Finisher");
+    expect(chapter("sks")).toBeNull();
+    expect(chapter("close")).toBeNull();
+    // No grades to show: the poster has no IPK to switch on.
+    expect(texts("share", ".pick")).toEqual(["Type", "Tasks", "SKS", "Attendance"]);
+  });
+
+  it("Dito: under 75% present, so the best course leads and the sticker stays away", () => {
+    open(storyOf(student("dito")));
+    expect(text("attendance", ".say")).toBe("Most present in KU2061: 10 of 12.");
+    expect(text("attendance", ".pad > .n")).toBe("In all, you were at 40 of 67 sessions.");
+    expect(chapter("attendance")?.querySelector(".sticker")?.hasAttribute("hidden")).toBe(true);
+    expect(text("guess", ".clock .big")).toBe("12–18");
+    expect(text("close", ".badge")).toBe("32 minutes left");
+  });
+
+  it("Sari: a final year with a handful of tasks", () => {
+    open(storyOf(student("sari")));
+    expect(text("tasks", ".tease h3")).toBe("Not many tasks this semester.");
+    expect(text("tasks", ".big")).toBe("6");
+    expect(texts("tasks", ".eq .c")).toEqual(["3FA4012", "2KU4078", "1FA4041"]);
+    expect(text("sks", ".tease h3")).toBe("Graduation is in sight.");
+    expect(texts("sks", ".lv .x")).toEqual(["4 to go", "+10 under way", "130 SKS passed"]);
+    expect(text("type", ".pcard h2")).toBe("The Own-Pacer");
+    expect(texts("type", ".traits div")).toEqual(["Afternoonyour go-to", "6/6on time", "87%attendance"]);
+  });
+
+  it("a closest call with hours left is written as hours and minutes", () => {
+    open(storyOf(student("nine")));
+    expect(text("close", ".badge")).toBe("1:37 hours left");
+    expect(text("close", ".pad > .n")).toBe("Even your closest call had over 1 hour to spare.");
+  });
+
+  it("one course alone gets all the words", () => {
+    open(storyOf(student("three")));
+    expect(text("tasks", ".n")).toBe("All of them for FF1001.");
+    expect(texts("type", ".traits div")).toEqual(["94%attendance", "3tasks", "6SKS"]);
+  });
+});
+
+describe("the bricks of the task chart", () => {
+  it("gives every course a column up to seven", () => {
+    const view = viewOf(storyOf(student("raka")));
+    expect(taskColumns(view).map((c) => c.label)).toEqual(["IF3170", "IF3110", "IF3130", "IF3140", "IF3151", "IF3141", "KU2071"]);
+  });
+
+  it.each(["many", "nine"])("%s: past seven courses the rest share a +N column, and the counts still add up", (who) => {
+    const story = storyOf(student(who));
+    open(story);
+    const columns = taskColumns(viewOf(story));
+    const courses = story.facts.perCourse.length;
+    expect(columns).toHaveLength(7);
+    expect(columns[6].label).toBe(`+${courses - 6}`);
+    expect(columns.reduce((sum, c) => sum + c.count, 0)).toBe(story.facts.handedIn);
+    // On the page: a brick per Task, and the figures over the columns add up to the big number.
+    expect(chapter("tasks")?.querySelectorAll(".eq u")).toHaveLength(story.facts.handedIn);
+    expect(texts("tasks", ".eq .cn").reduce((sum, n) => sum + Number(n), 0)).toBe(Number(text("tasks", ".big")));
+    expect(texts("tasks", ".eq em").at(-1)).toBe(`+${courses - 6}`);
+  });
+});
+
+describe("attendance draws a mark per Class session", () => {
+  it("fills the ones attended and leaves the rest hollow", () => {
+    const story = storyOf(student("bima"));
+    open(story);
+    const { attended, held } = story.facts.attendance;
+    expect(chapter("attendance")?.querySelectorAll(".dots i")).toHaveLength(held);
+    expect(chapter("attendance")?.querySelectorAll(".dots i:not(.ab)")).toHaveLength(attended);
+  });
+
+  it("sets few courses in roomy rows and many in compact ones", () => {
+    open(storyOf(student("sari")));
+    expect(chapter("attendance")?.querySelector(".arows")?.classList.contains("roomy")).toBe(true);
+    player?.remove();
+    open(storyOf(student("nine")));
+    expect(chapter("attendance")?.querySelector(".arows")?.classList.contains("roomy")).toBe(false);
+  });
+});
+
+describe("what the Student can do on the page", () => {
+  it("goes on with the keys: the answer first, then the next chapter", () => {
+    vi.useFakeTimers();
+    const opened = open(storyOf(student("raka")), undefined, {});
+    expect(opened.current()).toBe("cover");
+    key("ArrowDown");
+    expect(opened.current()).toBe("tasks");
+    // The teaser is up: the answer isn't shown yet.
+    expect(chapter("tasks")?.classList.contains("go")).toBe(false);
+    key("ArrowDown");
+    expect(chapter("tasks")?.classList.contains("go")).toBe(true);
+    key("ArrowDown");
+    expect(opened.current()).toBe("top");
+    key("ArrowUp");
+    expect(opened.current()).toBe("tasks");
+  });
+
+  it("shows the answer by itself once the teaser has had its time", () => {
+    vi.useFakeTimers();
+    const opened = open(storyOf(student("raka")), undefined, {});
+    opened.go("tasks");
+    expect(chapter("tasks")?.classList.contains("go")).toBe(false);
+    vi.advanceTimersByTime(3300);
+    expect(chapter("tasks")?.classList.contains("go")).toBe(true);
+  });
+
+  it("answers a guess, right or wrong", () => {
+    open(storyOf(student("raka")), undefined, {});
+    const pick = (part: number) => chapter("guess")?.querySelector<HTMLElement>(`[data-opt="${part}"]`)?.click();
+    expect(chapter("guess")?.classList.contains("answered")).toBe(false);
+    pick(0);
+    expect(text("guess", ".verdict")).toBe("Not quite. It was the late night.");
+    pick(3);
+    expect(text("guess", ".verdict")).toBe("Spot on. You know yourself.");
+    expect(chapter("guess")?.classList.contains("answered")).toBe(true);
+  });
+
+  it("keeps IPK blurred until tapped, and off the poster until chosen", () => {
+    open(storyOf(student("raka")));
+    const vault = chapter("sks")?.querySelector<HTMLElement>(".vault");
+    expect(vault?.classList.contains("shown")).toBe(false);
+    expect(text("sks", ".hint")).toBe("Tap to show");
+    vault?.click();
+    expect(vault?.classList.contains("shown")).toBe(true);
+    expect(text("sks", ".hint")).toBe("Tap to hide");
+
+    const onPoster = (part: string) => chapter("share")?.querySelector<HTMLElement>(`.poster .pg [data-part="${part}"]`);
+    expect(onPoster("ipk")?.hidden).toBe(true);
+    expect(onPoster("tasks")?.hidden).toBe(false);
+    chapter("share")?.querySelector<HTMLElement>('[data-pick="ipk"]')?.click();
+    expect(onPoster("ipk")?.hidden).toBe(false);
+    expect(onPoster("ipk")?.textContent).toBe("3.71IPK");
+    chapter("share")?.querySelector<HTMLElement>('[data-pick="tasks"]')?.click();
+    expect(onPoster("tasks")?.hidden).toBe(true);
+  });
+
+  it("leaves attendance off the poster when it isn't a number to show off", () => {
+    open(storyOf(student("dito")));
+    expect(chapter("share")?.querySelector('[data-pick="attendance"]')?.getAttribute("aria-pressed")).toBe("false");
+    player?.remove();
+    open(storyOf(student("raka")));
+    expect(chapter("share")?.querySelector('[data-pick="attendance"]')?.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("opens the pack on a tap", () => {
+    open(storyOf(student("raka")), undefined, {});
+    expect(chapter("type")?.classList.contains("opened")).toBe(false);
+    chapter("type")?.querySelector<HTMLElement>(".pack")?.click();
+    expect(chapter("type")?.classList.contains("opened")).toBe(true);
+  });
+});
+
+describe("what the page asks of its host", () => {
+  it("hands sharing, saving and closing to the host", () => {
+    const host = { close: vi.fn(), share: vi.fn(), savePicture: vi.fn() };
+    const opened = open(storyOf(student("raka")), host);
+    opened.go("months");
+    root.querySelector<HTMLElement>(".shareb")?.click();
+    expect(host.share).toHaveBeenLastCalledWith("months");
+    opened.go("share");
+    chapter("share")?.querySelector<HTMLElement>('[data-act="share"]')?.click();
+    expect(host.share).toHaveBeenLastCalledWith("share");
+    chapter("share")?.querySelector<HTMLElement>('[data-act="save"]')?.click();
+    expect(host.savePicture).toHaveBeenCalledTimes(1);
+    root.querySelector<HTMLElement>('[data-act="close"]')?.click();
+    key("Escape");
+    expect(host.close).toHaveBeenCalledTimes(2);
+    expect(root.querySelector(".toast")?.classList.contains("on")).toBe(false);
+  });
+
+  it("says nothing was shared when there is no host, and offers no way to close", () => {
+    const opened = open(storyOf(student("raka")));
+    expect(root.querySelector('[data-act="close"]')).toBeNull();
+    opened.go("share");
+    chapter("share")?.querySelector<HTMLElement>('[data-act="save"]')?.click();
+    expect(root.querySelector(".toast")?.classList.contains("on")).toBe(true);
+    expect(root.querySelector(".toast")?.textContent).toBe("Still a prototype: nothing was shared.");
+  });
+});
+
+describe("taking the page away", () => {
+  it("removes every listener it added, and what it put in its element", () => {
+    const added: string[] = [];
+    const removed: string[] = [];
+    vi.spyOn(window, "addEventListener").mockImplementation((type) => void added.push(type));
+    vi.spyOn(window, "removeEventListener").mockImplementation((type) => void removed.push(type));
+    root = document.body.appendChild(document.createElement("div"));
+    const unmount = mountRecap(root, storyOf(student("raka")));
+    expect(added.length).toBeGreaterThan(0);
+    expect(root.children.length).toBeGreaterThan(0);
+    unmount();
+    expect(removed.sort()).toEqual(added.sort());
+    expect(root.children).toHaveLength(0);
+    expect(root.className).toBe("");
+    expect(root.getAttribute("style") ?? "").toBe("");
+  });
+
+  it("stops answering the keys and the host", () => {
+    vi.useFakeTimers();
+    const host = { close: vi.fn(), share: vi.fn() };
+    const opened = open(storyOf(student("raka")), host, {});
+    opened.remove();
+    key("ArrowDown");
+    key("Escape");
+    vi.advanceTimersByTime(10_000);
+    expect(host.close).not.toHaveBeenCalled();
+    expect(root.children).toHaveLength(0);
+  });
+});

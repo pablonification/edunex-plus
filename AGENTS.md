@@ -8,6 +8,8 @@ app. Human docs: `README.md`; setup, privacy rules, CI and releases: `CONTRIBUTI
 - `src/engine`: sign-in sessions, syncing, alerts (Node only, behind `Transport` and `Clock`).
 - `src/desktop`: Electron main and preload (windows, session vault, IPC, `app://`).
 - `src/app`: the window, React 19 + Tailwind v4; only reads what the engine publishes.
+- `src/recap`: Kilas, the semester recap, as a page of its own (plain DOM and CSS, no React, English only): it tells
+  the numbers `src/core/recap.ts` worked out. `dev/` is its workbench with made-up students (`npm run recap:dev`).
 - `mobile/`: the phone app (Android and iPhone; Expo), sharing `src/core`, `src/engine` and
   `src/app`'s hooks; its own notes in `mobile/AGENTS.md`. Native builds run in GitHub Actions only.
 - `site/`: the public website, in Indonesian and English, built by `site/build.mjs` and published by

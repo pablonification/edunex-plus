@@ -1,0 +1,92 @@
+// Kilas's words (src/recap/words.ts): each line reads right for one and for many, and a badge says what was earned.
+import { describe, expect, it } from "vitest";
+import type { Recap } from "../../src/core/recap";
+import { badge, gapLines, plain, say } from "../../src/recap/words";
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+describe("counts read right for one and for many", () => {
+  it("says 1 task and 2 tasks", () => {
+    const per = (first: number, second: number): Recap["perCourse"] => [
+      { code: "IF3170", count: first },
+      { code: "IF3110", count: second },
+    ];
+    expect(plain(say.tasks.across(per(1, 0)))).toBe("Across 2 courses. Most came from IF3170: 1 task.");
+    expect(plain(say.tasks.across(per(2, 1)))).toBe("Across 2 courses. Most came from IF3170: 2 tasks.");
+    expect(plain(say.tasks.across(per(1, 1)))).toBe("Across 2 courses. IF3170 and IF3110 tied at 1 task.");
+    expect(plain(say.tasks.across([{ code: "IF3170", count: 5 }]))).toBe("All of them for IF3170.");
+    expect(say.top.tasksOf(1)).toBe("1 task");
+    expect(say.months.tasksOf(3)).toBe("3 tasks");
+  });
+
+  it("says 1 day, 1 hour and 1 minute", () => {
+    expect(gapLines(DAY)).toEqual(["1", "day"]);
+    expect(gapLines(2 * DAY)).toEqual(["2", "days"]);
+    expect(gapLines(DAY + HOUR)).toEqual(["1 day", "1 hour"]);
+    expect(gapLines(3 * DAY + 10 * HOUR)).toEqual(["3 days", "10 hours"]);
+    expect(gapLines(HOUR)).toEqual(["1", "hour"]);
+    expect(gapLines(HOUR + 13 * MINUTE)).toEqual(["1 hour", "13 min"]);
+    expect(gapLines(MINUTE)).toEqual(["1", "minute"]);
+    expect(gapLines(57 * MINUTE)).toEqual(["57", "minutes"]);
+    // Under a minute still reads as one.
+    expect(gapLines(20_000)).toEqual(["1", "minute"]);
+  });
+
+  it("says what was left on the closest call", () => {
+    expect(say.close.left(1_000)).toBe("second left");
+    expect(say.close.left(38_000)).toBe("seconds left");
+    expect(say.close.left(MINUTE)).toBe("minute left");
+    expect(say.close.left(22 * MINUTE)).toBe("minutes left");
+    expect(say.close.left(2 * HOUR)).toBe("hours left");
+    expect(say.close.note(HOUR + 37 * MINUTE)).toBe("Even your closest call had over 1 hour to spare.");
+    expect(say.close.note(5 * HOUR)).toBe("Even your closest call had over 5 hours to spare.");
+  });
+
+  it("says 1 course on the type card", () => {
+    expect(say.type.trait.courses(1)).toBe("course");
+    expect(say.type.trait.courses(7)).toBe("courses");
+    expect(say.type.trait.tasks(1)).toBe("task");
+  });
+});
+
+describe("a badge says what was earned", () => {
+  it("counts the seconds or minutes to spare", () => {
+    expect(badge({ kind: "closeCall", leadMs: 1_000 })).toEqual({ big: "0:01", small: "to spare", label: "Made it with 1 second left" });
+    expect(badge({ kind: "closeCall", leadMs: 38_000 })).toEqual({ big: "0:38", small: "to spare", label: "Made it with 38 seconds left" });
+    expect(badge({ kind: "closeCall", leadMs: MINUTE + 5_000 })).toEqual({ big: "1:05", small: "to spare", label: "Made it with 1 minute left" });
+    expect(badge({ kind: "closeCall", leadMs: 9 * MINUTE })).toMatchObject({ big: "9:00", label: "Made it with 9 minutes left" });
+  });
+
+  it("names the one course never missed, or counts them", () => {
+    expect(badge({ kind: "neverMissed", courses: ["IF3170"] })).toEqual({ big: "100%", small: "IF3170", label: "Never missed IF3170" });
+    expect(badge({ kind: "neverMissed", courses: ["IF3170", "IF3140"] })).toMatchObject({ small: "2 courses", label: "Never missed a class in 2 courses" });
+  });
+
+  it("reads right for every other kind", () => {
+    expect(badge({ kind: "allOnTime", count: 52 })).toEqual({ big: "52/52", small: "on time", label: "Not one task was late" });
+    expect(badge({ kind: "firstSks", sks: 18 })).toMatchObject({ big: "18", small: "SKS", label: "Your first SKS at ITB" });
+    expect(badge({ kind: "graduationSks", sks: 144 })).toMatchObject({ big: "144", label: "Enough SKS to graduate" });
+    expect(badge({ kind: "sksMark", mark: 100 })).toMatchObject({ big: "100", label: "Passed 100 SKS" });
+    expect(badge({ kind: "early", days: 3 })).toMatchObject({ big: "3 days", small: "early" });
+    expect(badge({ kind: "early", days: 1 })).toMatchObject({ big: "1 day" });
+    expect(badge({ kind: "lateNight", count: 32 })).toMatchObject({ big: "32×", label: "32 tasks went in after 22:00" });
+    expect(badge({ kind: "busyMonth", month: 10, count: 10 })).toMatchObject({ big: "10", small: "October", label: "10 tasks in a single month" });
+    expect(badge({ kind: "nearlyAlways", percent: 96 })).toMatchObject({ big: "96%", small: "present" });
+  });
+
+  it("counts the badges in words", () => {
+    expect(say.badges.headline(2)).toBe("Two, and all yours.");
+    expect(say.badges.headline(4)).toBe("Four, and all yours.");
+  });
+});
+
+describe("the Term reads as a label", () => {
+  it("names the half and both years", () => {
+    expect(say.term("2026-1")).toBe("Odd 2026/27");
+    expect(say.term("2026-2")).toBe("Even 2026/27");
+    expect(say.term("2025-3")).toBe("Short 2025/26");
+    expect(say.brand("2026-1")).toBe("Kilas ’26");
+  });
+});
