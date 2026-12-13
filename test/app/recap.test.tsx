@@ -160,6 +160,19 @@ describe("sharing from the window", () => {
     expect(screen!.text()).toContain("Gambar tidak bisa disimpan. Coba lagi.");
     expect(screen!.recapPictures).toEqual([]);
   });
+
+  it("says so when the main process can't save or copy the picture it was handed", async () => {
+    await openKilas();
+    screen!.breakPictures();
+    await press("[data-act=share]");
+    expect(screen!.text()).toContain("Gambar tidak bisa disalin. Coba lagi.");
+    expect(screen!.text()).not.toContain("Gambar disalin.");
+    await press("[data-act=save]");
+    expect(screen!.text()).toContain("Gambar tidak bisa disimpan. Coba lagi.");
+    expect(screen!.text()).not.toContain("Tersimpan:");
+    expect(screen!.calls.filter((call) => call.name.startsWith("recap.")).map((call) => call.name)).toEqual(["recap.copyPicture", "recap.savePicture"]);
+    expect(screen!.recapPictures).toEqual([]);
+  });
 });
 
 describe("hidden grades", () => {

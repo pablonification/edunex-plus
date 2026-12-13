@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 // Kilas, the page (src/recap): mounted for made-up Students, it tells exactly the chapters the calculator gave,
 // each with its own numbers, and leaves nothing behind when it is taken away. Every Student here is made up.
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RECAP_CHAPTERS, type RecapChapter } from "../../src/core/recap";
 import { taskColumns } from "../../src/recap/chapters/tasks";
@@ -381,6 +383,41 @@ describe("what the page asks of its host", () => {
     chapter("share")?.querySelector<HTMLElement>('[data-act="save"]')?.click();
     expect(root.querySelector(".toast")?.classList.contains("on")).toBe(true);
     expect(root.querySelector(".toast")?.textContent).toBe("Sharing isn’t ready yet.");
+  });
+});
+
+describe("inside another page", () => {
+  it("is a named group, not a second main part of the window", () => {
+    open(storyOf(student("raka")));
+    expect(root.querySelector("main")).toBeNull();
+    const stage = root.querySelector(".stage");
+    expect([stage?.getAttribute("role"), stage?.getAttribute("aria-roledescription"), stage?.getAttribute("aria-label")]).toEqual([
+      "group",
+      "carousel",
+      "Kilas ’26",
+    ]);
+  });
+
+  it("sets its own text, so the page around it can't resize a row or the picture that is shared", () => {
+    const css = readFileSync(path.resolve(import.meta.dirname, "../../src/recap/page.css"), "utf8");
+    const base = css.match(/\n\.recap \{([\s\S]*?)\n {2}\* \{/)?.[1] ?? "";
+    expect(base).toMatch(/font: 400 16px \/ normal var\(--recap-font\);/);
+    for (const line of ["letter-spacing: normal;", "text-rendering: auto;"]) expect(base).toContain(line);
+  });
+
+  it("sways the type card only while that card is the chapter on show", () => {
+    let waiting = 0;
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => ++waiting);
+    const cancelled: number[] = [];
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => void cancelled.push(id));
+    const opened = open(storyOf(student("raka")), undefined, { still: false });
+    // The cover counts nothing and sways nothing.
+    expect(waiting).toBe(0);
+    opened.go("type");
+    const asked = waiting;
+    expect(asked).toBeGreaterThan(0);
+    opened.remove();
+    expect(cancelled).toContain(asked);
   });
 });
 

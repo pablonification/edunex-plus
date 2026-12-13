@@ -78,7 +78,7 @@ export async function buildRecapPage() {
     `<style>${FRAME}${styles[0]}</style>`,
     "</head>",
     "<body>",
-    '<div id="recap"></div>',
+    '<main id="recap"></main>',
     `<script type="application/json" id="${STORY_ID}">${STORY_SLOT}</script>`,
     `<script>${script}</script>`,
     "</body>",

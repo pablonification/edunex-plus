@@ -59,7 +59,7 @@ export function openRecap(root: HTMLElement, story: RecapStory, host: RecapHost 
   root.classList.toggle("still", still);
   root.innerHTML = `${DEFS}
     <div class="ambient"></div>
-    <main class="stage first" aria-roledescription="carousel">
+    <div class="stage first" role="group" aria-roledescription="carousel" aria-label="${brand}">
       <header class="chrome">
         <div class="bars"></div>
         <div class="brand">
@@ -73,7 +73,7 @@ export function openRecap(root: HTMLElement, story: RecapStory, host: RecapHost 
         <button class="shareb" data-ui data-act="share">${SHARE_ICON}<span>${say.foot.share}</span></button>
       </footer>
       <div class="toast">${say.share.nothing}</div>
-    </main>
+    </div>
     <button class="side u glass" aria-label="${say.foot.previous}">↑</button>
     <button class="side d glass" aria-label="${say.foot.next}">↓</button>
     <p class="keys">${say.foot.keys}</p>`;
@@ -187,6 +187,7 @@ export function openRecap(root: HTMLElement, story: RecapStory, host: RecapHost 
       reveal(chapter);
     }
     paint();
+    startSway();
     options.onChapter?.(chapter.id, cur);
   }
   const advance = () => {
@@ -313,10 +314,16 @@ export function openRecap(root: HTMLElement, story: RecapStory, host: RecapHost 
     lean(Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)), Math.max(0, Math.min(1, (event.clientY - box.top) / box.height)));
     lastMove = win.performance.now();
   };
+  // The sway runs only while its card is the chapter on show: no other chapter pays for a frame loop.
   let swaying = 0;
   const sway = (now: number) => {
-    if (chapters[cur] === card && now - lastMove > 1800) lean(0.5 + Math.sin(now / 900) * 0.38, 0.5 + Math.cos(now / 1300) * 0.3);
+    swaying = 0;
+    if (chapters[cur] !== card) return;
+    if (now - lastMove > 1800) lean(0.5 + Math.sin(now / 900) * 0.38, 0.5 + Math.cos(now / 1300) * 0.3);
     swaying = frame(sway);
+  };
+  const startSway = () => {
+    if (card && !calm && !swaying && chapters[cur] === card) swaying = frame(sway);
   };
   if (still) lean(0.72, 0.3);
 
@@ -333,7 +340,7 @@ export function openRecap(root: HTMLElement, story: RecapStory, host: RecapHost 
 
   fitCard();
   go(options.start === undefined ? 0 : indexOf(options.start));
-  if (card && !calm) swaying = frame(sway);
+  startSway();
 
   return {
     chapters: chapters.map((chapter) => chapter.id),

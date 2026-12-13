@@ -91,7 +91,8 @@ function Story({ story }: { story: RecapStory }) {
   useLayoutEffect(() => pauseUnseen(root.current), []);
 
   // The story is one stage, not a text to scroll: named for a screen reader, and the keyboard's place while it shows.
-  return <section ref={root} tabIndex={-1} aria-label={t("mobile.recap.title")} data-recap="" data-loop="" className="h-full outline-none" />;
+  // Its words are English in either language of the app, and marked so for whoever has them read aloud.
+  return <section ref={root} lang="en" tabIndex={-1} aria-label={t("mobile.recap.title")} data-recap="" data-loop="" className="h-full outline-none" />;
 }
 
 type Why = Extract<RecapStoryResult, { kind: "none" }>["why"];

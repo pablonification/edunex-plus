@@ -30,7 +30,8 @@ export const recapHandlers: HandlerGroup<"recap.savePicture" | "recap.copyPictur
     const bytes = pngBytes(picture);
     const window = context.window();
     if (!window) throw new EngineError("Failed", "The window is closed");
-    // The dialog asks before it replaces a file that's already there.
+    // The dialog asks before it replaces a file that's already there, by the name it was given: a name typed
+    // without ".png" gets it added afterwards, and that rare name is not asked about again.
     const chosen = await dialog.showSaveDialog(window, {
       defaultPath: path.join(app.getPath("downloads"), pictureFileName(term)),
       filters: [{ name: "PNG", extensions: ["png"] }],

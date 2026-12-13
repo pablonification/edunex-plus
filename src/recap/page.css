@@ -56,7 +56,12 @@
   margin: 0;
   background: #050506;
   color: #fff;
-  font-family: var(--recap-font);
+  /* The story sets its own text from here down. Inside the desktop window it would otherwise take the app's
+     (smaller type, fixed line height), which moves every row and the picture that is shared. */
+  font: 400 16px / normal var(--recap-font);
+  letter-spacing: normal;
+  text-rendering: auto;
+  tab-size: 8;
   overflow: hidden;
   display: grid;
   /* One cell exactly the page's size: a card drawn taller than the page (before it is scaled down to fit) is then
@@ -73,13 +78,19 @@
     box-sizing: border-box;
     margin: 0;
   }
+  /* Said outright, so the story is the same with or without the app's base styles around it. */
   button {
     font: inherit;
+    letter-spacing: normal;
     color: inherit;
     border: 0;
     background: none;
     cursor: pointer;
     padding: 0;
+  }
+  svg,
+  img {
+    vertical-align: baseline;
   }
 
   .ambient {

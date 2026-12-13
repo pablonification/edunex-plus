@@ -666,12 +666,22 @@
 }
 
 /* Loops rest where no one can see them: off-screen, or in a hidden window
-   (ui/motion/visible.ts marks both). */
+   (ui/motion/visible.ts marks both). It has to win over whatever started the
+   loop, and reach the shapes drawn before and after an element: Kilas keeps
+   its own styles, and they are more specific than these. */
 [data-loop][data-offscreen],
 [data-loop][data-offscreen] *,
+[data-loop][data-offscreen]::before,
+[data-loop][data-offscreen]::after,
+[data-loop][data-offscreen] *::before,
+[data-loop][data-offscreen] *::after,
 html[data-hidden] [data-loop],
-html[data-hidden] [data-loop] * {
-  animation-play-state: paused;
+html[data-hidden] [data-loop] *,
+html[data-hidden] [data-loop]::before,
+html[data-hidden] [data-loop]::after,
+html[data-hidden] [data-loop] *::before,
+html[data-hidden] [data-loop] *::after {
+  animation-play-state: paused !important;
 }
 
 /* The first run's stage (welcome.tsx) is dark in either theme: inside it, the tokens take their dark values. */
