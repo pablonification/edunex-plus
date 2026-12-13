@@ -49,7 +49,7 @@ describe("the made-up students come out of the calculator as they were drawn", (
     ["sari", 6, 6, 0, "own-pace", 8],
     ["dito", 17, 13, 4, "racer", 11],
     ["many", 80, 75, 5, "night", 12],
-    ["nine", 56, 34, 22, "own-pace", 12],
+    ["nine", 56, 34, 22, "own-pace", 11],
     ["alllate", 10, 0, 10, "own-pace", 9],
   ])("%s", (who, handedIn, onTime, late, type, chapters) => {
     const { facts } = storyOf(student(who));
@@ -104,11 +104,18 @@ describe("each chapter tells its own number", () => {
     expect(text("top", ".title")).toBe("Inteligensi Artifisial");
     expect(texts("top", ".tbl div")).toEqual(["Tasks11", "Materials24", "Present14/14"]);
     expect(texts("top", ".row small")).toEqual(["IF3110 · 9 tasks", "IF3130 · 8 tasks"]);
-    expect(texts("months", ".mrow")).toEqual(["AugIF31101 task", "SepIF31403 tasks", "OctIF31513 tasks", "NovIF31103 tasks", "DecIF31101 task"]);
+    // A course that shared the top of its month is named with how many shared it.
+    expect(texts("months", ".mrow")).toEqual([
+      "AugIF3110+41 task each",
+      "SepIF3140+13 tasks each",
+      "OctIF3151+13 tasks each",
+      "NovIF3110+23 tasks each",
+      "DecIF3110+31 task each",
+    ]);
     expect(text("habit", ".stack")).toBe("1 hour 13 min before the deadline.");
     expect(text("guess", ".clock .big")).toBe("23:00");
     expect(text("guess", ".verdict")).toBe("Spot on. You know yourself.");
-    expect(text("guess", ".ans .n")).toBe("32 of your 52 tasks went in between 22:00 and 06:00.");
+    expect(text("guess", ".ans .n")).toBe("32 of your 52 tasks went in between 22:00 and 04:00.");
     expect(texts("close", ".stamp span")).toEqual(["23", "59", "22"]);
     expect(text("close", ".badge")).toBe("38 seconds left");
     expect(text("close", ".t5")).toBe("Tugas Besar 2");
@@ -121,7 +128,7 @@ describe("each chapter tells its own number", () => {
       "Not one task was late",
       "Made it with 38 seconds left",
       "Never missed a class in 3 courses",
-      "Passed 100 SKS",
+      "On track to pass 100 SKS",
     ]);
     expect(text("sks", ".h20")).toBe("20 SKS");
     expect(texts("sks", ".lv .x")).toEqual(["44 to go", "+20 under way", "80 SKS passed"]);
@@ -326,7 +333,7 @@ describe("what the page asks of its host", () => {
     opened.go("share");
     chapter("share")?.querySelector<HTMLElement>('[data-act="save"]')?.click();
     expect(root.querySelector(".toast")?.classList.contains("on")).toBe(true);
-    expect(root.querySelector(".toast")?.textContent).toBe("Still a prototype: nothing was shared.");
+    expect(root.querySelector(".toast")?.textContent).toBe("Sharing isn’t ready yet.");
   });
 });
 

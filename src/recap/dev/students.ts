@@ -132,6 +132,7 @@ function madeUp(o: Habit): MadeUpStudent {
       tasks: [...tasks, ...(o.fixed ?? [])].map((t) => ({ courseCode: t.code, title: t.title, dueAt: t.due, answer: t.sent === null ? null : answer(t.sent) })),
       sksPassed: o.sksPassed ?? null,
       graduationSks: o.graduationSks ?? null,
+      sksNew: null,
     },
     courses: o.courses.map((c) => ({ code: c.code, name: c.name, materials: c.materials, ...(c.hue === undefined ? {} : { hue: c.hue }) })),
     ipk: o.ipk ?? null,

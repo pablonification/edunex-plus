@@ -16,11 +16,13 @@ export function cupShares(now: number, passed: number, target: number, left: num
   return { ...share, exact: share.rest === left / target && share.now === now / target && share.done === passed / target };
 }
 
-export function sks(v: View, passed: number, target: number, left: number): Chapter {
+export function sks(v: View, added: number, passed: number, target: number, left: number): Chapter {
   const tone: Tone = { a: "#dbe6ff", a2: "#4f8cff", m1: "#4f8cff", m2: "#7c5cff" };
   const { now } = v.facts.sks;
   const { ipk } = v.story;
-  const share = cupShares(now, passed, target, left);
+  // The cup adds up to the target, so its middle band is what this Term adds (a course taken again adds nothing);
+  // the headline below it is the Term's whole load.
+  const share = cupShares(added, passed, target, left);
   const ticks = share.exact
     ? [1, 2, 3, 4, 5]
         .map((i) => Math.round((target * i) / 6))
@@ -36,7 +38,7 @@ export function sks(v: View, passed: number, target: number, left: number): Chap
       <div class="cup">
         <div class="fill">
           <div class="lv rest${left ? "" : " full"}" style="flex:${share.rest}"><span class="x ol">${say.sks.rest(left)}</span><small>${say.sks.restSub(left)}</small></div>
-          <div class="lv now" style="flex:${share.now}"><span class="x">${say.sks.now(now)}</span></div>
+          <div class="lv now" style="flex:${share.now}"${added ? "" : " hidden"}><span class="x">${say.sks.now(added, now)}</span></div>
           <div class="lv done" style="flex:${share.done}"${passed ? "" : " hidden"}><span class="x">${say.sks.done(passed)}</span></div>
           ${ticks}<i class="tick" style="bottom:100%;background:none"><span style="top:6px">${say.sks.graduation(target)}</span></i>
         </div>

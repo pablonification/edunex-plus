@@ -67,8 +67,8 @@ describe("a badge says what was earned", () => {
   it("reads right for every other kind", () => {
     expect(badge({ kind: "allOnTime", count: 52 })).toEqual({ big: "52/52", small: "on time", label: "Not one task was late" });
     expect(badge({ kind: "firstSks", sks: 18 })).toMatchObject({ big: "18", small: "SKS", label: "Your first SKS at ITB" });
-    expect(badge({ kind: "graduationSks", sks: 144 })).toMatchObject({ big: "144", label: "Enough SKS to graduate" });
-    expect(badge({ kind: "sksMark", mark: 100 })).toMatchObject({ big: "100", label: "Passed 100 SKS" });
+    expect(badge({ kind: "graduationSks", sks: 144 })).toMatchObject({ big: "144", label: "On track for enough SKS to graduate" });
+    expect(badge({ kind: "sksMark", mark: 100 })).toMatchObject({ big: "100", label: "On track to pass 100 SKS" });
     expect(badge({ kind: "early", days: 3 })).toMatchObject({ big: "3 days", small: "early" });
     expect(badge({ kind: "early", days: 1 })).toMatchObject({ big: "1 day" });
     expect(badge({ kind: "lateNight", count: 32 })).toMatchObject({ big: "32×", label: "32 tasks went in after 22:00" });

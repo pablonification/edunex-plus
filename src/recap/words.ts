@@ -2,7 +2,7 @@
 // a screen. "SKS" and "IPK" stay as they are. A Line is a sentence whose strong parts (a course code, a count) are
 // marked, for the page to set in bold.
 import type { DayPart, Recap, RecapBadge, RecapType } from "../core/recap";
-import { RECAP_TYPES } from "../core/recap";
+import { DAY_PARTS, RECAP_TYPES } from "../core/recap";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -20,13 +20,9 @@ const p2 = (n: number) => String(n).padStart(2, "0");
 export const clock = (hour: number, minute: number) => `${p2(hour)}:${p2(minute)}`;
 
 const PART = ["Morning", "Afternoon", "Evening", "Late night"] as const;
-const PART_HOURS = ["06–12", "12–18", "18–22", "22–06"] as const;
-const PART_RANGE = [
-  ["06:00", "12:00"],
-  ["12:00", "18:00"],
-  ["18:00", "22:00"],
-  ["22:00", "06:00"],
-] as const;
+// The hours of each part come from the calculator, so the words can't drift from what was counted.
+const PART_HOURS = DAY_PARTS.map(([from, to]) => `${p2(from)}–${p2(to)}`);
+const PART_RANGE = DAY_PARTS.map(([from, to]) => [clock(from, 0), clock(to, 0)] as const);
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -67,9 +63,10 @@ export function badge(badge: RecapBadge): { big: string; small: string; label: s
     case "firstSks":
       return { big: String(badge.sks), small: "SKS", label: "Your first SKS at ITB" };
     case "graduationSks":
-      return { big: String(badge.sks), small: "SKS", label: "Enough SKS to graduate" };
+      // This Term's SKS are counted before their grades are in, so the words don't call them passed yet.
+      return { big: String(badge.sks), small: "SKS", label: "On track for enough SKS to graduate" };
     case "sksMark":
-      return { big: String(badge.mark), small: "SKS", label: `Passed ${badge.mark} SKS` };
+      return { big: String(badge.mark), small: "SKS", label: `On track to pass ${badge.mark} SKS` };
     case "early":
       return { big: count(badge.days, "day"), small: "early", label: "Usually done well before the deadline" };
     case "lateNight":
@@ -138,7 +135,9 @@ export const say = {
     quiet: "quiet",
     /** 1 to 12. */
     name: (month: number) => MONTH[month - 1],
-    tasksOf: (n: number) => count(n, "task"),
+    /** After the course's code, when others asked as much that month: "+2". */
+    others: (tied: number) => `+${tied}`,
+    tasksOf: (n: number, tied = 0) => (tied ? `${count(n, "task")} each` : count(n, "task")),
   },
 
   habit: {
@@ -244,7 +243,8 @@ export const say = {
     rest: (left: number) => (left ? `${left} to go` : "All done"),
     restSub: (left: number) => (left ? "until graduation, after this semester" : "enough SKS to graduate after this semester"),
     graduation: (target: number) => `${target} · Graduation`,
-    now: (now: number) => `+${now} under way`,
+    /** What this Term adds, of the SKS taken: fewer when a course is taken again. */
+    now: (added: number, taken: number) => (added === taken ? `+${added} under way` : `+${added} new under way`),
     done: (passed: number) => `${passed} SKS passed`,
     ipk: "IPK",
     ipkValue: (ipk: number) => ipk.toFixed(2),
@@ -297,7 +297,7 @@ export const say = {
     save: "Save image",
     share: "Share",
     /** Shown when the window or phone app around the page gave it no way to share. */
-    nothing: "Still a prototype: nothing was shared.",
+    nothing: "Sharing isn’t ready yet.",
     /** What can go on the picture: the name of its switch, and the caption under its figure. */
     pick: { type: "Type", tasks: "Tasks", sks: "SKS", attendance: "Attendance", ipk: "IPK" },
     caption: { tasks: "tasks handed in", sks: "SKS this semester", attendance: "attendance", ipk: "IPK" },

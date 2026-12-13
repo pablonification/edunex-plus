@@ -12,8 +12,9 @@ export function months(v: View): Chapter {
   const rows = list
     .map((m, i) => {
       const name = `<span class="x mo${i % 2 ? " ol" : ""}">${say.months.name(m.month)}</span>`;
+      // A course that shared the top of its month is named with how many shared it: "IF3110 +2", "3 tasks each".
       return m.top
-        ? `<div class="mrow rise" style="--i:${i + 1}">${name}<div class="mc"><b class="x">${esc(m.top.code)}</b><small>${say.months.tasksOf(m.top.count)}</small></div>${cv(v.course(m.top.code))}</div>`
+        ? `<div class="mrow rise" style="--i:${i + 1}">${name}<div class="mc"><b class="x">${esc(m.top.code)}${m.top.tied ? `<span class="tie">${say.months.others(m.top.tied)}</span>` : ""}</b><small>${say.months.tasksOf(m.top.count, m.top.tied)}</small></div>${cv(v.course(m.top.code))}</div>`
         : `<div class="mrow quiet rise" style="--i:${i + 1}">${name}<div class="mc"><small>${say.months.quiet}</small></div></div>`;
     })
     .join("");

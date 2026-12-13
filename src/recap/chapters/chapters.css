@@ -397,6 +397,16 @@
   .mrow .mc b {
     display: block;
     font-size: 19px;
+    white-space: nowrap;
+  }
+  /* "+2": the courses that asked as much that month, small beside the one named */
+  .mrow .mc .tie {
+    font-size: 12px;
+    margin-left: 3px;
+    opacity: 0.75;
+  }
+  .mrow:has(.tie) {
+    gap: 8px;
   }
   .mrow .mc small {
     display: block;

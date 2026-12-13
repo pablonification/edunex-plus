@@ -1,6 +1,6 @@
 // 5 · the hour you hand in: a guess first, then the 24 hours as a dial, midnight at the top, with the verdict
 // turning slowly round it.
-import type { DayPart } from "../../core/recap";
+import { type DayPart, dayPartOf } from "../../core/recap";
 import { find, slide, type Tone } from "../dom";
 import { rng } from "../seeded";
 import type { View } from "../view";
@@ -8,7 +8,6 @@ import { say } from "../words";
 import type { Chapter } from "./chapter";
 
 const PARTS: readonly DayPart[] = [0, 1, 2, 3];
-const partOf = (hour: number): DayPart => (hour >= 6 && hour < 12 ? 0 : hour >= 12 && hour < 18 ? 1 : hour >= 18 && hour < 22 ? 2 : 3);
 
 export function guess(v: View): Chapter {
   const tone: Tone = { a: "#9cc9ff", a2: "#7c5cff" };
@@ -17,7 +16,7 @@ export function guess(v: View): Chapter {
   const r0 = 100;
   const max = Math.max(...hours.byHour);
   // One hour lit when it stands alone; otherwise every hour of the winning part of the day that has an answer in it.
-  const lit = (hour: number) => (hours.clearPeak ? hour === hours.peak : partOf(hour) === hours.part && hours.byHour[hour] > 0);
+  const lit = (hour: number) => (hours.clearPeak ? hour === hours.peak : dayPartOf(hour) === hours.part && hours.byHour[hour] > 0);
   let dial = "";
   hours.byHour.forEach((answers, hour) => {
     const a = (hour / 24) * Math.PI * 2 - Math.PI / 2;

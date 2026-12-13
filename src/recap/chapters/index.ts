@@ -32,8 +32,8 @@ const BUILD: Record<RecapChapter, (v: View) => Chapter | null> = {
   attendance: (v) => (v.facts.attendance.rows.length ? attendance(v) : null),
   badges,
   sks(v) {
-    const { passed, target, left } = v.facts.sks;
-    return passed !== null && target !== null && left !== null ? sks(v, passed, target, left) : null;
+    const { added, passed, target, left } = v.facts.sks;
+    return added !== null && passed !== null && target !== null && left !== null ? sks(v, added, passed, target, left) : null;
   },
   type,
   share,
