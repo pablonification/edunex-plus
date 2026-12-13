@@ -52,9 +52,17 @@ export interface RecapInput {
   courses: readonly Pick<SixCourse, "code" | "sks" | "attendance">[];
   /** This Term's Tasks with the Student's answers. */
   tasks: readonly Pick<Task, "courseCode" | "title" | "dueAt" | "answer" | "group">[];
-  /** SKS passed before this Term (Progress), and what graduation needs (Curriculum); null where SIX gives none. */
+  /**
+   * SKS passed before this Term, and what graduation needs (Curriculum); null where SIX gives none. Once this
+   * Term's grades are in, SIX's own "Lulus N SKS" counts them: the caller takes them out again.
+   */
   sksPassed: number | null;
   graduationSks: number | null;
+  /**
+   * The SKS this Term adds once passed, when the caller can tell (the planner's count): a course passed before
+   * and taken again adds none. Null: each of this Term's courses counts once.
+   */
+  sksNew: number | null;
 }
 
 export interface RecapHandIn {
@@ -107,8 +115,11 @@ export interface Recap {
     perfect: string[];
   };
   sks: {
-    /** SKS taken this Term, passed before it, and needed to graduate. */
+    /** SKS taken this Term, as far as SIX gives each course's. */
     now: number;
+    /** What this Term adds to the SKS passed; null when a course's SKS can't be read and the caller gave no count. */
+    added: number | null;
+    /** Passed before this Term, and needed to graduate. */
     passed: number | null;
     target: number | null;
     /** Passed once this Term's count, and what is still to take after it. */
@@ -136,7 +147,8 @@ const EARLY = 72 * HOUR;
 
 /**
  * When an answer went in: Edunex's hand-in time, or the first hand-in's time for an answer the lecturer handed
- * back (it was handed in, whatever happens to it next). Null for a draft.
+ * back (it was handed in, whatever happens to it next). Null for a draft. Edunex keeps one hand-in time per
+ * answer, so one handed back and handed in again may carry the later time.
  */
 function sentAt(task: Pick<Task, "answer">): number | null {
   return submittedAt(task) ?? task.answer?.handedBack?.sentAt ?? null;
@@ -151,7 +163,9 @@ export function recap(input: RecapInput): Recap {
   for (const task of input.tasks) {
     const sent = sentAt(task);
     if (sent === null) {
-      if (task.dueAt !== null && task.dueAt < input.now && !task.group) missed++;
+      // Handed in, with a time Edunex didn't give: not an answer the charts can place, and not a missed Task either.
+      const handedInAnyway = task.answer?.sent || task.answer?.handedBack;
+      if (!handedInAnyway && task.dueAt !== null && task.dueAt < input.now && !task.group) missed++;
       continue;
     }
     sentTimes.push(sent);
@@ -182,12 +196,16 @@ export function recap(input: RecapInput): Recap {
   const peak = byHour.indexOf(Math.max(...byHour));
   const clearPeak = byHour[peak] >= 3 && byHour.filter((count) => count === byHour[peak]).length === 1;
 
-  // Month by month: every Task due in it, handed in or not, since this is about what the month asked for.
+  // Month by month: every Task due in it, handed in or not, since this is about what the month asked for. A
+  // deadline in a month still to come isn't part of the story yet.
+  const today = wibParts(input.now);
+  const thisMonth = today.year * 12 + today.month - 1;
   const byMonth = new Map<number, Map<string, number>>();
   for (const task of input.tasks) {
     if (task.dueAt === null) continue;
     const { year, month } = wibParts(task.dueAt);
     const key = year * 12 + month - 1;
+    if (key > thisMonth) continue;
     const courses = byMonth.get(key) ?? new Map<string, number>();
     courses.set(task.courseCode, (courses.get(task.courseCode) ?? 0) + 1);
     byMonth.set(key, courses);
@@ -226,15 +244,14 @@ export function recap(input: RecapInput): Recap {
     perfect: rows.filter((row) => row.attended === row.held).map((row) => row.code),
   };
 
+  // An SKS SIX writes in a way the app can't read is no SKS: nothing is added up on a guess.
   const now = input.courses.reduce((sum, c) => sum + (c.sks ?? 0), 0);
+  const everySksKnown = input.courses.every((c) => c.sks !== null);
   const { sksPassed: passed, graduationSks: target } = input;
-  const sks: Recap["sks"] = {
-    now,
-    passed,
-    target,
-    after: passed === null ? null : passed + now,
-    left: passed === null || target === null ? null : Math.max(0, target - passed - now),
-  };
+  const added = input.sksNew ?? (everySksKnown ? now : null);
+  const after = passed === null || added === null ? null : passed + added;
+  const sks: Recap["sks"] = { now, added, passed, target, after, left: target === null || after === null ? null : Math.max(0, target - after) };
+  const nearlyAlways = held >= 10 && attended / held >= 0.95;
 
   const lateNight = handedIn >= 8 && byPart[3] / handedIn >= 0.4;
   const earlyHabit = onTime.length >= 5 && medianLead !== null && medianLead >= EARLY;
@@ -244,7 +261,7 @@ export function recap(input: RecapInput): Recap {
       ? "racer"
       : earlyHabit
         ? "early"
-        : held >= 10 && (attendance.percent ?? 0) >= 95
+        : nearlyAlways
           ? "regular"
           : handedIn >= 10 && late === 0 && missed === 0
             ? "steady"
@@ -253,30 +270,30 @@ export function recap(input: RecapInput): Recap {
   const badges: RecapBadge[] = [];
   if (handed.length >= 5 && late === 0 && missed === 0) badges.push({ kind: "allOnTime", count: handed.length });
   if (closestLead !== null && closestLead < 10 * MINUTE) badges.push({ kind: "closeCall", leadMs: closestLead });
-  if (attendance.perfect.length) badges.push({ kind: "neverMissed", courses: attendance.perfect });
-  if (passed === 0 && now > 0) badges.push({ kind: "firstSks", sks: now });
-  else if (target !== null && sks.left === 0) badges.push({ kind: "graduationSks", sks: target });
-  else if (passed !== null) {
-    const mark = [100, 50].find((m) => passed < m && passed + now >= m);
-    if (mark) badges.push({ kind: "sksMark", mark });
+  if (held >= 10 && attendance.perfect.length) badges.push({ kind: "neverMissed", courses: attendance.perfect });
+  if (passed !== null && after !== null && after > passed) {
+    const mark = [100, 50].find((m) => passed < m && after >= m);
+    if (passed === 0) badges.push({ kind: "firstSks", sks: after });
+    else if (target !== null && passed < target && after >= target) badges.push({ kind: "graduationSks", sks: target });
+    else if (mark) badges.push({ kind: "sksMark", mark });
   }
   if (earlyHabit && medianLead !== null) badges.push({ kind: "early", days: Math.floor(medianLead / DAY) });
   if (lateNight) badges.push({ kind: "lateNight", count: byPart[3] });
   const busiest = months.reduce<Recap["months"][number] | null>((top, m) => (m.count > (top?.count ?? 0) ? m : top), null);
   if (busiest && busiest.count >= 8) badges.push({ kind: "busyMonth", month: busiest.month, count: busiest.count });
-  if (held >= 10 && (attendance.percent ?? 0) >= 95 && !attendance.perfect.length) badges.push({ kind: "nearlyAlways", percent: attendance.percent ?? 0 });
+  if (nearlyAlways && !attendance.perfect.length) badges.push({ kind: "nearlyAlways", percent: attendance.percent ?? 0 });
 
   const shown: Record<RecapChapter, boolean> = {
     cover: true,
     tasks: handedIn >= 3,
     top: perCourse.length >= 2 && perCourse[0].count >= 3,
     months: months.filter((m) => m.count > 0).length >= 3 && input.tasks.length >= 8,
-    habit: handed.length >= 8,
+    habit: handed.length >= 8 && medianLead !== null,
     guess: clearPart,
     close: closestLead !== null && closestLead < CLOSE_CALL && handed.length >= 5,
     attendance: held >= 10,
     badges: badges.length >= 2,
-    sks: now > 0 && target !== null && passed !== null,
+    sks: now > 0 && everySksKnown && sks.left !== null,
     type: true,
     share: true,
   };

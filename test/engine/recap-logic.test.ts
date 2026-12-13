@@ -52,6 +52,7 @@ const student = (fields: Partial<RecapInput>): RecapInput => ({
   tasks: [],
   sksPassed: null,
   graduationSks: null,
+  sksNew: null,
   ...fields,
 });
 
@@ -82,6 +83,13 @@ describe("what counts as handed in", () => {
 
   it("doesn't call a group's Task missed: the group hands it in on pages the app doesn't copy", () => {
     const facts = recap(student({ tasks: [notHandedIn("II3160", "2026-10-15T23:59", { group: true })] }));
+    expect(facts.deadlines.missed).toBe(0);
+  });
+
+  it("doesn't call a Task missed when its answer went in at a time Edunex didn't give", () => {
+    const facts = recap(student({ tasks: [{ courseCode: "II3160", title: "Kuis", dueAt: at("2026-10-01T23:59"), answer: answer({ sentAt: null }) }] }));
+    // With no time it can't be placed on a chart, so it isn't counted either way.
+    expect(facts.handedIn).toBe(0);
     expect(facts.deadlines.missed).toBe(0);
   });
 
@@ -205,6 +213,12 @@ describe("month by month", () => {
     ]);
   });
 
+  it("stops at this month: a deadline set far ahead doesn't push the real months out", () => {
+    const due = ["2026-09-10", "2026-10-10", "2026-11-10", "2026-12-10"];
+    const tasks = [...due.map((day) => handedIn("II3160", `${day}T23:59`, HOUR)), notHandedIn("II3160", "2027-06-30T23:59")];
+    expect(recap(student({ tasks })).months.map((m) => `${m.year}-${m.month}`)).toEqual(["2026-9", "2026-10", "2026-11", "2026-12"]);
+  });
+
   it("keeps the five latest months, across a new year", () => {
     const due = ["2026-07-10", "2026-08-10", "2026-09-10", "2026-10-10", "2026-11-10", "2026-12-10", "2027-01-10"];
     const facts = recap(student({ now: at("2027-01-20T09:00"), tasks: due.map((day) => handedIn("II3160", `${day}T23:59`, HOUR)) }));
@@ -239,17 +253,44 @@ describe("attendance", () => {
 });
 
 describe("SKS", () => {
-  const courses = [course("II3160", 3), course("II3130", 3), course("KU2071", 2), course("II3150", null)];
+  const courses = [course("II3160", 3), course("II3130", 3), course("KU2071", 2)];
 
   it("adds this Term's SKS to what was passed, and says what is left after it", () => {
-    expect(recap(student({ courses, sksPassed: 80, graduationSks: 144 })).sks).toEqual({ now: 8, passed: 80, target: 144, after: 88, left: 56 });
+    expect(recap(student({ courses, sksPassed: 80, graduationSks: 144 })).sks).toEqual({ now: 8, added: 8, passed: 80, target: 144, after: 88, left: 56 });
     // Nothing is left once the target is reached, never a figure below zero.
     expect(recap(student({ courses, sksPassed: 140, graduationSks: 144 })).sks.left).toBe(0);
   });
 
+  it("counts a course taken again once: it is in this Term's load, and adds nothing to what was passed", () => {
+    // KU2071 (2 SKS) was passed before and is taken again: 8 SKS this Term, 6 of them new.
+    expect(recap(student({ courses, sksPassed: 80, graduationSks: 144, sksNew: 6 })).sks).toEqual({
+      now: 8,
+      added: 6,
+      passed: 80,
+      target: 144,
+      after: 86,
+      left: 58,
+    });
+  });
+
   it("claims nothing it can't know: a first-year program has no curriculum yet", () => {
-    expect(recap(student({ courses, sksPassed: 0, graduationSks: null })).sks).toEqual({ now: 8, passed: 0, target: null, after: 8, left: null });
-    expect(recap(student({ courses })).sks).toEqual({ now: 8, passed: null, target: null, after: null, left: null });
+    expect(recap(student({ courses, sksPassed: 0, graduationSks: null })).sks).toEqual({ now: 8, added: 8, passed: 0, target: null, after: 8, left: null });
+    expect(recap(student({ courses, sksPassed: null, graduationSks: 144 })).sks).toEqual({
+      now: 8,
+      added: 8,
+      passed: null,
+      target: 144,
+      after: null,
+      left: null,
+    });
+  });
+
+  it("adds nothing up on a guess when SIX gives one course no SKS", () => {
+    const facts = recap(student({ courses: [...courses, course("II3150", null)], sksPassed: 46, graduationSks: 144 }));
+    expect(facts.sks).toEqual({ now: 8, added: null, passed: 46, target: 144, after: null, left: null });
+    // Otherwise 46 + 8 would have earned the 50 SKS badge, on a sum that might be short.
+    expect(facts.badges).toEqual([]);
+    expect(facts.chapters).not.toContain("sks");
   });
 });
 
@@ -267,6 +308,13 @@ describe("the type", () => {
     expect(typeOf({ tasks: weekly("II3160", 4, "17:00", DAY), courses: [course("II3160", 3, 14, 14), course("II3130", 3, 13, 14)] })).toBe("regular");
     // Ten or more, none late, none missed.
     expect(typeOf({ tasks: weekly("II3160", 10, "17:00", DAY) })).toBe("steady");
+  });
+
+  it("asks for 95 in 100 sessions in full, not a figure rounded up to it", () => {
+    const tasks = weekly("II3160", 4, "17:00", DAY);
+    // 35 of 37 is 94.6%, which prints as 95%.
+    expect(typeOf({ tasks, courses: [course("II3160", 3, 18, 19), course("II3130", 3, 17, 18)] })).toBe("own-pace");
+    expect(typeOf({ tasks, courses: [course("II3160", 3, 19, 20), course("II3130", 3, 19, 20)] })).toBe("regular");
   });
 
   it("falls back to a type that fits anyone, and reads as no mark against them", () => {
@@ -312,6 +360,24 @@ describe("badges", () => {
     expect(recap(student({ courses, sksPassed: 138, graduationSks: 144 })).badges).toEqual([{ kind: "graduationSks", sks: 144 }]);
   });
 
+  it("marks an SKS figure only in the Term that reaches it", () => {
+    const courses = [course("II3160", 3), course("II3130", 3)];
+    // Enough SKS to graduate were passed in an earlier Term: nothing new to mark now.
+    expect(kinds({ courses, sksPassed: 150, graduationSks: 144 })).toEqual([]);
+    // One of the two is taken again, so 46 only becomes 49.
+    expect(kinds({ courses, sksPassed: 46, sksNew: 3 })).toEqual([]);
+    // A Term that adds nothing new marks nothing.
+    expect(kinds({ courses, sksPassed: 0, sksNew: 0 })).toEqual([]);
+  });
+
+  it("marks attendance only once SIX has counted enough sessions to mean something", () => {
+    expect(kinds({ courses: [course("II3160", 3, 3, 3)] })).toEqual([]);
+    expect(kinds({ courses: [course("II3160", 3, 14, 14)] })).toEqual(["neverMissed"]);
+    // 95 in 100 with no course at full marks; 35 of 37 only prints as 95%.
+    expect(recap(student({ courses: [course("II3160", 3, 19, 20), course("II3130", 3, 19, 20)] })).badges).toEqual([{ kind: "nearlyAlways", percent: 95 }]);
+    expect(kinds({ courses: [course("II3160", 3, 18, 19), course("II3130", 3, 17, 18)] })).toEqual([]);
+  });
+
   it("shows four at most", () => {
     const facts = recap(
       student({
@@ -353,6 +419,12 @@ describe("which chapters a Student gets", () => {
     const facts = recap(student({ tasks: weekly("II3160", 8, "17:00", 2 * DAY) }));
     expect(facts.chapters).toContain("habit");
     expect(facts.chapters).not.toContain("close");
+  });
+
+  it("leaves the hand-in habit out when every answer was late: there is no usual lead to show", () => {
+    const facts = recap(student({ tasks: weekly("II3160", 8, "17:00", -2 * HOUR) }));
+    expect(facts.deadlines.medianLead).toBeNull();
+    expect(facts.chapters).not.toContain("habit");
   });
 
   it("leaves SKS out for a Student whose program has no curriculum in force", () => {
