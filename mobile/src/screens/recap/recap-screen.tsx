@@ -64,9 +64,12 @@ function Story({ story }: { story: RecapStory }) {
     return () => clearTimeout(timer);
   }, [state, attempt]);
 
-  // The picture is the Student's to send, not the app's to keep: it goes when they leave Kilas.
+  // The picture is the Student's to send, not the app's to keep: the last one goes when Kilas opens again. Not on
+  // leaving: an app it was shared to (a mail draft, say) may only read the file later.
   const term = story.facts.term;
-  useEffect(() => () => forgetPicture(term), [term]);
+  useEffect(() => forgetPicture(term), [term]);
+  /** The share sheet is on its way or open: a second press meanwhile isn't a failed share. */
+  const sharing = useRef(false);
 
   const onMessage = useCallback(
     (raw: string) => {
@@ -75,10 +78,18 @@ function Story({ story }: { story: RecapStory }) {
       else if (action.do === "fail") setState("failed");
       else if (action.do === "close") nav.back();
       else if (action.do === "share") {
+        if (sharing.current) return;
         setProblem(false);
         // Leaving the share sheet without choosing isn't a failure: only a picture that couldn't be drawn, written or handed over.
         if (!action.picture) setProblem(true);
-        else void sharePicture(action.picture, story.facts.term, t("mobile.recap.shareTitle")).catch(() => setProblem(true));
+        else {
+          sharing.current = true;
+          void sharePicture(action.picture, story.facts.term, t("mobile.recap.shareTitle"))
+            .catch(() => setProblem(true))
+            .finally(() => {
+              sharing.current = false;
+            });
+        }
       }
     },
     [nav, story, t],

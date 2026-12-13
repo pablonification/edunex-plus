@@ -27,6 +27,22 @@ interface Bitmap {
   height: number;
 }
 
+/**
+ * Text the picture can carry, whatever was typed: half an emoji (a name cut short somewhere upstream) becomes the
+ * "unknown character" mark, and the few characters XML has no place for are dropped. Without this one odd character
+ * in a course's name would stop the picture from being drawn at all.
+ */
+export function drawable(text: string): string {
+  let out = "";
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0;
+    const half = code >= 0xd800 && code <= 0xdfff;
+    const forbidden = (code < 0x20 && code !== 0x9 && code !== 0xa && code !== 0xd) || code === 0xfffe || code === 0xffff;
+    out += half ? "\ufffd" : forbidden ? "" : ch;
+  }
+  return out;
+}
+
 export interface PosterDrawing {
   /** A whole SVG document, `UNITS` wide, in the picture's 9:16. */
   svg: string;
@@ -130,7 +146,7 @@ function draw(poster: HTMLElement, win: Window): PosterDrawing {
     const cut = style.textOverflow === "ellipsis" && clip.scrollWidth > clip.clientWidth + 1;
     const opacity = opacityOf(el);
     for (const line of lines) {
-      let text = upper ? line.text.toUpperCase() : line.text;
+      let text = drawable(upper ? line.text.toUpperCase() : line.text);
       // A name too long for its row ends in "…" on the poster: cut the same way here.
       if (cut) {
         const room = clip.clientWidth;

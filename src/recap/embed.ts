@@ -7,8 +7,8 @@ import { mountRecap } from "./page";
 import { recapPicture } from "./picture";
 
 /**
- * Whether this web view can draw the page: the newest things its styles lean on (colors in OKLCH, `:has()`), which
- * came with Chrome 111 and Safari 16.4, the oldest the document is built for.
+ * Whether this web view can draw the page: the newest things its styles lean on (colors in OKLCH, `:has()`). On
+ * Android that means Chrome 111, the oldest the document is built for; every iPhone the app runs on has both.
  */
 export function pageCanShow(css: Pick<typeof CSS, "supports"> | undefined): boolean {
   try {

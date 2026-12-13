@@ -3,33 +3,15 @@
 // This is the arithmetic only: no words and no screen. Each chapter says whether there is enough to show, so a
 // thin semester is told short and never padded. Hours and months are ITB's (WIB), whatever the device's clock.
 import type { SixCourse, Task } from "./models";
+import { type DayPart, dayPartOf, RECAP_CHAPTERS, type RecapChapter, type RecapType } from "./recap-names";
 import { submittedAt } from "./tasks";
+
+export * from "./recap-names";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const WIB = 7 * HOUR;
-
-/** The chapters of the story, in the order they are told. A Student gets only the ones with enough behind them. */
-export const RECAP_CHAPTERS = ["cover", "tasks", "top", "months", "habit", "guess", "close", "attendance", "badges", "sks", "type", "share"] as const;
-export type RecapChapter = (typeof RECAP_CHAPTERS)[number];
-
-/** The six types, most telling first: the first whose sign shows wins, and the last fits everyone. */
-export const RECAP_TYPES = ["night", "racer", "early", "regular", "steady", "own-pace"] as const;
-export type RecapType = (typeof RECAP_TYPES)[number];
-
-/**
- * The parts of the day an answer can go in, each from its first hour up to (not including) its last: morning,
- * afternoon, evening, late night. Morning starts at 04:00, so an answer sent on waking early isn't read as a
- * night that never ended.
- */
-export const DAY_PARTS = [
-  [4, 12],
-  [12, 18],
-  [18, 22],
-  [22, 4],
-] as const;
-export type DayPart = 0 | 1 | 2 | 3;
 
 /**
  * Something the Student earned this term. Only what happened: a badge is never handed out to fill a row. The
@@ -163,12 +145,6 @@ const wibParts = (ms: number) => {
 
 /** By course code, the same on every device whatever its language. */
 const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-
-/** The part of the day an hour (0 to 23) falls in. */
-export const dayPartOf = (hour: number): DayPart => {
-  const part = DAY_PARTS.findIndex(([from, to]) => (from < to ? hour >= from && hour < to : hour >= from || hour < to));
-  return part as DayPart;
-};
 
 /** A share as a whole percent that never rounds a miss away (223 of 224 is 99, not 100) or a presence to nothing. */
 const wholePercent = (part: number, whole: number) => (part === whole ? 100 : part === 0 ? 0 : Math.min(99, Math.max(1, Math.round((100 * part) / whole))));

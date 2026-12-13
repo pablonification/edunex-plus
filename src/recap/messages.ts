@@ -1,7 +1,7 @@
 // What Kilas, shown as a document inside a host, says to that host: one small JSON message each time. No DOM and
 // nothing of a host here: the page writes them (./embed.ts) and the host reads them with `readPageMessage`, which
 // lets through only what a message may hold, whatever the page sent.
-import { RECAP_CHAPTERS, type RecapChapter } from "../core/recap";
+import { RECAP_CHAPTERS, type RecapChapter } from "../core/recap-names";
 
 export type PageMessage =
   /** The story is on screen. */

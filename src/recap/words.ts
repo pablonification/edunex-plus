@@ -2,7 +2,7 @@
 // a screen. "SKS" and "IPK" stay as they are. A Line is a sentence whose strong parts (a course code, a count) are
 // marked, for the page to set in bold.
 import type { DayPart, Recap, RecapBadge, RecapType } from "../core/recap";
-import { DAY_PARTS, RECAP_TYPES } from "../core/recap";
+import { DAY_PARTS, RECAP_TYPES } from "../core/recap-names";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

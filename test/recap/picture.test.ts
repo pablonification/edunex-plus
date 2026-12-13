@@ -5,7 +5,7 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { STUDENTS, storyOf } from "../../src/recap/dev/students";
 import { mountRecap } from "../../src/recap/page";
-import { PICTURE_HEIGHT, PICTURE_WIDTH, posterDrawing } from "../../src/recap/picture";
+import { drawable, PICTURE_HEIGHT, PICTURE_WIDTH, posterDrawing } from "../../src/recap/picture";
 import type { RecapStory } from "../../src/recap/story";
 
 beforeAll(() => {
@@ -70,5 +70,24 @@ describe("the picture's drawing", () => {
     const before = poster?.getAttribute("style");
     posterDrawing(root);
     expect(poster?.getAttribute("style")).toBe(before);
+  });
+});
+
+describe("a name the picture couldn't carry as typed", () => {
+  it("loses only what can't be drawn: half an emoji, and characters XML has no place for", () => {
+    expect(drawable("Kalkulus \ud83d")).toBe("Kalkulus \ufffd");
+    expect(drawable("\udc00Fisika")).toBe("\ufffdFisika");
+    expect(drawable("Fisika\u0001 Dasar\ufffe")).toBe("Fisika Dasar");
+    // Whole characters stay as they are: an emoji, a family of them joined, a flag, a tab.
+    for (const whole of ["Kimia 🧪", "👨‍👩‍👧‍👦", "🇮🇩", "a\tb"]) expect(drawable(whole)).toBe(whole);
+  });
+
+  it("still gives a picture for a course named with one", () => {
+    const story = raka();
+    story.courses = story.courses.map((course, i) => (i === 0 ? { ...course, name: `Kalkulus \ud83d\u0001 ${course.name}` } : course));
+    const svg = drawn(story);
+    // The picture travels as an address: text that isn't whole can't be written into one.
+    expect(() => encodeURIComponent(svg)).not.toThrow();
+    expect([...svg].some((ch) => (ch.codePointAt(0) ?? 0) < 0x20 && !"\t\n\r".includes(ch))).toBe(false);
   });
 });

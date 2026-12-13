@@ -1,6 +1,6 @@
 // 5 · the hour you hand in: a guess first, then the 24 hours as a dial, midnight at the top, with the verdict
 // turning slowly round it.
-import { type DayPart, dayPartOf } from "../../core/recap";
+import { type DayPart, dayPartOf } from "../../core/recap-names";
 import { find, slide, type Tone } from "../dom";
 import { rng } from "../seeded";
 import type { View } from "../view";
