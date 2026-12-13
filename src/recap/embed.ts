@@ -6,6 +6,18 @@ import type { PageMessage } from "./messages";
 import { mountRecap } from "./page";
 import { recapPicture } from "./picture";
 
+/**
+ * Whether this web view can draw the page: the newest things its styles lean on (colors in OKLCH, `:has()`), which
+ * came with Chrome 111 and Safari 16.4, the oldest the document is built for.
+ */
+export function pageCanShow(css: Pick<typeof CSS, "supports"> | undefined): boolean {
+  try {
+    return !!css && css.supports("color", "oklch(50% 0.1 0)") && css.supports("selector(:has(a))");
+  } catch {
+    return false;
+  }
+}
+
 export interface RecapTransport {
   send(message: PageMessage): void;
 }

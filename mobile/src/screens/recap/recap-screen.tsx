@@ -13,7 +13,7 @@
 import { NavigationBar } from "expo-navigation-bar";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type Translate, useT } from "../../../../src/app/i18n";
 import { useRecapStory } from "../../../../src/app/recap";
@@ -33,7 +33,7 @@ import { space, useTheme } from "../../ui/theme";
 import { TopBar } from "../../ui/top-bar";
 import { RECAP_COLORS } from "./colors";
 import { RECAP_BASE, RECAP_OPEN_LIMIT, recapAction, recapMayLoad } from "./logic";
-import { sharePicture } from "./share";
+import { forgetPicture, sharePicture } from "./share";
 
 export function RecapScreen() {
   const told = useRecapStory();
@@ -63,6 +63,10 @@ function Story({ story }: { story: RecapStory }) {
     const timer = setTimeout(() => setState("failed"), RECAP_OPEN_LIMIT);
     return () => clearTimeout(timer);
   }, [state, attempt]);
+
+  // The picture is the Student's to send, not the app's to keep: it goes when they leave Kilas.
+  const term = story.facts.term;
+  useEffect(() => () => forgetPicture(term), [term]);
 
   const onMessage = useCallback(
     (raw: string) => {
@@ -126,7 +130,9 @@ function Story({ story }: { story: RecapStory }) {
           thirdPartyCookiesEnabled={false}
           sharedCookiesEnabled={false}
           cacheEnabled={false}
-          incognito
+          // A private store of its own, on the iPhone only: on Android this switch empties the cookies of every web
+          // view in the app, the sign-in ones too, and the Student would be asked to sign in again.
+          incognito={Platform.OS === "ios"}
           geolocationEnabled={false}
           mixedContentMode="never"
           allowsLinkPreview={false}

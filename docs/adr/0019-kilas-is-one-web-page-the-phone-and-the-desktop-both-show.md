@@ -49,5 +49,6 @@ it runs it must not be able to reach the web, the phone's files or the app's ses
 - The page can't be seen in the phone's tests (they draw no web view). It is proven in headless Chrome
   with a stand-in for the web view (`mobile/qa/recap-document.mjs`, `mobile/qa/recap-picture.mjs`), and
   on a real phone by hand.
-- A web view older than the page needs (Chrome 111, Safari 16.4) never says it is ready: after ten
-  seconds the screen says Kilas couldn't open.
+- A web view older than the page needs (Chrome 111, Safari 16.4) is told apart by the page itself, which
+  says it failed instead of drawing a broken card; one that says nothing at all for ten seconds is
+  treated the same. Either way the screen says Kilas couldn't open.

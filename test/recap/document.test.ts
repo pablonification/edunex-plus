@@ -9,7 +9,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { RECAP_CHAPTERS } from "../../src/core/recap";
 import { STUDENTS, storyOf } from "../../src/recap/dev/students";
 import { readStory, STORY_ID, STORY_SLOT, storyJson, withStory } from "../../src/recap/document";
-import { embedRecap } from "../../src/recap/embed";
+import { embedRecap, pageCanShow } from "../../src/recap/embed";
 import { type PageMessage, readPageMessage, writePageMessage } from "../../src/recap/messages";
 import type { RecapStory } from "../../src/recap/story";
 
@@ -44,8 +44,10 @@ function hostile(): RecapStory {
 }
 const part = (tag: "script" | "style", html: string) => [...html.matchAll(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, "g"))].map((m) => m[1]);
 /** Shows a document in the test's window, with a bridge that keeps what the page says to its host. */
-function show(html: string): PageMessage[] {
+function show(html: string, modern = true): PageMessage[] {
   const said: PageMessage[] = [];
+  // The pretend browser knows no CSS.supports: it answers as a web view new enough for the page would, or too old.
+  Object.defineProperty(window, "CSS", { configurable: true, value: { supports: () => modern } });
   window.ReactNativeWebView = {
     postMessage(message) {
       const read = readPageMessage(message);
@@ -177,5 +179,26 @@ describe("what the page asks of its host", () => {
       {},
     ])
       expect(readPageMessage(raw)).toBeNull();
+  });
+});
+
+describe("a web view too old for the page", () => {
+  it("is told it failed, with no card drawn", () => {
+    expect(show(withStory(page, raka()), false)).toEqual([{ type: "failed" }]);
+    expect(document.getElementById("recap")?.childElementCount).toBe(0);
+    // The same document in a web view new enough is drawn.
+    expect(show(withStory(page, raka()))).toEqual([{ type: "ready" }]);
+    expect(document.getElementById("recap")?.childElementCount).toBeGreaterThan(0);
+  });
+
+  const supports = (known: string[]) =>
+    ({ supports: (a: string, b?: string) => known.includes(b === undefined ? a : `${a}: ${b}`) }) as Pick<typeof CSS, "supports">;
+
+  it("is told apart by what the page's styles lean on", () => {
+    expect(pageCanShow(supports(["color: oklch(50% 0.1 0)", "selector(:has(a))"]))).toBe(true);
+    // Chrome 110 has :has() and no OKLCH; an older Safari the other way round.
+    expect(pageCanShow(supports(["selector(:has(a))"]))).toBe(false);
+    expect(pageCanShow(supports(["color: oklch(50% 0.1 0)"]))).toBe(false);
+    expect(pageCanShow(undefined)).toBe(false);
   });
 });

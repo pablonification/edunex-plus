@@ -21,7 +21,8 @@ export interface RecapSeasonInput {
 
 /**
  * Whether Kilas is offered now. By ITB's calendar: from the last week of lectures (six days before the Term's last
- * lecture day) until the next Term's first lecture day; without that day, for sixteen weeks after the last lecture.
+ * lecture day) until the next Term's first lecture day at the latest (`term` is SIX's current Term, so the way in
+ * goes as soon as SIX moves on to the next one); without that day, for sixteen weeks after the last lecture.
  * Where the calendar has no last lecture day for the Term: once the Term is twelve weeks old, counted from its first
  * lecture day, else from its first Task. With none of these, not yet. Whether there is anything to tell is another
  * question (src/core/recap-story.ts `recapTells`): the way in asks both.

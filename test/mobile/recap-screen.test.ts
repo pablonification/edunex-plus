@@ -120,7 +120,8 @@ describe("the screen's web view", () => {
       "allowsBackForwardNavigationGestures",
     ])
       expect(prop(off)?.[1], off).toBe("false");
-    expect(prop("incognito")).not.toBeNull();
+    // Private mode on the iPhone only: on Android it would empty every web view's cookies, the sign-in ones too.
+    expect(screen).toContain('incognito={Platform.OS === "ios"}');
     expect(prop("mixedContentMode")?.[2]).toBe("never");
     // The page is drawn to a fixed size: the phone's font size doesn't scale it out of its card.
     expect(prop("textZoom")?.[1]).toBe("100");

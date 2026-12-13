@@ -55,13 +55,18 @@ const passes = (grade: string | null): boolean => isLetterGrade(grade) && grade 
  * taken out of "before" and stays in "added", so the story says the same on both days. Which courses SIX's figure
  * counts is read from the page the figure came from (its graduation progress; without it the figure is the app's own
  * sum of the transcript, so from the transcript). A failed course adds none. Null where the saved data can't tell: no
- * passed figure, no Term, or a course the transcript shows passed this Term that the progress page doesn't list.
+ * passed figure, no Term, a record that is of another Term than the story (`storyTerm`) or has none of the Term's
+ * courses yet (its "passed" may already count them), or a course the transcript shows passed this Term that the
+ * progress page doesn't list.
  */
-export function recapSks(record: StudentRecord | undefined): { passed: number | null; added: number | null; target: number | null } {
+export function recapSks(
+  record: StudentRecord | undefined,
+  storyTerm: string | undefined = record?.term ?? undefined,
+): { passed: number | null; added: number | null; target: number | null } {
   const target = record?.curriculum?.graduationSks ?? null;
   const total = record ? passedSks(record) : null;
   const term = record?.term ?? null;
-  if (!record || total === null || term === null) return { passed: null, added: null, target };
+  if (!record || total === null || term === null || term !== storyTerm || !record.thisTerm.length) return { passed: null, added: null, target };
 
   const passedEarlier = new Set(
     (record.transcript?.terms ?? []).filter((t) => t.term !== term).flatMap((t) => t.courses.filter((c) => passes(c.grade)).map((c) => c.code)),
@@ -107,7 +112,7 @@ export function recapInput(sources: RecapSources): RecapInput | null {
   if (!term || !courses) return null;
   const pages = termPages(term, sources.edunex);
   const mine = courses.filter((c, i) => (c.inSix || !c.edunex || pages.has(c.edunex.courseId)) && courses.findIndex((o) => o.code === c.code) === i);
-  const sks = recapSks(sources.record);
+  const sks = recapSks(sources.record, term);
   return {
     term,
     now: sources.now,

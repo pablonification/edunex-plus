@@ -134,7 +134,10 @@ function draw(poster: HTMLElement, win: Window): PosterDrawing {
       // A name too long for its row ends in "…" on the poster: cut the same way here.
       if (cut) {
         const room = clip.clientWidth;
-        while (text.length > 1 && widthOf(`${text}…`) > room) text = text.slice(0, -1).trimEnd();
+        // By whole characters: half an emoji is no text, and the picture's address can't carry it.
+        const letters = Array.from(text);
+        while (letters.length > 1 && widthOf(`${letters.join("")}…`) > room) letters.pop();
+        text = letters.join("").trimEnd();
         text = `${text}…`;
       }
       const box = boxOf(el, line.rect);

@@ -149,6 +149,17 @@ describe("the SKS before the Term and what it adds", () => {
     expect(recapSks(unlisted)).toEqual({ passed: null, added: null, target: null });
     expect(recapSks(undefined)).toEqual({ passed: null, added: null, target: null });
   });
+
+  it("gives no figure for another Term than the story's, or before the Term's courses are read", () => {
+    const record = recordOf(transcript({ ...EARLIER, [TERM]: [row("IF2110", 3, null)] }), progress(36, earlierRows));
+    expect(recapSks(record, TERM)).toEqual({ passed: 36, added: 3, target: null });
+    // The record has moved on to the next Term: its "passed" may count the Term the story is of.
+    expect(recapSks(record, "2025-2")).toEqual({ passed: null, added: null, target: null });
+    // The transcript is read, the Term's courses aren't yet: "adds 0" would be a guess.
+    const bare = recordOf(transcript(EARLIER), progress(36, earlierRows));
+    expect(bare.thisTerm).toEqual([]);
+    expect(recapSks(bare, TERM)).toEqual({ passed: null, added: null, target: null });
+  });
 });
 
 // ------------------------------------------------------------ the story
