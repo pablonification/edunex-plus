@@ -116,6 +116,8 @@ describe("the story in the window", () => {
     }
     expect(chapter()).toBe("cover");
     await screen!.key("Escape");
+    // Escape closed the search, and only the search.
+    expect(document.querySelector("[role=dialog] input")).toBeNull();
     expect(page()).not.toBeNull();
   });
 

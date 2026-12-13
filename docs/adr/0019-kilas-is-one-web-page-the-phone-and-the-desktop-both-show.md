@@ -49,7 +49,7 @@ it runs it must not be able to reach the web, the phone's files or the app's ses
   it where the Student chooses in the system's save dialog. The window may not write files or fill
   the clipboard itself, so it hands the PNG over the bridge (`recap.copyPicture`, `recap.savePicture`
   in `src/core/actions/recap.ts`). The main process (`src/desktop/handlers/recap.ts`) takes only a
-  `data:image/png;base64,` address of a capped size whose bytes really are a PNG, builds the file's
+  `data:image/png;base64,` address of a capped size whose bytes start as a PNG's do (its signature and header), builds the file's
   name itself from the Term ("kilas-2026-1.png": the window names no place), offers Downloads, and
   writes only where the dialog said.
 - **The page stays English only, and silent.** The app's words around it (the card on Beranda, what

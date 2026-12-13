@@ -271,6 +271,11 @@ export function openRecap(root: HTMLElement, story: RecapStory, host: RecapHost 
   const onKey = (event: KeyboardEvent) => {
     const from = event.target instanceof win.Node ? event.target : null;
     if (from && from !== doc.body && from !== doc.documentElement && from !== doc && !root.contains(from)) return;
+    // A key held with ⌘, Ctrl or Alt is a shortcut of the window or the system, not a step in the story.
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    // Space on a button presses that button, as everywhere: it turns the chapter only from the card itself.
+    const onButton = from instanceof win.Element && from.closest("button, a, input, select, textarea, [role=button]") !== null;
+    if (event.key === " " && onButton) return;
     if (["ArrowDown", "ArrowRight", "PageDown", " "].includes(event.key)) {
       event.preventDefault();
       advance();

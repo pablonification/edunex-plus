@@ -353,6 +353,27 @@ describe("what the page asks of its host", () => {
     expect(host.close).toHaveBeenCalledTimes(1);
   });
 
+  it("leaves Space to a button it is pressed on, and shortcuts to the window", () => {
+    const opened = open(storyOf(student("raka")), { close: vi.fn() });
+    const press = (from: Element, init: KeyboardEventInit) => {
+      const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
+      from.dispatchEvent(event);
+      return event;
+    };
+    const close = root.querySelector<HTMLElement>('[data-act="close"]');
+    expect(close).not.toBeNull();
+    // Space on the close button is the button's (the browser presses it): the chapter doesn't turn under it.
+    expect(press(close as HTMLElement, { key: " " }).defaultPrevented).toBe(false);
+    expect(opened.current()).toBe("cover");
+    // ⌘, Ctrl or Alt with an arrow is somebody's shortcut.
+    for (const held of [{ metaKey: true }, { ctrlKey: true }, { altKey: true }])
+      expect(press(root, { key: "ArrowDown", ...held }).defaultPrevented).toBe(false);
+    expect(opened.current()).toBe("cover");
+    // On the card itself, Space still turns the chapter.
+    press(root, { key: " " });
+    expect(opened.current()).not.toBe("cover");
+  });
+
   it("says nothing was shared when there is no host, and offers no way to close", () => {
     const opened = open(storyOf(student("raka")));
     expect(root.querySelector('[data-act="close"]')).toBeNull();

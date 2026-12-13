@@ -137,6 +137,13 @@ describe("Save image", () => {
     expect(await fs.readdir(system.downloads)).toEqual(["semesterku.png"]);
   });
 
+  it("says it failed when the file can't be written where the Student chose", async () => {
+    // A folder that isn't there stands in for a full disk or a place that can't be written to.
+    system.choose = () => path.join(system.downloads, "no-such-folder", "kilas.png");
+    await expect(handlers()["recap.savePicture"]({ term: "2026-1", picture: PICTURE })).rejects.toThrow();
+    expect(await fs.readdir(system.downloads)).toEqual([]);
+  });
+
   it("writes nothing when the Student closes the dialog", async () => {
     system.choose = () => null;
     expect(await handlers()["recap.savePicture"]({ term: "2026-1", picture: PICTURE })).toEqual({ file: null });

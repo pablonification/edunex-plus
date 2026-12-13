@@ -23,6 +23,7 @@ import { Button } from "../ui/controls";
 import { EmptyState } from "../ui/display";
 import { Icons } from "../ui/icons";
 import { Page, PageHeader } from "../ui/layout";
+import { pauseUnseen } from "../ui/motion/visible";
 import { toast } from "../ui/overlays";
 
 export function RecapScreen() {
@@ -85,9 +86,12 @@ function Story({ story }: { story: RecapStory }) {
     el.focus({ preventScroll: true });
     return remove;
   }, [story]);
+  // The story moves on its own (docs/design-system.md names it as an exception): like every loop in the window, it
+  // rests while the window is hidden.
+  useLayoutEffect(() => pauseUnseen(root.current), []);
 
   // The story is one stage, not a text to scroll: named for a screen reader, and the keyboard's place while it shows.
-  return <section ref={root} tabIndex={-1} aria-label={t("mobile.recap.title")} data-recap="" className="h-full outline-none" />;
+  return <section ref={root} tabIndex={-1} aria-label={t("mobile.recap.title")} data-recap="" data-loop="" className="h-full outline-none" />;
 }
 
 type Why = Extract<RecapStoryResult, { kind: "none" }>["why"];
