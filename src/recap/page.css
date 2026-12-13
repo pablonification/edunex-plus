@@ -105,7 +105,13 @@
     cursor: pointer;
     touch-action: none;
   }
+  /* On a phone the card is placed from the middle, so one drawn wider or taller than the screen (a phone under 400
+     wide, before it is scaled down) still ends up centered and whole. */
   &.phone .stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    margin: calc(var(--sh) / -2) 0 0 -200px;
     border-radius: 0;
     box-shadow: none;
   }

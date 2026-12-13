@@ -366,3 +366,40 @@ describe("taking the page away", () => {
     expect(root.children).toHaveLength(0);
   });
 });
+
+describe("fitting a phone's screen", () => {
+  /** The page in an element of this size (the pretend browser lays nothing out, so the size is given). */
+  function sized(width: number, height: number) {
+    root = document.body.appendChild(document.createElement("div"));
+    Object.defineProperty(root, "clientWidth", { value: width });
+    Object.defineProperty(root, "clientHeight", { value: height });
+    player = openRecap(root, storyOf(student("raka")), {}, { still: true });
+    return { scale: Number(root.style.getPropertyValue("--s")), card: Number.parseFloat(root.style.getPropertyValue("--sh")) };
+  }
+
+  it("fills the width, the card as tall as the screen", () => {
+    expect(sized(400, 712)).toEqual({ scale: 1, card: 712 });
+    expect(sized(360, 760)).toMatchObject({ scale: 0.9 });
+    expect(sized(412, 846).card).toBeCloseTo(846 / 1.03, 0);
+    expect(root.classList.contains("phone")).toBe(true);
+  });
+
+  it("a short screen gets the shorter card, never under 640", () => {
+    expect(sized(400, 640)).toEqual({ scale: 1, card: 640 });
+  });
+
+  it("a screen squatter than the shortest card shows it whole, scaled to its height", () => {
+    const { scale, card } = sized(360, 568);
+    expect(card).toBe(640);
+    expect(scale).toBeCloseTo(568 / 640, 4);
+    expect(400 * scale).toBeLessThanOrEqual(360);
+    expect(card * scale).toBeLessThanOrEqual(568 + 0.01);
+  });
+
+  it("the cover's strip of covers moves out of the words' way on a shorter card", () => {
+    sized(400, 640);
+    const strip = root.querySelector<HTMLElement>(".slide[data-id=cover] .strip");
+    expect(strip?.style.top).toBe("64px");
+    expect(strip?.style.transform).toBe("rotate(-7deg) scale(0.800)");
+  });
+});

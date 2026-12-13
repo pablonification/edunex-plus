@@ -1,6 +1,6 @@
 // 0 · cover: a strip of covers, the name set as a poster, and who made it.
 import { LOGO, PARTNER, tiles } from "../art";
-import { esc, slide, type Tone } from "../dom";
+import { esc, find, slide, type Tone } from "../dom";
 import type { View } from "../view";
 import { say } from "../words";
 import { BACKDROP, type Chapter } from "./chapter";
@@ -25,5 +25,12 @@ export function cover(v: View): Chapter {
       </div>
     </div>`,
   );
-  return { id: "cover", el, tone };
+  // On a shorter card the words come up towards the strip of covers: it moves up and draws smaller, out of their way.
+  const strip = find(el, ".strip");
+  const layout = (short: number) => {
+    strip.style.top = `${104 - Math.round(short * 0.55)}px`;
+    strip.style.transform = `rotate(-7deg) scale(${(1 - Math.min(short, 72) / 360).toFixed(3)})`;
+  };
+  layout(0);
+  return { id: "cover", el, tone, layout };
 }

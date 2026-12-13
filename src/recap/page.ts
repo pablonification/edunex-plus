@@ -215,13 +215,14 @@ export function openRecap(root: HTMLElement, story: RecapStory, host: RecapHost 
     }
   }
   // Fit the card to its element: a framed card where there is room, the whole of it on a phone. A short phone gets a
-  // shorter card, and the charts that can give up some height are drawn again for it.
+  // shorter card, and the charts that can give up some height are drawn again for it. The card is never shorter than
+  // 640: a screen squatter than that shows it whole and narrower, with room at its sides, never cut at its foot.
   let short = 0;
   function fitCard() {
     const w = root.clientWidth || 400;
     const h = root.clientHeight || 712;
     const phone = w < 520;
-    const s = phone ? w / 400 : Math.min((w - 180) / 400, (h - 76) / 712, 1.4);
+    const s = phone ? Math.min(w / 400, h / 640) : Math.min((w - 180) / 400, (h - 76) / 712, 1.4);
     const height = phone ? Math.max(640, h / s) : 712;
     root.classList.toggle("phone", phone);
     root.style.setProperty("--s", s.toFixed(4));
