@@ -217,9 +217,9 @@ describe("month by month", () => {
       }),
     );
     expect(facts.months).toEqual([
-      { year: 2026, month: 8, count: 1, top: { code: "II3160", count: 1 } },
+      { year: 2026, month: 8, count: 1, top: { code: "II3160", count: 1, tied: 0 } },
       { year: 2026, month: 9, count: 0, top: null },
-      { year: 2026, month: 10, count: 3, top: { code: "II3130", count: 2 } },
+      { year: 2026, month: 10, count: 3, top: { code: "II3130", count: 2, tied: 0 } },
     ]);
   });
 
@@ -238,9 +238,10 @@ describe("month by month", () => {
     expect(december.months.map((m) => m.month)).toEqual([12]);
   });
 
-  it("names no course for a month where two tie for the most", () => {
-    const facts = recap(student({ tasks: [handedIn("II3160", "2026-10-05T23:59", HOUR), handedIn("II3130", "2026-10-06T23:59", HOUR)] }));
-    expect(facts.months).toEqual([{ year: 2026, month: 10, count: 2, top: null }]);
+  it("says when the course it names for a month wasn't alone at the top", () => {
+    const tasks = [handedIn("II3160", "2026-10-05T23:59", HOUR), handedIn("II3130", "2026-10-06T23:59", HOUR), handedIn("KU2071", "2026-10-07T23:59", HOUR)];
+    // Three courses with one Task each: the first by code is named, with the two that asked as much.
+    expect(recap(student({ tasks })).months).toEqual([{ year: 2026, month: 10, count: 3, top: { code: "II3130", count: 1, tied: 2 } }]);
   });
 
   it("keeps the five latest months, across a new year", () => {

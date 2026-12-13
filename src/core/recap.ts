@@ -119,9 +119,10 @@ export interface Recap {
   };
   /**
    * The latest months with a deadline in them (five at most, oldest first) and the course that asked the most
-   * in each: null in a month with no Task, and where two courses tie.
+   * in each: null in a month with no Task. `tied` is how many other courses asked just as much that month (the
+   * one named is then the first by code), so the words can say it wasn't alone.
    */
-  months: { year: number; month: number; count: number; top: { code: string; count: number } | null }[];
+  months: { year: number; month: number; count: number; top: { code: string; count: number; tied: number } | null }[];
   attendance: {
     /** A row per course SIX has a count for. Which Class session was missed isn't known, so nothing here says. */
     rows: { code: string; attended: number; held: number }[];
@@ -257,13 +258,12 @@ export function recap(input: RecapInput): Recap {
   if (keys.length) {
     const last = keys[keys.length - 1];
     for (let key = Math.max(keys[0], last - 4); key <= last; key++) {
-      const ranked = [...(byMonth.get(key) ?? [])].sort((a, b) => b[1] - a[1]);
-      const alone = ranked.length > 0 && ranked[0][1] > (ranked[1]?.[1] ?? 0);
+      const ranked = [...(byMonth.get(key) ?? [])].sort((a, b) => b[1] - a[1] || byCode(a[0], b[0]));
       months.push({
         year: Math.floor(key / 12),
         month: (key % 12) + 1,
         count: ranked.reduce((sum, [, count]) => sum + count, 0),
-        top: alone ? { code: ranked[0][0], count: ranked[0][1] } : null,
+        top: ranked.length ? { code: ranked[0][0], count: ranked[0][1], tied: ranked.filter(([, count]) => count === ranked[0][1]).length - 1 } : null,
       });
     }
   }
