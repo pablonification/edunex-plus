@@ -59,6 +59,9 @@
   font-family: var(--recap-font);
   overflow: hidden;
   display: grid;
+  /* One cell exactly the page's size: a card drawn taller than the page (before it is scaled down to fit) is then
+     centered on it, not hung from its top. */
+  grid-template: 100% / 100%;
   place-items: center;
   transition:
     --recap-amb1 0.9s ease,

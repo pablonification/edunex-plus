@@ -57,6 +57,7 @@ const PlanScreen = later(() => import("../screens/plan").then((screen) => screen
 const CourseScreen = later(() => import("../screens/course").then((screen) => screen.CourseScreen));
 const TaskScreen = later(() => import("../screens/tasks").then((screen) => screen.TaskScreen));
 const ExamScreen = later(() => import("../screens/exam").then((screen) => screen.ExamScreen));
+const RecapScreen = later(() => import("../screens/recap").then((screen) => screen.RecapScreen));
 // What opens over the screen: Settings, quick search, the guide, the first-run scan and "Laporkan masalah".
 const SettingsDialog = later(() => import("./settings").then((dialog) => dialog.SettingsDialog));
 const SearchPalette = later(() => import("./search").then((dialog) => dialog.SearchPalette));
@@ -74,6 +75,7 @@ const SCREENS: Record<Route["screen"], { loaded(): boolean } | null> = {
   presence: PresenceScreen,
   grades: GradesScreen,
   plan: PlanScreen,
+  recap: RecapScreen,
 };
 /** Beranda comes with the window; any other screen once its code is in. */
 const drawsAtOnce = (route: Route) => SCREENS[route.screen]?.loaded() ?? true;
@@ -370,6 +372,8 @@ function CurrentScreen({ route }: { route: Route }) {
       return <GradesScreen />;
     case "plan":
       return <PlanScreen tab={route.tab} />;
+    case "recap":
+      return <RecapScreen />;
   }
 }
 
@@ -464,7 +468,7 @@ function Sidebar({ onSettings }: { onSettings: (at?: "courseColors" | null) => v
         : null;
   const courseReady = isBuilt({ screen: "course", code: "" });
   const items: NavItem[] = [
-    { screen: "home", label: "nav.home", Icon: Icons.Home, badge: null },
+    { screen: "home", label: "nav.home", Icon: Icons.Home, badge: null, owns: ["recap"] },
     { screen: "tasks", label: "nav.tasks", Icon: Icons.ListChecks, badge: useTasksBadge(), owns: ["task", "exam"] },
     { screen: "schedule", label: "nav.schedule", Icon: Icons.Calendar, badge: null },
     { screen: "presence", label: "nav.presence", Icon: Icons.Hand, badge: usePresenceBadge() },
@@ -640,6 +644,8 @@ function useBackLabel(previous: Route | null): string {
       return t("nav.task");
     case "exam":
       return t("nav.exam");
+    case "recap":
+      return t("mobile.recap.title");
     default:
       return t(`nav.${previous.screen}`);
   }
@@ -650,7 +656,7 @@ function TopBar({ onSearch }: { onSearch: () => void }) {
   const t = useT();
   const { route, back, canGoBack, previous } = useNav();
   const backLabel = useBackLabel(previous);
-  const detail = route.screen === "task" || route.screen === "exam" || route.screen === "course";
+  const detail = route.screen === "task" || route.screen === "exam" || route.screen === "course" || route.screen === "recap";
   return (
     // It moves the window, and keeps clear of Windows' window buttons at its right end.
     <header className="drag flex h-(--title-bar) shrink-0 items-center gap-3 border-b border-line pr-[calc(--spacing(5)+var(--window-controls))] pl-5 select-none">

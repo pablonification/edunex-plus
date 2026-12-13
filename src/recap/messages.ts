@@ -22,6 +22,8 @@ export type PageMessage =
 const PNG = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/;
 const PICTURE_LIMIT = 16_000_000;
 export const isPicture = (value: unknown): value is string => typeof value === "string" && value.length <= PICTURE_LIMIT && PNG.test(value);
+/** The picture's file name, wherever a host saves it: the Term in it, and nothing of the Student. */
+export const pictureFileName = (term: string): string => `kilas-${term.replace(/[^0-9A-Za-z]+/g, "-") || "semester"}.png`;
 /** The picture's bytes as base64, for a host to write to a file. */
 export const pictureBase64 = (picture: string): string => picture.slice(picture.indexOf(",") + 1);
 

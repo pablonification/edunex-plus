@@ -1,6 +1,7 @@
 // Kilas inside a host's web view: reads the story the host put in the document (./document.ts), tells it, and turns
 // what the page asks of its host (./story.ts RecapHost) into messages (./messages.ts). How a message travels is the
-// host's: the phone's web view has one way (./embed-webview.ts), the window will have another.
+// host's: the phone's web view has one way (./embed-webview.ts). The desktop window doesn't come through here: it
+// builds the page straight into its own screen (src/app/screens/recap.tsx).
 import { readStory, STORY_ID } from "./document";
 import type { PageMessage } from "./messages";
 import { mountRecap } from "./page";

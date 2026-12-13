@@ -265,7 +265,12 @@ export function openRecap(root: HTMLElement, story: RecapStory, host: RecapHost 
     wheelLock = true;
     (event.deltaY > 0 ? advance : back)();
   };
+  // The keys are the page's while the keyboard is in it, or nowhere in particular. Inside a window with more than
+  // the page in it (a search box, a dialog open over the story), a key pressed there is that part's own.
+  const doc = root.ownerDocument;
   const onKey = (event: KeyboardEvent) => {
+    const from = event.target instanceof win.Node ? event.target : null;
+    if (from && from !== doc.body && from !== doc.documentElement && from !== doc && !root.contains(from)) return;
     if (["ArrowDown", "ArrowRight", "PageDown", " "].includes(event.key)) {
       event.preventDefault();
       advance();

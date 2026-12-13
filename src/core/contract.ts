@@ -8,6 +8,7 @@ import { coreActions } from "./actions/core";
 import { coursePageActions } from "./actions/course-page";
 import { filesActions } from "./actions/files";
 import { phoneActions } from "./actions/phone";
+import { recapActions } from "./actions/recap";
 import { reportActions } from "./actions/report";
 import { scheduleActions } from "./actions/schedule";
 import { sixActions } from "./actions/six";
@@ -40,6 +41,7 @@ export const Actions = {
   ...updatesActions,
   ...scheduleActions,
   ...phoneActions,
+  ...recapActions,
   ...reportActions,
   ...usageActions,
 } as const satisfies Record<string, { input: z.ZodType; output: z.ZodType }>;

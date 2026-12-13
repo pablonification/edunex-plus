@@ -3,6 +3,13 @@
 import type { Entry } from "./entry";
 
 export const homeStrings = {
+  // Kilas, the semester recap, in the window: what a toast says after "Share" (the picture is copied, a computer
+  // has no share sheet) and when the picture couldn't be copied or saved. The card, the title and what stands in
+  // for the story are the phone's words too (mobile.recap.*). A saved picture says "pdf.savedAs".
+  "recap.copied": { id: "Gambar disalin. Tempel di mana saja.", en: "Picture copied. Paste it anywhere." },
+  "recap.copyFailed": { id: "Gambar tidak bisa disalin. Coba lagi.", en: "The picture couldn't be copied. Try again." },
+  "recap.saveFailed": { id: "Gambar tidak bisa disimpan. Coba lagi.", en: "The picture couldn't be saved. Try again." },
+
   // The ITB calendar's next exam week, beside the greeting: how soon, the date in its tooltip
   "home.utsIn": { id: "UTS {count} hari lagi", en: { one: "UTS in {count} day", other: "UTS in {count} days" } },
   "home.uasIn": { id: "UAS {count} hari lagi", en: { one: "UAS in {count} day", other: "UAS in {count} days" } },

@@ -14,6 +14,7 @@ const SCREENS: Readonly<Record<Route["screen"], boolean>> = {
   presence: true,
   grades: true,
   plan: true,
+  recap: true,
 };
 
 /** Rencana studi's tabs, in their order. */

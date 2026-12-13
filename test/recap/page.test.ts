@@ -329,6 +329,30 @@ describe("what the page asks of its host", () => {
     expect(root.querySelector(".toast")?.classList.contains("on")).toBe(false);
   });
 
+  it("keeps its keys to itself: one pressed in another part of the window (a search box over the story) is that part's", () => {
+    const host = { close: vi.fn() };
+    const opened = open(storyOf(student("raka")), host);
+    const box = document.body.appendChild(document.createElement("input"));
+    const press = (from: Element, name: string) => {
+      const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true });
+      from.dispatchEvent(event);
+      return event;
+    };
+    expect(press(box, " ").defaultPrevented).toBe(false);
+    press(box, "ArrowDown");
+    press(box, "Escape");
+    expect(opened.current()).toBe("cover");
+    expect(host.close).not.toHaveBeenCalled();
+    // From inside the page, and from nowhere in particular (the phone's web view), they are the page's.
+    press(root, "ArrowDown");
+    expect(opened.current()).not.toBe("cover");
+    opened.go("cover");
+    press(document.body, "ArrowDown");
+    expect(opened.current()).not.toBe("cover");
+    press(document.body, "Escape");
+    expect(host.close).toHaveBeenCalledTimes(1);
+  });
+
   it("says nothing was shared when there is no host, and offers no way to close", () => {
     const opened = open(storyOf(student("raka")));
     expect(root.querySelector('[data-act="close"]')).toBeNull();

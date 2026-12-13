@@ -1,4 +1,4 @@
-// When Kilas is offered: the one rule for the way in (Beranda's card on the phone), for both sides. A recap is a look
+// When Kilas is offered: the one rule for the way in (Beranda's card on the phone, its row in the window), for both sides. A recap is a look
 // back, so it waits until there is a Term to look back on, and it goes when the next one begins.
 import { DAY, nextTerm, wibDayStart } from "./academic";
 import type { AcademicCalendar } from "./models";

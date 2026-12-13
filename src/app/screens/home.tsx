@@ -52,6 +52,7 @@ import { useOpenCheckIn, useOpenExternal } from "../hooks";
 import { type Format, type Translate, useFormat, useNow, useT } from "../i18n";
 import { firstName } from "../names";
 import { type Route, useNav, usePlaceState } from "../nav";
+import { useRecapInSeason, useRecapStory } from "../recap";
 import { useExamIds } from "../schedule-data";
 import { openAlerts } from "../shell/alerts";
 import { useRefresh, useSignIn } from "../shell/source-status";
@@ -104,8 +105,35 @@ export function Home() {
       </header>
       {timetableChanged && <SixPageNote datasets={["six.schedule"]} className="mb-6" />}
       {context ? <Answers context={context} courses={courses ?? []} /> : <AnswersLoading />}
+      <Kilas />
       <HomeCourses courses={courses} nim={student?.nim} context={context} />
     </Page>
+  );
+}
+
+/**
+ * The way in to Kilas, the semester recap: one row, there only in the last weeks of a Term (src/core/recap-season.ts)
+ * and only for a Student with something to tell (src/core/recap-story.ts), as on the phone. The rest of the year it
+ * isn't drawn and costs nothing: the season is asked first, and the story is worked out only inside it.
+ */
+function Kilas() {
+  return useRecapInSeason() ? <KilasInSeason /> : null;
+}
+
+function KilasInSeason() {
+  const t = useT();
+  const { go } = useNav();
+  if (useRecapStory().kind !== "story") return null;
+  return (
+    <List className="mt-10">
+      <Row
+        id="home-kilas"
+        leading={<Icons.Star className="size-5 text-accent-fg" weight="fill" />}
+        title={t("mobile.recap.card")}
+        meta={t("mobile.recap.cardMeta")}
+        onClick={() => go({ screen: "recap" })}
+      />
+    </List>
   );
 }
 

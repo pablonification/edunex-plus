@@ -2,6 +2,8 @@
 // from the page means for the screen. Tested in test/mobile/recap-screen.test.ts.
 import { type PageMessage, readPageMessage } from "../../../../src/recap/messages";
 
+export { pictureFileName } from "../../../../src/recap/messages";
+
 /** Where the document lives in the web view: nowhere. It is handed over as text, with this as its address. */
 export const RECAP_BASE = "about:blank";
 
@@ -43,6 +45,3 @@ export function recapAction(raw: unknown): RecapAction {
 
 /** How long the page has to say it is ready before the screen says it couldn't open (ms). */
 export const RECAP_OPEN_LIMIT = 10_000;
-
-/** The picture's file name: the Term in it, and nothing of the Student. */
-export const pictureFileName = (term: string): string => `kilas-${term.replace(/[^0-9A-Za-z]+/g, "-") || "semester"}.png`;
