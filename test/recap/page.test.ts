@@ -98,6 +98,8 @@ describe("each chapter tells its own number", () => {
     open(storyOf(student("raka")));
     expect(text("cover", ".k")).toBe("Hi, Raka. Here’s your semester, summed up from Edunex and SIX.");
     expect(text("cover", ".pill")).toBe("Odd 2026/27");
+    // The name's two lines grow to the card's width only up to a size: a narrower face can't push the greeting into the covers.
+    expect([...(chapter("cover")?.querySelectorAll<HTMLElement>(".cover-t [data-fit]") ?? [])].map((el) => el.dataset.max)).toEqual(["138", "152"]);
     expect(text("tasks", ".tease h3")).toBe("You’ve been busy this semester.");
     expect(text("tasks", ".big")).toBe("52");
     expect(text("tasks", ".n")).toBe("Across 7 courses. Most came from IF3170: 11 tasks.");
