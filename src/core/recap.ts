@@ -163,7 +163,8 @@ const wibParts = (ms: number) => {
 /** By course code, the same on every device whatever its language. */
 const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-const partOf = (hour: number): DayPart => {
+/** The part of the day an hour (0 to 23) falls in. */
+export const dayPartOf = (hour: number): DayPart => {
   const part = DAY_PARTS.findIndex(([from, to]) => (from < to ? hour >= from && hour < to : hour >= from || hour < to));
   return part as DayPart;
 };
@@ -229,7 +230,7 @@ export function recap(input: RecapInput): Recap {
   for (const sent of sentTimes) byHour[wibParts(sent).hour]++;
   const byPart: [number, number, number, number] = [0, 0, 0, 0];
   byHour.forEach((count, hour) => {
-    byPart[partOf(hour)] += count;
+    byPart[dayPartOf(hour)] += count;
   });
   const part = byPart.indexOf(Math.max(...byPart)) as DayPart;
   const runnerUp = Math.max(...byPart.filter((_, i) => i !== part));
