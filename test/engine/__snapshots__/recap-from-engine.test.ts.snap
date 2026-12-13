@@ -1,0 +1,14 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`from what the engine saved > in the Term's last weeks: in season by ITB's calendar, and a story (or an honest none) from the saved data 1`] = `
+[
+  "cover",
+  "tasks",
+  "months",
+  "close",
+  "attendance",
+  "sks",
+  "type",
+  "share",
+]
+`;

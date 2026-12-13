@@ -83,19 +83,36 @@ export function recapSks(record: StudentRecord | undefined): { passed: number | 
   return { passed: total - landed, added: landed + coming, target };
 }
 
+/**
+ * This Term's Tasks. Edunex keeps earlier Terms' course pages too (a course taken again has one per Term): a Task
+ * counts when the page it sits on is this Term's.
+ */
+export function termTasks({ term, edunex, tasks }: Pick<RecapSources, "term" | "edunex" | "tasks">): Task[] {
+  const pages = termPages(term, edunex);
+  return (tasks ?? []).filter((task) => pages.has(task.courseId));
+}
+
+const termPages = (term: string | undefined, edunex: readonly Course[] | undefined) =>
+  new Set((edunex ?? []).filter((c) => c.term === term).flatMap((c) => [c.edunex.courseId, ...c.edunex.relatedCourseIds]));
+
+/** When the Term's first Task was posted (else opened, else due): how old the Term is, where ITB's calendar doesn't say. */
+export function firstTaskAt(tasks: readonly Pick<Task, "postedAt" | "opensAt" | "dueAt">[]): number | null {
+  const times = tasks.flatMap((task) => task.postedAt ?? task.opensAt ?? task.dueAt ?? []);
+  return times.length ? Math.min(...times) : null;
+}
+
 /** What goes into the calculator, from the same sources: apart so a test can read it. Null while the Term or its courses aren't known. */
 export function recapInput(sources: RecapSources): RecapInput | null {
   const { term, courses } = sources;
   if (!term || !courses) return null;
-  // Edunex keeps earlier Terms' course pages too: a Task counts when the page it sits on is this Term's.
-  const pages = new Set((sources.edunex ?? []).filter((c) => c.term === term).flatMap((c) => [c.edunex.courseId, ...c.edunex.relatedCourseIds]));
+  const pages = termPages(term, sources.edunex);
   const mine = courses.filter((c, i) => (c.inSix || !c.edunex || pages.has(c.edunex.courseId)) && courses.findIndex((o) => o.code === c.code) === i);
   const sks = recapSks(sources.record);
   return {
     term,
     now: sources.now,
     courses: mine.map((c) => ({ code: c.code, sks: c.sks, attendance: c.attendance })),
-    tasks: (sources.tasks ?? []).filter((task) => pages.has(task.courseId)),
+    tasks: termTasks(sources),
     sksPassed: sks.passed,
     graduationSks: sks.target,
     sksNew: sks.added,

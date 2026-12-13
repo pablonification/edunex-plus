@@ -569,6 +569,26 @@ export const mobileStrings = {
     en: "Exams show up here once SIX or a lecturer schedules them.",
   },
   "mobile.exams.noSix": { id: "Jadwal ujian dibaca dari SIX", en: "Exam times come from SIX" },
+  // recap: Kilas, the semester recap. Its own words are the page's (src/recap/words.ts, English only). These are the
+  // app's around it: Beranda's card in the last weeks of a Term, the screen's bar, and what stands in for the story.
+  "mobile.recap.title": { id: "Kilas", en: "Kilas" },
+  "mobile.recap.card": { id: "Kilas semester ini", en: "This semester's Kilas" },
+  "mobile.recap.cardMeta": { id: "Semestermu dalam angka", en: "Your semester in numbers" },
+  "mobile.recap.opening": { id: "Membuka Kilas", en: "Opening Kilas" },
+  "mobile.recap.nothing": { id: "Belum ada yang bisa diceritakan", en: "Nothing to tell yet" },
+  "mobile.recap.nothingBody": {
+    id: "Kilas muncul setelah semester ini punya cukup Tugas dan Kehadiran.",
+    en: "Kilas shows up once this semester has enough Tasks and attendance.",
+  },
+  "mobile.recap.notSynced": { id: "Data semester ini belum terbaca", en: "This semester isn't read yet" },
+  "mobile.recap.notSyncedBody": {
+    id: "Kilas dibuat dari Tugas dan mata kuliahmu. Perbarui, lalu buka lagi.",
+    en: "Kilas is made from your Tasks and courses. Refresh, then open it again.",
+  },
+  "mobile.recap.signedOut": { id: "Masuk dulu untuk melihat Kilas", en: "Sign in to see Kilas" },
+  "mobile.recap.failed": { id: "Kilas tidak bisa dibuka. Coba lagi.", en: "Kilas couldn't open. Try again." },
+  "mobile.recap.shareTitle": { id: "Bagikan Kilas", en: "Share Kilas" },
+  "mobile.recap.shareFailed": { id: "Gambar tidak bisa dibagikan. Coba lagi.", en: "The picture couldn't be shared. Try again." },
 } as const satisfies Record<string, Entry>;
 
 // The desktop's words the phone says its own way: the same facts, numbers and {placeholders}, with

@@ -2,7 +2,8 @@
 // none yet. DOM-free: the phone uses it as it is. The page that tells the story is src/recap.
 import { useMemo } from "react";
 import { gradesHidden } from "../core/hide-grades";
-import { type RecapStoryResult, recapStory } from "../core/recap-story";
+import { recapInSeason } from "../core/recap-season";
+import { firstTaskAt, type RecapStoryResult, recapStory, termTasks } from "../core/recap-story";
 import { useTerm, useTermCourses } from "./courses";
 import { useNow } from "./i18n";
 import { firstName } from "./names";
@@ -43,5 +44,21 @@ export function useRecapStory(): RecapStoryResult {
         gradesHidden: hidden,
       }),
     [hour, signedIn, term, courses, edunex, tasks, materials, record, full, hidden],
+  );
+}
+
+/**
+ * Whether Kilas is offered now (src/core/recap-season.ts): the last weeks of a Term, by ITB's calendar. Cheap, and
+ * asked first: only in season does a screen go on to work the story out.
+ */
+export function useRecapInSeason(): boolean {
+  const term = useTerm();
+  const calendar = useDataset("itb.calendar");
+  const edunex = useDataset("edunex.courses");
+  const tasks = useDataset("edunex.tasks");
+  const hour = Math.floor(useNow() / HOUR);
+  return useMemo(
+    () => recapInSeason({ term, calendar, now: hour * HOUR, firstTaskAt: firstTaskAt(termTasks({ term, edunex, tasks })) }),
+    [term, calendar, edunex, tasks, hour],
   );
 }
