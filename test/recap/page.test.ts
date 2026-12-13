@@ -400,24 +400,54 @@ describe("inside another page", () => {
 
   it("sets its own text, so the page around it can't resize a row or the picture that is shared", () => {
     const css = readFileSync(path.resolve(import.meta.dirname, "../../src/recap/page.css"), "utf8");
-    const base = css.match(/\n\.recap \{([\s\S]*?)\n {2}\* \{/)?.[1] ?? "";
+    const base = css.match(/\n\.recap \{([\s\S]*?)\n {2}\*,/)?.[1] ?? "";
     expect(base).toMatch(/font: 400 16px \/ normal var\(--recap-font\);/);
     for (const line of ["letter-spacing: normal;", "text-rendering: auto;"]) expect(base).toContain(line);
+    // And what the app's base styles would otherwise decide for its buttons, pictures and boxes.
+    const rule = (selector: string, from = css) => from.match(new RegExp(`\\n {2}${selector} \\{([^}]*)\\}`))?.[1] ?? "";
+    expect(rule("button")).toContain("letter-spacing: normal;");
+    expect(rule("svg,\\s+img")).toContain("vertical-align: baseline;");
+    expect(rule("\\*,\\s+\\*::before,\\s+\\*::after")).toContain("box-sizing: border-box;");
+    const cover = rule("\\.cover-t", readFileSync(path.resolve(import.meta.dirname, "../../src/recap/chapters/chapters.css"), "utf8"));
+    for (const line of ["font-size: 32px;", "font-weight: 700;"]) expect(cover).toContain(line);
   });
 
   it("sways the type card only while that card is the chapter on show", () => {
-    let waiting = 0;
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => ++waiting);
+    let asked = 0;
+    const waiting = new Map<number, FrameRequestCallback>();
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((run) => {
+      waiting.set(++asked, run);
+      return asked;
+    });
     const cancelled: number[] = [];
     vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => void cancelled.push(id));
+    /** Frames go by, long after anything that only counts up has finished. */
+    let now = 1e7;
+    const frames = (count: number) => {
+      for (let i = 0; i < count; i++) {
+        const due = [...waiting.values()];
+        waiting.clear();
+        now += 1000;
+        for (const run of due) run(now);
+      }
+    };
     const opened = open(storyOf(student("raka")), undefined, { still: false });
     // The cover counts nothing and sways nothing.
-    expect(waiting).toBe(0);
+    expect(asked).toBe(0);
     opened.go("type");
-    const asked = waiting;
-    expect(asked).toBeGreaterThan(0);
+    frames(20);
+    // On its card the sway asks for the next frame, every frame.
+    expect(waiting.size).toBe(1);
+    opened.go("cover");
+    frames(20);
+    expect(waiting.size).toBe(0);
+    // Back on the card it starts again, once.
+    opened.go("type");
+    frames(20);
+    expect(waiting.size).toBe(1);
+    const last = [...waiting.keys()][0];
     opened.remove();
-    expect(cancelled).toContain(asked);
+    expect(cancelled).toContain(last);
   });
 });
 

@@ -74,8 +74,12 @@
   -webkit-font-smoothing: antialiased;
   user-select: none;
   -webkit-user-select: none;
-  * {
+  *,
+  *::before,
+  *::after {
     box-sizing: border-box;
+  }
+  * {
     margin: 0;
   }
   /* Said outright, so the story is the same with or without the app's base styles around it. */

@@ -24,8 +24,10 @@ it runs it must not be able to reach the web, the phone's files or the app's ses
   (`src/desktop/security.ts`) allows no frame and no web view, and it stays exactly as it is: the
   window is already a place that can't reach the web, so the page needs no second wall there. The
   screen draws one element and hands it to the page (`mountRecap`), which builds the story in it and
-  takes it out again when the screen goes. The page's styles all sit under `.recap`, so they and the
-  window's never meet. What the page needs, the policy already allows: the app's own script and
+  takes it out again when the screen goes. The page's styles all sit under `.recap`, so they change
+  nothing of the window's. The window's base styles do reach in (its type, its box and border
+  defaults, its focus ring, its rule that rests a loop nobody can see), so `.recap` says its own type
+  and boxes outright: the story is the same in the window as alone on the phone. What the page needs, the policy already allows: the app's own script and
   styles, and `data:` pictures (the poster is drawn from an SVG `data:` picture onto a canvas). The
   story goes in as an object, never as markup. The page fills the screen's place, under the top bar
   and beside the sidebar, so the window's own ways out stay where they are. Its keys (arrows, space,
