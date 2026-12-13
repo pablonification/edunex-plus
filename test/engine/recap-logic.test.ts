@@ -1,0 +1,363 @@
+// Kilas, the semester recap (src/core/recap.ts): what it counts, what it leaves out, and which chapters a
+// Student gets. Every Student here is made up. Times are written on ITB's clock (WIB).
+import { describe, expect, it } from "vitest";
+import type { SixCourse, Task } from "../../src/core/models";
+import { type RecapInput, recap } from "../../src/core/recap";
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+const at = (wib: string) => Date.parse(`${wib}:00+07:00`);
+const NOW = at("2026-12-14T09:00");
+
+type RecapTask = RecapInput["tasks"][number];
+type Answer = NonNullable<Task["answer"]>;
+
+const answer = (fields: Partial<Answer>): Answer => ({
+  id: 1,
+  sent: true,
+  text: null,
+  files: [],
+  createdAt: null,
+  updatedAt: null,
+  sentAt: null,
+  reviewedAt: null,
+  ...fields,
+});
+
+/** A Task due at `due` (WIB), handed in `lead` ms before it (after it, below zero). */
+const handedIn = (courseCode: string, due: string, lead: number, title = "Tugas"): RecapTask => ({
+  courseCode,
+  title,
+  dueAt: at(due),
+  answer: answer({ sentAt: at(due) - lead }),
+});
+const notHandedIn = (courseCode: string, due: string | null, more: Partial<RecapTask> = {}): RecapTask => ({
+  courseCode,
+  title: "Tugas",
+  dueAt: due === null ? null : at(due),
+  answer: null,
+  ...more,
+});
+const course = (code: string, sks: number | null, attended?: number, held?: number): Pick<SixCourse, "code" | "sks" | "attendance"> => ({
+  code,
+  sks,
+  attendance: attended === undefined || held === undefined ? null : { attended, held },
+});
+
+const student = (fields: Partial<RecapInput>): RecapInput => ({
+  term: "2026-1",
+  now: NOW,
+  courses: [],
+  tasks: [],
+  sksPassed: null,
+  graduationSks: null,
+  ...fields,
+});
+
+/** `count` Tasks of one course, one a week from 7 September, each due at `time` and handed in `lead` before. */
+const weekly = (courseCode: string, count: number, time: string, lead: number | ((i: number) => number)): RecapTask[] =>
+  Array.from({ length: count }, (_, i) => {
+    const due = at("2026-09-07T00:00") + i * 7 * DAY;
+    const day = new Date(due + 7 * HOUR).toISOString().slice(0, 10);
+    return handedIn(courseCode, `${day}T${time}`, typeof lead === "number" ? lead : lead(i));
+  });
+
+describe("what counts as handed in", () => {
+  it("counts an answer Edunex marks sent, never a draft, and tells a missed Task from one still open", () => {
+    const facts = recap(
+      student({
+        tasks: [
+          handedIn("II3160", "2026-10-01T23:59", 2 * HOUR),
+          { courseCode: "II3160", title: "Draf", dueAt: at("2026-10-08T23:59"), answer: answer({ sent: false, updatedAt: at("2026-10-08T20:00") }) },
+          notHandedIn("II3160", "2026-10-15T23:59"),
+          notHandedIn("II3160", "2026-12-20T23:59"),
+        ],
+      }),
+    );
+    expect(facts.handedIn).toBe(1);
+    // The draft and the one never touched are both past their deadline with nothing handed in. The one due next week isn't.
+    expect(facts.deadlines).toMatchObject({ onTime: 1, late: 0, missed: 2 });
+  });
+
+  it("doesn't call a group's Task missed: the group hands it in on pages the app doesn't copy", () => {
+    const facts = recap(student({ tasks: [notHandedIn("II3160", "2026-10-15T23:59", { group: true })] }));
+    expect(facts.deadlines.missed).toBe(0);
+  });
+
+  it("counts an answer the lecturer handed back, at the time it was first handed in", () => {
+    const first = at("2026-10-01T21:00");
+    const facts = recap(
+      student({
+        tasks: [
+          {
+            courseCode: "II3160",
+            title: "Laporan",
+            dueAt: at("2026-10-01T23:59"),
+            answer: answer({ sent: false, handedBack: { at: at("2026-10-03T10:00"), sentAt: first } }),
+          },
+        ],
+      }),
+    );
+    expect(facts.handedIn).toBe(1);
+    expect(facts.deadlines.closest).toMatchObject({ title: "Laporan", sentAt: first });
+  });
+
+  it("counts a Task with no deadline as handed in, but sets nothing against a deadline it doesn't have", () => {
+    const facts = recap(
+      student({
+        tasks: [
+          { courseCode: "II3160", title: "Refleksi", dueAt: null, answer: answer({ sentAt: at("2026-10-01T10:00") }) },
+          handedIn("II3160", "2026-10-01T23:59", HOUR),
+        ],
+      }),
+    );
+    expect(facts.handedIn).toBe(2);
+    expect(facts.perCourse).toEqual([{ code: "II3160", count: 2 }]);
+    expect(facts.deadlines.leads).toEqual([HOUR]);
+    expect(facts.hours.byHour[10]).toBe(1);
+  });
+
+  it("ranks courses by answers handed in, and by code when two tie", () => {
+    const facts = recap(
+      student({ tasks: [...weekly("II3160", 2, "23:59", HOUR), ...weekly("II3130", 2, "23:59", HOUR), ...weekly("KU2071", 3, "23:59", HOUR)] }),
+    );
+    expect(facts.perCourse).toEqual([
+      { code: "KU2071", count: 3 },
+      { code: "II3130", count: 2 },
+      { code: "II3160", count: 2 },
+    ]);
+  });
+});
+
+describe("deadlines", () => {
+  it("lists every answer by how long before its deadline it went in, a late one below zero", () => {
+    const facts = recap(
+      student({
+        tasks: [
+          handedIn("II3160", "2026-10-01T23:59", 3 * DAY),
+          handedIn("II3160", "2026-10-08T23:59", 38_000, "Tugas Besar 2"),
+          handedIn("II3160", "2026-10-15T23:59", -2 * HOUR),
+        ],
+      }),
+    );
+    expect(facts.deadlines.leads).toEqual([-2 * HOUR, 38_000, 3 * DAY]);
+    expect(facts.deadlines).toMatchObject({ onTime: 2, late: 1 });
+    // The closest call is the on-time one with the least left. A late answer isn't a close call.
+    expect(facts.deadlines.closest).toMatchObject({ title: "Tugas Besar 2", dueAt: at("2026-10-08T23:59"), sentAt: at("2026-10-08T23:59") - 38_000 });
+  });
+
+  it("takes the usual lead from the on-time answers only: the middle one, or between the middle two", () => {
+    const three = recap(student({ tasks: [1, 5, 9].map((h, i) => handedIn("II3160", `2026-10-0${i + 1}T23:59`, h * HOUR)) }));
+    expect(three.deadlines.medianLead).toBe(5 * HOUR);
+    const four = recap(student({ tasks: [1, 5, 9, -30].map((h, i) => handedIn("II3160", `2026-10-0${i + 1}T23:59`, h * HOUR)) }));
+    expect(four.deadlines.medianLead).toBe(5 * HOUR);
+    const two = recap(student({ tasks: [2, 6].map((h, i) => handedIn("II3160", `2026-10-0${i + 1}T23:59`, h * HOUR)) }));
+    expect(two.deadlines.medianLead).toBe(4 * HOUR);
+    expect(recap(student({})).deadlines).toMatchObject({ medianLead: null, closest: null, leads: [] });
+  });
+});
+
+describe("the hour answers went in", () => {
+  it("reads the hour on ITB's clock, whatever the device's", () => {
+    // 17:30 UTC on the 1st is 00:30 on the 2nd in Bandung.
+    const facts = recap(
+      student({
+        tasks: [
+          { courseCode: "II3160", title: "Tugas", dueAt: Date.parse("2026-10-02T05:00:00Z"), answer: answer({ sentAt: Date.parse("2026-10-01T17:30:00Z") }) },
+        ],
+      }),
+    );
+    expect(facts.hours.byHour[0]).toBe(1);
+    expect(facts.hours.byPart).toEqual([0, 0, 0, 1]);
+  });
+
+  it("asks for a guess only when one part of the day clearly wins", () => {
+    // Twelve answers a little before a 23:59 deadline: late night, no contest.
+    const night = recap(student({ tasks: weekly("II3160", 12, "23:59", 40 * MINUTE) }));
+    expect(night.hours).toMatchObject({ part: 3, clearPart: true, peak: 23, clearPeak: true });
+    // Four in the morning, four in the afternoon: nobody could guess that.
+    const split = recap(student({ tasks: [...weekly("II3160", 4, "10:00", HOUR), ...weekly("II3130", 4, "15:00", HOUR)] }));
+    expect(split.hours.clearPart).toBe(false);
+    expect(split.hours.clearPeak).toBe(false);
+    // A clear winner over too few answers isn't a habit yet.
+    expect(recap(student({ tasks: weekly("II3160", 5, "23:59", 40 * MINUTE) })).hours.clearPart).toBe(false);
+  });
+});
+
+describe("month by month", () => {
+  it("names the course that asked the most each month, counting Tasks never handed in, and keeps a quiet month in between", () => {
+    const facts = recap(
+      student({
+        tasks: [
+          handedIn("II3160", "2026-08-28T23:59", HOUR),
+          handedIn("II3130", "2026-10-05T23:59", HOUR),
+          handedIn("II3130", "2026-10-12T23:59", HOUR),
+          notHandedIn("II3160", "2026-10-19T23:59"),
+          notHandedIn("KU2071", null),
+        ],
+      }),
+    );
+    expect(facts.months).toEqual([
+      { year: 2026, month: 8, count: 1, top: { code: "II3160", count: 1 } },
+      { year: 2026, month: 9, count: 0, top: null },
+      { year: 2026, month: 10, count: 3, top: { code: "II3130", count: 2 } },
+    ]);
+  });
+
+  it("keeps the five latest months, across a new year", () => {
+    const due = ["2026-07-10", "2026-08-10", "2026-09-10", "2026-10-10", "2026-11-10", "2026-12-10", "2027-01-10"];
+    const facts = recap(student({ now: at("2027-01-20T09:00"), tasks: due.map((day) => handedIn("II3160", `${day}T23:59`, HOUR)) }));
+    expect(facts.months.map((m) => `${m.year}-${m.month}`)).toEqual(["2026-9", "2026-10", "2026-11", "2026-12", "2027-1"]);
+  });
+});
+
+describe("attendance", () => {
+  it("adds up SIX's counts, and leaves out a course SIX has no count for", () => {
+    const facts = recap(student({ courses: [course("II3160", 3, 13, 14), course("II3130", 3, 14, 14), course("KU2071", 2), course("II3150", 3, 0, 0)] }));
+    expect(facts.attendance).toEqual({
+      rows: [
+        { code: "II3160", attended: 13, held: 14 },
+        { code: "II3130", attended: 14, held: 14 },
+      ],
+      attended: 27,
+      held: 28,
+      percent: 96,
+      best: { code: "II3130", attended: 14, held: 14 },
+      perfect: ["II3130"],
+    });
+  });
+
+  it("calls the course with more sessions the best when two share the same rate", () => {
+    const facts = recap(student({ courses: [course("KU2071", 2, 9, 9), course("II3160", 3, 14, 14)] }));
+    expect(facts.attendance.best?.code).toBe("II3160");
+  });
+
+  it("has no percentage while SIX has counted nothing", () => {
+    expect(recap(student({ courses: [course("II3160", 3)] })).attendance).toMatchObject({ rows: [], held: 0, percent: null, best: null, perfect: [] });
+  });
+});
+
+describe("SKS", () => {
+  const courses = [course("II3160", 3), course("II3130", 3), course("KU2071", 2), course("II3150", null)];
+
+  it("adds this Term's SKS to what was passed, and says what is left after it", () => {
+    expect(recap(student({ courses, sksPassed: 80, graduationSks: 144 })).sks).toEqual({ now: 8, passed: 80, target: 144, after: 88, left: 56 });
+    // Nothing is left once the target is reached, never a figure below zero.
+    expect(recap(student({ courses, sksPassed: 140, graduationSks: 144 })).sks.left).toBe(0);
+  });
+
+  it("claims nothing it can't know: a first-year program has no curriculum yet", () => {
+    expect(recap(student({ courses, sksPassed: 0, graduationSks: null })).sks).toEqual({ now: 8, passed: 0, target: null, after: 8, left: null });
+    expect(recap(student({ courses })).sks).toEqual({ now: 8, passed: null, target: null, after: null, left: null });
+  });
+});
+
+describe("the type", () => {
+  const typeOf = (fields: Partial<RecapInput>) => recap(student(fields)).type;
+
+  it("is the first sign that shows, most telling first", () => {
+    // Two in five answers after 22:00.
+    expect(typeOf({ tasks: weekly("II3160", 10, "23:59", 40 * MINUTE) })).toBe("night");
+    // Usually under six hours before the deadline, in daylight.
+    expect(typeOf({ tasks: weekly("II3160", 10, "17:00", 2 * HOUR) })).toBe("racer");
+    // Usually three days or more before it.
+    expect(typeOf({ tasks: weekly("II3160", 10, "17:00", 4 * DAY) })).toBe("early");
+    // Nothing telling about the Tasks, but nearly always in class.
+    expect(typeOf({ tasks: weekly("II3160", 4, "17:00", DAY), courses: [course("II3160", 3, 14, 14), course("II3130", 3, 13, 14)] })).toBe("regular");
+    // Ten or more, none late, none missed.
+    expect(typeOf({ tasks: weekly("II3160", 10, "17:00", DAY) })).toBe("steady");
+  });
+
+  it("falls back to a type that fits anyone, and reads as no mark against them", () => {
+    expect(typeOf({})).toBe("own-pace");
+    expect(typeOf({ tasks: [...weekly("II3160", 9, "17:00", DAY), handedIn("II3160", "2026-11-20T17:00", -DAY)] })).toBe("own-pace");
+    expect(typeOf({ tasks: weekly("II3160", 10, "17:00", DAY), courses: [course("II3160", 3, 7, 14)] })).toBe("steady");
+  });
+});
+
+describe("badges", () => {
+  const kinds = (fields: Partial<RecapInput>) => recap(student(fields)).badges.map((b) => b.kind);
+
+  it("gives only what was earned", () => {
+    expect(kinds({})).toEqual([]);
+    expect(kinds({ tasks: weekly("II3160", 5, "17:00", DAY) })).toEqual(["allOnTime"]);
+    // One late answer, or one Task missed, and it isn't "all on time".
+    expect(kinds({ tasks: [...weekly("II3160", 5, "17:00", DAY), handedIn("II3160", "2026-11-20T17:00", -HOUR)] })).toEqual([]);
+    expect(kinds({ tasks: [...weekly("II3160", 5, "17:00", DAY), notHandedIn("II3160", "2026-11-20T17:00")] })).toEqual([]);
+  });
+
+  it("carries the figure each badge shows", () => {
+    const facts = recap(
+      student({
+        tasks: [...weekly("II3160", 9, "23:59", 40 * MINUTE), handedIn("II3160", "2026-11-13T23:59", 38_000)],
+        courses: [course("II3160", 3, 14, 14), course("II3130", 3, 13, 14)],
+        sksPassed: 96,
+        graduationSks: 144,
+      }),
+    );
+    expect(facts.badges).toEqual([
+      { kind: "allOnTime", count: 10 },
+      { kind: "closeCall", leadMs: 38_000 },
+      { kind: "neverMissed", courses: ["II3160"] },
+      { kind: "sksMark", mark: 100 },
+    ]);
+  });
+
+  it("marks the first SKS, 50 and 100 passed, and the SKS graduation needs", () => {
+    const courses = [course("II3160", 3), course("II3130", 3)];
+    expect(kinds({ courses, sksPassed: 0 })).toEqual(["firstSks"]);
+    expect(kinds({ courses, sksPassed: 46 })).toEqual(["sksMark"]);
+    expect(kinds({ courses, sksPassed: 60 })).toEqual([]);
+    expect(recap(student({ courses, sksPassed: 138, graduationSks: 144 })).badges).toEqual([{ kind: "graduationSks", sks: 144 }]);
+  });
+
+  it("shows four at most", () => {
+    const facts = recap(
+      student({
+        tasks: [
+          ...weekly("II3160", 9, "23:59", 4 * DAY),
+          handedIn("II3160", "2026-11-13T23:59", 4 * DAY - 23 * HOUR),
+          handedIn("II3130", "2026-11-14T23:59", 38_000),
+        ],
+        courses: [course("II3160", 3, 14, 14)],
+        sksPassed: 0,
+      }),
+    );
+    expect(facts.badges).toHaveLength(4);
+  });
+});
+
+describe("which chapters a Student gets", () => {
+  it("tells a full semester in full", () => {
+    const facts = recap(
+      student({
+        tasks: [...weekly("II3160", 12, "23:59", 40 * MINUTE), ...weekly("II3130", 5, "23:59", 90 * MINUTE), ...weekly("KU2071", 3, "23:59", 5 * HOUR)],
+        courses: [course("II3160", 3, 14, 14), course("II3130", 3, 13, 14), course("KU2071", 2, 9, 9)],
+        sksPassed: 80,
+        graduationSks: 144,
+      }),
+    );
+    expect(facts.chapters).toEqual(["cover", "tasks", "top", "months", "habit", "guess", "close", "attendance", "badges", "sks", "type", "share"]);
+  });
+
+  it("tells a thin one short: a chapter with too little behind it is left out, never padded", () => {
+    // Two Tasks, no curriculum, SIX hasn't counted attendance: the cover, the type, and the picture to share.
+    const thin = recap(student({ tasks: weekly("II3160", 2, "17:00", DAY), courses: [course("II3160", 3)], sksPassed: 0 }));
+    expect(thin.chapters).toEqual(["cover", "type", "share"]);
+    // Nothing at all still opens and closes.
+    expect(recap(student({})).chapters).toEqual(["cover", "type", "share"]);
+  });
+
+  it("leaves the close call out when even the closest answer had hours to spare", () => {
+    const facts = recap(student({ tasks: weekly("II3160", 8, "17:00", 2 * DAY) }));
+    expect(facts.chapters).toContain("habit");
+    expect(facts.chapters).not.toContain("close");
+  });
+
+  it("leaves SKS out for a Student whose program has no curriculum in force", () => {
+    const courses = [course("II3160", 3, 14, 14)];
+    expect(recap(student({ courses, sksPassed: 0, graduationSks: null })).chapters).not.toContain("sks");
+    expect(recap(student({ courses, sksPassed: 0, graduationSks: 144 })).chapters).toContain("sks");
+  });
+});
