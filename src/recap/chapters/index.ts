@@ -39,4 +39,7 @@ const BUILD: Record<RecapChapter, (v: View) => Chapter | null> = {
   share,
 };
 
-export const chaptersOf = (v: View): Chapter[] => v.facts.chapters.flatMap((id) => BUILD[id](v) ?? []);
+/** Looked up by name in a list of its own: a name that isn't a chapter's (the facts reached the page as data) builds nothing. */
+const BUILDERS = new Map(Object.entries(BUILD));
+
+export const chaptersOf = (v: View): Chapter[] => v.facts.chapters.flatMap((id) => BUILDERS.get(id)?.(v) ?? []);

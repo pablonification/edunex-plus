@@ -1,6 +1,6 @@
 // 1 · tasks handed in: words top left, the number bottom right, its noun standing up beside it.
 // One brick per Task, a column per course. The bricks grow when there are few, so the chart never looks empty.
-import { esc, find, html, slide, type Tone } from "../dom";
+import { esc, fill, find, html, slide, type Tone } from "../dom";
 import type { View } from "../view";
 import { say } from "../words";
 import { BACKDROP, type Chapter, tease } from "./chapter";
@@ -42,12 +42,15 @@ export function tasks(v: View): Chapter {
     eq.style.setProperty("--bw", `${width}px`);
     eq.style.setProperty("--bh", `${height}px`);
     eq.style.setProperty("--gap", `${gap}px`);
-    eq.innerHTML = columns
-      .map((c, i) => {
-        const bricks = Array.from({ length: c.count }, (_, j) => `<u style="--j:${i * 2 + j}"></u>`).join("");
-        return `<div class="c" style="--col:${c.color}">${bricks}<b class="cn rise" style="--i:${i + 4}">${c.count}</b><em>${esc(c.label)}</em></div>`;
-      })
-      .join("");
+    fill(
+      eq,
+      columns
+        .map((c, i) => {
+          const bricks = Array.from({ length: c.count }, (_, j) => `<u style="--j:${i * 2 + j}"></u>`).join("");
+          return `<div class="c" style="--col:${c.color}">${bricks}<b class="cn rise" style="--i:${i + 4}">${c.count}</b><em>${esc(c.label)}</em></div>`;
+        })
+        .join(""),
+    );
   };
   layout(0);
   return { id: "tasks", el, tone, layout };

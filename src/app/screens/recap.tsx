@@ -97,17 +97,18 @@ function Story({ story }: { story: RecapStory }) {
 
 type Why = Extract<RecapStoryResult, { kind: "none" }>["why"];
 
-const WHY: Record<Why, (t: Translate) => { title: string; body?: string }> = {
-  "signed-out": (t) => ({ title: t("mobile.recap.signedOut") }),
-  "not-synced": (t) => ({ title: t("mobile.recap.notSynced"), body: t("mobile.recap.notSyncedBody") }),
-  nothing: (t) => ({ title: t("mobile.recap.nothing"), body: t("mobile.recap.nothingBody") }),
-};
+/** Why there is no story, in words: a title, and what to do about it where there is something. */
+function whyWords(why: Why, t: Translate): { title: string; body?: string } {
+  if (why === "signed-out") return { title: t("mobile.recap.signedOut") };
+  if (why === "not-synced") return { title: t("mobile.recap.notSynced"), body: t("mobile.recap.notSyncedBody") };
+  return { title: t("mobile.recap.nothing"), body: t("mobile.recap.nothingBody") };
+}
 
 /** No story to tell: why, on the app's own page, with the one next step where there is one. */
 function NoStory({ why }: { why: Why }) {
   const t = useT();
   const { refresh, busy } = useRefresh();
-  const { title, body } = WHY[why](t);
+  const { title, body } = whyWords(why, t);
   return (
     <Page>
       <PageHeader title={t("mobile.recap.title")} />

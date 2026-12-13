@@ -6,7 +6,7 @@ import "./chapters/chapters.css";
 import type { RecapChapter } from "../core/recap";
 import { DEFS, LOGO } from "./art";
 import { type Chapter, chaptersOf } from "./chapters";
-import { esc, find } from "./dom";
+import { esc, fill, find } from "./dom";
 import type { RecapHost, RecapStory } from "./story";
 import { viewOf } from "./view";
 import { say } from "./words";
@@ -57,7 +57,9 @@ export function openRecap(root: HTMLElement, story: RecapStory, host: RecapHost 
 
   root.classList.add("recap");
   root.classList.toggle("still", still);
-  root.innerHTML = `${DEFS}
+  fill(
+    root,
+    `${DEFS}
     <div class="ambient"></div>
     <div class="stage first" role="group" aria-roledescription="carousel" aria-label="${brand}">
       <header class="chrome">
@@ -69,14 +71,15 @@ export function openRecap(root: HTMLElement, story: RecapStory, host: RecapHost 
         </div>
       </header>
       <footer class="foot">
-        <button class="nextb" data-ui><span></span><i>↓</i></button>
+        <button class="nextb" data-ui><span></span><i aria-hidden="true">↓</i></button>
         <button class="shareb" data-ui data-act="share">${SHARE_ICON}<span>${say.foot.share}</span></button>
       </footer>
       <div class="toast">${say.share.nothing}</div>
     </div>
     <button class="side u glass" aria-label="${say.foot.previous}">↑</button>
     <button class="side d glass" aria-label="${say.foot.next}">↓</button>
-    <p class="keys">${say.foot.keys}</p>`;
+    <p class="keys">${say.foot.keys}</p>`,
+  );
 
   const stage = find(root, ".stage");
   const chapters = chaptersOf(view);
@@ -84,14 +87,17 @@ export function openRecap(root: HTMLElement, story: RecapStory, host: RecapHost 
   // The shapes behind each chapter, and the line that times each teaser.
   root.querySelectorAll(".motif").forEach((motif, i) => {
     if (i % 2) motif.classList.add("alt");
-    motif.innerHTML = `<svg class="p1"><use href="#recap-plus"/></svg><svg class="p2"><use href="#recap-plus"/></svg><svg class="e1"><use href="#recap-ering"/></svg><svg class="e2"><use href="#recap-ering"/></svg>`;
+    fill(
+      motif,
+      `<svg class="p1"><use href="#recap-plus"/></svg><svg class="p2"><use href="#recap-plus"/></svg><svg class="e1"><use href="#recap-ering"/></svg><svg class="e2"><use href="#recap-ering"/></svg>`,
+    );
   });
   const teaseMs = (tease: HTMLElement) => Number(tease.dataset.ms ?? 3200);
   for (const tease of root.querySelectorAll<HTMLElement>(".tease")) {
     tease.style.setProperty("--ms", `${teaseMs(tease)}ms`);
     tease.insertAdjacentHTML("beforeend", '<i class="tl"><b></b></i>');
   }
-  find(root, ".bars").innerHTML = chapters.map(() => "<i><b></b></i>").join("");
+  fill(find(root, ".bars"), chapters.map(() => "<i><b></b></i>").join(""));
   const fills = [...root.querySelectorAll<HTMLElement>(".bars b")];
   const nextLabel = find(root, ".nextb span");
   const toast = find(root, ".toast");

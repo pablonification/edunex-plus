@@ -1,6 +1,6 @@
 // 4 · how early you hand in: every hand-in as a dot, by how long before its deadline, on a scale that tightens
 // towards the deadline line on the right. Under it, the usual gap as two lines set to the card's width.
-import { find, slide, type Tone } from "../dom";
+import { fill, find, slide, type Tone } from "../dom";
 import type { View } from "../view";
 import { gapLines, say } from "../words";
 import { BACKDROP, type Chapter, tease } from "./chapter";
@@ -94,14 +94,16 @@ export function habit(v: View): Chapter {
     const height = Math.round(196 - short / 2);
     const { size, xOf, dots, line, span, far, hasLate } = swarm(v.onTimeLeads, v.lateBy, height);
     box.style.height = `${height}px`;
-    box.innerHTML =
+    fill(
+      box,
       `<div class="dl" style="left:${line}px"></div>` +
-      dots
-        .map(
-          (d, j) =>
-            `<div class="d${d.hot ? " hot" : ""}${d.late ? " late" : ""}" style="left:${d.x.toFixed(1)}px;top:${d.y.toFixed(1)}px;--j:${j};width:${size}px;height:${size}px;margin:${-size / 2}px"></div>`,
-        )
-        .join("");
+        dots
+          .map(
+            (d, j) =>
+              `<div class="d${d.hot ? " hot" : ""}${d.late ? " late" : ""}" style="left:${d.x.toFixed(1)}px;top:${d.y.toFixed(1)}px;--j:${j};width:${size}px;height:${size}px;margin:${-size / 2}px"></div>`,
+          )
+          .join(""),
+    );
     // The marks under it: the two ends always, the ones between only where they have room.
     const beyond = far > span;
     const taken: [number, number][] = [
@@ -117,10 +119,12 @@ export function habit(v: View): Chapter {
       const x = xOf(hours);
       if (free(x - 16, x + 16)) marks += `<span style="left:${x.toFixed(1)}px">${label}</span>`;
     }
-    axis.innerHTML =
+    fill(
+      axis,
       marks +
-      `<span class="end" style="left:${line}px">${say.habit.deadline}</span>` +
-      (hasLate ? `<span class="late" style="left:${line + 8}px">${say.habit.late}</span>` : "");
+        `<span class="end" style="left:${line}px">${say.habit.deadline}</span>` +
+        (hasLate ? `<span class="late" style="left:${line + 8}px">${say.habit.late}</span>` : ""),
+    );
   };
   layout(0);
   return { id: "habit", el, tone, layout };

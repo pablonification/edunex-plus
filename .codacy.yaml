@@ -2,9 +2,10 @@
 # Codacy is an outside reviewer on this repo. Biome (biome.json) is the one linter and
 # formatter, and its rules win: Codacy's own ESLint rules disagree with it on style, so
 # ESLint is pointed at nothing. Its pattern scanner (Opengrep) still checks the app's code;
-# build scripts (the desktop's and the phone's), tests and the build config build file paths on
-# purpose and only ever run on a developer's or CI's machine, so they're left out for every
-# tool (an engine-level list doesn't reach Opengrep).
+# build scripts (the desktop's and the phone's), the phone's QA scripts, Kilas's workbench page
+# (src/recap/dev: made-up students, never bundled into an app), tests and the build config build
+# file paths or markup on purpose and only ever run on a developer's or CI's machine, so they're
+# left out for every tool (an engine-level list doesn't reach Opengrep).
 engines:
   eslint:
     exclude_paths:
@@ -23,5 +24,7 @@ exclude_paths:
   - "relay/test/**"
   - "scripts/**"
   - "mobile/scripts/**"
+  - "mobile/qa/**"
+  - "src/recap/dev/**"
   - "test/**"
   - "vite.config.ts"

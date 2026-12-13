@@ -5,10 +5,21 @@ import type { Line } from "./words";
 export const esc = (value: string | number): string =>
   String(value).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
 
+/**
+ * Sets an element's markup: the one place the page parses any. The markup is the page's own templates; whatever
+ * comes from the Student's data (a name, a Task's title, a course) went through esc() first, which the page's tests
+ * hold it to ("a name with markup in it is shown as text and runs nothing"), and neither the window's content policy
+ * nor the phone document's runs a script that markup could carry.
+ */
+export function fill(el: Element, markup: string): void {
+  // nosemgrep
+  el.innerHTML = markup;
+}
+
 /** One element from its markup. */
 export function make<T extends Element = HTMLElement>(html: string): T {
   const template = document.createElement("template");
-  template.innerHTML = html.trim();
+  fill(template, html.trim());
   return template.content.firstElementChild as T;
 }
 

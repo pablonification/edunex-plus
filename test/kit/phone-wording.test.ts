@@ -60,6 +60,8 @@ function asThePhone(): Plugin {
     setup(bundle) {
       bundle.onResolve({ filter: /.*/ }, async (args) => {
         if (args.pluginData === "as-the-phone") return undefined;
+        // Kilas's page is built for the app (`npm run recap:page`), not kept in git, and its words are the page's own.
+        if (/\/page\.generated$/.test(args.path)) return { path: args.path, namespace: "empty" };
         if ((!args.path.startsWith(".") && !path.isAbsolute(args.path)) || /\.(json|png|jpe?g|ttf|otf)$/.test(args.path))
           return { path: args.path, external: true };
         const resolved = await bundle.resolve(args.path, { kind: args.kind, importer: args.importer, resolveDir: args.resolveDir, pluginData: "as-the-phone" });
@@ -74,7 +76,7 @@ function asThePhone(): Plugin {
         );
         return swap ? { path: swap } : resolved;
       });
-      bundle.onLoad({ filter: /.*/, namespace: "empty" }, () => ({ contents: "export {};", loader: "js" }));
+      bundle.onLoad({ filter: /.*/, namespace: "empty" }, () => ({ contents: "export default undefined;", loader: "js" }));
     },
   };
 }

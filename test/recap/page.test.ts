@@ -5,7 +5,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RECAP_CHAPTERS, type RecapChapter } from "../../src/core/recap";
+import { shareParts } from "../../src/recap/chapters/share";
 import { taskColumns } from "../../src/recap/chapters/tasks";
+import { traits } from "../../src/recap/chapters/type";
 import { EDGE_STUDENTS, type MadeUpStudent, STUDENTS, storyOf } from "../../src/recap/dev/students";
 import { mountRecap } from "../../src/recap/index";
 import { openRecap, type RecapPlayer } from "../../src/recap/page";
@@ -199,6 +201,36 @@ describe("each chapter tells its own number", () => {
     open(storyOf(student("three")));
     expect(text("tasks", ".n")).toBe("All of them for FF1001.");
     expect(texts("type", ".traits div")).toEqual(["94%attendance", "3tasks", "6SKS"]);
+  });
+});
+
+describe("a Student whose SKS isn't known whole (no SIX, or a course unread)", () => {
+  const withoutSks = (): RecapStory => {
+    const story = storyOf(student("raka"));
+    return { ...story, facts: { ...story.facts, sks: { ...story.facts.sks, now: 0, known: false } } };
+  };
+
+  it('has no SKS figure on the picture or the type card: never "0 SKS this semester"', () => {
+    const view = viewOf(withoutSks());
+    expect(shareParts(view).map((part) => part.id)).not.toContain("sks");
+    expect(traits(view).map(([, label]) => label)).not.toContain("SKS");
+    open(withoutSks());
+    expect(root.querySelector('[data-id="share"] [data-part="sks"]')).toBeNull();
+    expect(root.querySelector(".slide[data-id=share]")?.textContent).not.toContain("SKS");
+  });
+
+  it("and a Student with it known still has both", () => {
+    const view = viewOf(storyOf(student("sari")));
+    expect(shareParts(view).find((part) => part.id === "sks")?.value).toBe(String(view.facts.sks.now));
+    expect(view.facts.sks.known).toBe(true);
+  });
+});
+
+describe("facts that reached the page as data", () => {
+  it("build nothing for a chapter name that isn't one, and the rest of the story still shows", () => {
+    const story = storyOf(student("raka"));
+    const odd = { ...story, facts: { ...story.facts, chapters: ["cover", "constructor", "toString", "tasks"] as unknown as RecapChapter[] } };
+    expect(open(odd).chapters).toEqual(["cover", "tasks"]);
   });
 });
 
