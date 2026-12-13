@@ -15,7 +15,9 @@ export function traits(v: View): [value: string, label: string][] {
   if (handedIn >= 5) all.push(hours.clearPeak ? [clock(hours.peak, 0), t.hour] : [say.guess.part(hours.part), t.part]);
   if (v.withDue >= 5 && deadlines.onTime / v.withDue >= 0.9) all.push([`${deadlines.onTime}/${v.withDue}`, t.onTime]);
   if (attendance.held >= 10 && (attendance.percent ?? 0) >= 85) all.push([`${attendance.percent}%`, t.attendance]);
-  all.push([String(handedIn), t.tasks(handedIn)], [String(facts.sks.now), t.sks], [String(v.courses.length), t.courses(v.courses.length)]);
+  all.push([String(handedIn), t.tasks(handedIn)]);
+  if (facts.sks.known) all.push([String(facts.sks.now), t.sks]);
+  all.push([String(v.courses.length), t.courses(v.courses.length)]);
   return all.slice(0, 3);
 }
 
@@ -41,7 +43,7 @@ export function type(v: View): Chapter {
               <div class="inner">
                 <div class="no"><span>${say.type.number(kind)}</span><span>${brand}</span></div>
                 <h2 class="x">${name}</h2>
-                <p>${say.type.about(kind, v.facts.deadlines.late)}</p>
+                <p>${say.type.about(kind, v.facts.deadlines.late + v.facts.deadlines.missed + v.facts.deadlines.untimed)}</p>
               </div>
               <div class="traits">${traits(v)
                 .map(([value, label]) => `<div><b class="x">${esc(value)}</b><span>${esc(label)}</span></div>`)

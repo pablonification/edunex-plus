@@ -14,8 +14,9 @@ export function shareParts(v: View): { id: Part; on: boolean; value?: string }[]
   const parts: { id: Part; on: boolean; value?: string }[] = [
     { id: "type", on: true },
     { id: "tasks", on: true, value: String(facts.handedIn) },
-    { id: "sks", on: true, value: String(facts.sks.now) },
   ];
+  // Only a load that is known whole: a Student without SIX would read "0 SKS", one unread course a sum too small.
+  if (facts.sks.known) parts.push({ id: "sks", on: true, value: String(facts.sks.now) });
   const { held, percent } = facts.attendance;
   if (held >= 10 && percent !== null) parts.push({ id: "attendance", on: percent >= 85, value: `${percent}%` });
   if (story.ipk !== null) parts.push({ id: "ipk", on: false, value: say.sks.ipkValue(story.ipk) });

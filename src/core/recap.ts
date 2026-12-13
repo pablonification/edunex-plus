@@ -122,6 +122,8 @@ export interface Recap {
   sks: {
     /** SKS taken this Term, as far as SIX gives each course's. */
     now: number;
+    /** Whether `now` is the Term's whole load: every course's SKS could be read, and there is some. False without SIX. */
+    known: boolean;
     /** What this Term adds to the SKS passed; null when a course's SKS can't be read and the caller gave no count. */
     added: number | null;
     /** Passed before this Term, and needed to graduate. */
@@ -271,7 +273,15 @@ export function recap(input: RecapInput): Recap {
   const { sksPassed: passed, graduationSks: target } = input;
   const added = input.sksNew ?? (everySksKnown ? now : null);
   const after = passed === null || added === null ? null : passed + added;
-  const sks: Recap["sks"] = { now, added, passed, target, after, left: target === null || after === null ? null : Math.max(0, target - after) };
+  const sks: Recap["sks"] = {
+    now,
+    known: everySksKnown && now > 0,
+    added,
+    passed,
+    target,
+    after,
+    left: target === null || after === null ? null : Math.max(0, target - after),
+  };
   const nearlyAlways = held >= 10 && attended / held >= 0.95;
 
   const lateNight = timed >= 8 && byPart[3] / timed >= 0.4;

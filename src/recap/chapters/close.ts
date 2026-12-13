@@ -12,7 +12,7 @@ const p2 = (n: number) => String(n).padStart(2, "0");
 
 export function close(v: View, closest: RecapHandIn): Chapter {
   const tone: Tone = { a: "#ff6f52", a2: "#ffb23e" };
-  const { onTime, late } = v.facts.deadlines;
+  const { onTime, late, missed, untimed } = v.facts.deadlines;
   const lead = v.lead;
   const sent = wibClock(closest.sentAt);
   const due = wibClock(closest.dueAt);
@@ -36,7 +36,7 @@ export function close(v: View, closest: RecapHandIn): Chapter {
     "close",
     tone,
     `${FLOOD}
-    ${tease(say.close.tease(onTime, late), say.close.teaseSub(lead, late))}
+    ${tease(say.close.tease(onTime, late, missed + untimed), say.close.teaseSub(lead, late))}
     <div class="body"><div class="pad">
       <p class="k rise">${say.close.lead}</p>
       <div class="stamp">

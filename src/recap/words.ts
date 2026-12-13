@@ -101,7 +101,7 @@ export const say = {
   },
 
   cover: {
-    hello: (name: string) => `Hi, ${name}. Here’s your semester, summed up from Edunex and SIX.`,
+    hello: (name: string) => `${name.trim() ? `Hi, ${name.trim()}. ` : ""}Here’s your semester, summed up from Edunex and SIX.`,
   },
 
   tasks: {
@@ -176,14 +176,23 @@ export const say = {
     big: (hours: Recap["hours"]) => (hours.clearPeak ? clock(hours.peak, 0) : PART_HOURS[hours.part]),
     cap: "most often",
     ring: (part: DayPart) => ["a true early riser", "team broad daylight", "team after dusk", "a true night owl"][part],
+    /** Counted over the answers whose time is known, and said so when that isn't every Task handed in. */
     note(hours: Recap["hours"], handedIn: number): string {
       const [from, to] = PART_RANGE[hours.part];
-      return `${hours.byPart[hours.part]} of your ${handedIn} tasks went in between ${from} and ${to}.`;
+      const timed = hours.byHour.reduce((sum, n) => sum + n, 0);
+      const of = timed < handedIn ? `the ${timed} tasks with a time` : `your ${handedIn} tasks`;
+      return `${hours.byPart[hours.part]} of ${of} went in between ${from} and ${to}.`;
     },
   },
 
   close: {
-    tease: (onTime: number, late: number) => (late ? `${onTime} of your ${onTime + late} tasks went in on time.` : `${onTime} tasks, all on time.`),
+    /** "All on time" only when it was all of them: `rest` counts the Tasks never handed in and the answers without a time. */
+    tease: (onTime: number, late: number, rest: number) =>
+      late
+        ? `${onTime} of your ${onTime + late} tasks went in on time.`
+        : rest
+          ? `${onTime} ${word(onTime, "task")} went in on time.`
+          : `${onTime} tasks, all on time.`,
     teaseSub: (lead: number, late: number) =>
       lead >= HOUR ? "Even the closest one was safe." : late ? "And this one nearly joined the late ones…" : "But one was really close…",
     lead: "Your closest call went in at",
@@ -261,11 +270,11 @@ export const say = {
     lead: "This semester you were…",
     number: (type: RecapType) => `Type ${RECAP_TYPES.indexOf(type) + 1} of ${RECAP_TYPES.length}`,
     name: (type: RecapType) => TYPE_NAME[type],
-    /** One line under the name. The night type's says "always across the line" only when nothing was late. */
-    about(type: RecapType, late: number): string {
+    /** One line under the name. The night type's says "always across the line" only when every Task went in on time: none late, none missed, none without a time. */
+    about(type: RecapType, notOnTime: number): string {
       switch (type) {
         case "night":
-          return late ? "Fastest when campus is asleep." : "Fastest when campus is asleep, and always across the line.";
+          return notOnTime ? "Fastest when campus is asleep." : "Fastest when campus is asleep, and always across the line.";
         case "racer":
           return "A deadline isn’t a threat. It’s the starting gun.";
         case "early":

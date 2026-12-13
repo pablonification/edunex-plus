@@ -33,13 +33,14 @@ appId: io.github.pablonification.edunexplus.demo
     timeout: 20000
 
 # The story itself: the page says it is ready, the app takes its cover away, and the page's own words show.
+# ("Start.*": a web view may read the button's arrow along with its word.)
 - extendedWaitUntil:
-    visible: "Start"
+    visible: "Start.*"
     timeout: 60000
 - takeScreenshot: kilas-02-cover
 
 # Its own button moves on; a chapter that asks first answers by itself after a moment, and then offers sharing.
-- tapOn: "Start"
+- tapOn: "Start.*"
 - extendedWaitUntil:
     visible: "Share this story"
     timeout: 30000

@@ -291,7 +291,15 @@ describe("SKS", () => {
   const courses = [course("II3160", 3), course("II3130", 3), course("KU2071", 2)];
 
   it("adds this Term's SKS to what was passed, and says what is left after it", () => {
-    expect(recap(student({ courses, sksPassed: 80, graduationSks: 144 })).sks).toEqual({ now: 8, added: 8, passed: 80, target: 144, after: 88, left: 56 });
+    expect(recap(student({ courses, sksPassed: 80, graduationSks: 144 })).sks).toEqual({
+      now: 8,
+      known: true,
+      added: 8,
+      passed: 80,
+      target: 144,
+      after: 88,
+      left: 56,
+    });
     // Nothing is left once the target is reached, never a figure below zero.
     expect(recap(student({ courses, sksPassed: 140, graduationSks: 144 })).sks.left).toBe(0);
   });
@@ -300,6 +308,7 @@ describe("SKS", () => {
     // KU2071 (2 SKS) was passed before and is taken again: 8 SKS this Term, 6 of them new.
     expect(recap(student({ courses, sksPassed: 80, graduationSks: 144, sksNew: 6 })).sks).toEqual({
       now: 8,
+      known: true,
       added: 6,
       passed: 80,
       target: 144,
@@ -309,9 +318,18 @@ describe("SKS", () => {
   });
 
   it("claims nothing it can't know: a first-year program has no curriculum yet", () => {
-    expect(recap(student({ courses, sksPassed: 0, graduationSks: null })).sks).toEqual({ now: 8, added: 8, passed: 0, target: null, after: 8, left: null });
+    expect(recap(student({ courses, sksPassed: 0, graduationSks: null })).sks).toEqual({
+      now: 8,
+      known: true,
+      added: 8,
+      passed: 0,
+      target: null,
+      after: 8,
+      left: null,
+    });
     expect(recap(student({ courses, sksPassed: null, graduationSks: 144 })).sks).toEqual({
       now: 8,
+      known: true,
       added: 8,
       passed: null,
       target: 144,
@@ -322,7 +340,7 @@ describe("SKS", () => {
 
   it("adds nothing up on a guess when SIX gives one course no SKS", () => {
     const facts = recap(student({ courses: [...courses, course("II3150", null)], sksPassed: 46, graduationSks: 144 }));
-    expect(facts.sks).toEqual({ now: 8, added: null, passed: 46, target: 144, after: null, left: null });
+    expect(facts.sks).toEqual({ now: 8, known: false, added: null, passed: 46, target: 144, after: null, left: null });
     // Otherwise 46 + 8 would have earned the 50 SKS badge, on a sum that might be short.
     expect(facts.badges).toEqual([]);
     expect(facts.chapters).not.toContain("sks");
@@ -331,6 +349,21 @@ describe("SKS", () => {
     expect(counted.sks).toMatchObject({ added: 11, after: 57, left: 87 });
     expect(counted.badges).toEqual([{ kind: "sksMark", mark: 50 }]);
     expect(counted.chapters).not.toContain("sks");
+  });
+});
+
+describe("whether the Term's SKS is a figure to show", () => {
+  it("is, when every course's SKS is read", () => {
+    const facts = recap(student({ courses: [course("II3160", 3), course("II3130", 4)] }));
+    expect([facts.sks.now, facts.sks.known]).toEqual([7, true]);
+  });
+
+  it("isn't for a Student without SIX (no course has one), nor with one course unread: the sum would be too small", () => {
+    const none = recap(student({ courses: [course("II3160", null), course("II3130", null)] }));
+    expect([none.sks.now, none.sks.known]).toEqual([0, false]);
+    const one = recap(student({ courses: [course("II3160", 3), course("II3130", null)] }));
+    expect([one.sks.now, one.sks.known]).toEqual([3, false]);
+    expect(recap(student({ courses: [] })).sks.known).toBe(false);
   });
 });
 

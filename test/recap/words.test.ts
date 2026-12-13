@@ -90,3 +90,31 @@ describe("the Term reads as a label", () => {
     expect(say.brand("2026-1")).toBe("Kilas ’26");
   });
 });
+
+describe("no line claims more than the numbers say", () => {
+  const hours = (byHour: number[], part: 0 | 1 | 2 | 3, byPart: number[]) =>
+    ({ byHour, byPart, part, clearPart: true, peak: 23, clearPeak: true }) as unknown as Recap["hours"];
+
+  it('says "all on time" only when every Task was: none late, none missed, none without a time', () => {
+    expect(say.close.tease(9, 0, 0)).toBe("9 tasks, all on time.");
+    expect(say.close.tease(9, 0, 4)).toBe("9 tasks went in on time.");
+    expect(say.close.tease(1, 0, 2)).toBe("1 task went in on time.");
+    expect(say.close.tease(9, 3, 4)).toBe("9 of your 12 tasks went in on time.");
+  });
+
+  it('calls the night type "always across the line" only then too', () => {
+    expect(say.type.about("night", 0)).toBe("Fastest when campus is asleep, and always across the line.");
+    expect(say.type.about("night", 4)).toBe("Fastest when campus is asleep.");
+  });
+
+  it("counts the hours over the answers that have a time, and says so when some have none", () => {
+    const night = Array.from({ length: 24 }, (_, h) => (h === 23 ? 9 : 0));
+    expect(say.guess.note(hours(night, 3, [0, 0, 0, 9]), 9)).toBe("9 of your 9 tasks went in between 22:00 and 04:00.");
+    expect(say.guess.note(hours(night, 3, [0, 0, 0, 9]), 15)).toBe("9 of the 9 tasks with a time went in between 22:00 and 04:00.");
+  });
+
+  it("greets by name, and without one says no empty name", () => {
+    expect(say.cover.hello("Dimas")).toBe("Hi, Dimas. Here’s your semester, summed up from Edunex and SIX.");
+    expect(say.cover.hello("  ")).toBe("Here’s your semester, summed up from Edunex and SIX.");
+  });
+});

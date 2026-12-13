@@ -59,7 +59,7 @@
   "scripts": {
     "start": "npm run recap:page && npm run licences -- --if-missing && expo start --dev-client",
     "start:demo": "npm run demo:fixtures && npm run recap:page && npm run licences -- --if-missing && EXPO_PUBLIC_DEMO=1 expo start --dev-client",
-    "android": "expo run:android",
+    "android": "npm run recap:page && expo run:android",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "doctor": "expo-doctor",
