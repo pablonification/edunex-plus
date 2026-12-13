@@ -17,8 +17,11 @@ export type RecapAction =
   | { do: "show" }
   | { do: "fail" }
   | { do: "close" }
-  /** "Share" and "Save image": both open the phone's share sheet with the picture (which offers saving it). */
-  | { do: "share" }
+  /**
+   * "Share" and "Save image": both open the phone's share sheet with the picture (which offers saving it). The
+   * picture is the page's PNG, or null when the page couldn't draw one: then the screen says so.
+   */
+  | { do: "share"; picture: string | null }
   | { do: "nothing" };
 
 export function recapAction(raw: unknown): RecapAction {
@@ -32,7 +35,7 @@ export function recapAction(raw: unknown): RecapAction {
       return { do: "close" };
     case "share":
     case "save":
-      return { do: "share" };
+      return { do: "share", picture: message.picture };
     default:
       return { do: "nothing" };
   }
@@ -40,3 +43,6 @@ export function recapAction(raw: unknown): RecapAction {
 
 /** How long the page has to say it is ready before the screen says it couldn't open (ms). */
 export const RECAP_OPEN_LIMIT = 10_000;
+
+/** The picture's file name: the Term in it, and nothing of the Student. */
+export const pictureFileName = (term: string): string => `kilas-${term.replace(/[^0-9A-Za-z]+/g, "-") || "semester"}.png`;

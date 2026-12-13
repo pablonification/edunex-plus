@@ -7,6 +7,8 @@
 //
 // The page draws itself 400 wide and fits its box, so the web view takes the screen between the phone's bars and the
 // strips under those bars take the page's own dark. Its close button, Android's Back and the back swipe all leave.
+// "Share" and "Save image" hand over a picture the page drew itself: the screen writes it to a file and opens the
+// phone's share sheet (./share.ts).
 // While there is no story (nothing read yet, a Term with too little in it) the screen says so on the app's own page.
 import { NavigationBar } from "expo-navigation-bar";
 import { StatusBar } from "expo-status-bar";
@@ -26,10 +28,12 @@ import { usePullToRefresh } from "../../shell/source-status";
 import { Button } from "../../ui/controls";
 import { EmptyState } from "../../ui/display";
 import { Icons } from "../../ui/icons";
+import { ErrorBanner } from "../../ui/settings-list";
 import { space, useTheme } from "../../ui/theme";
 import { TopBar } from "../../ui/top-bar";
 import { RECAP_COLORS } from "./colors";
 import { RECAP_BASE, RECAP_OPEN_LIMIT, recapAction, recapMayLoad } from "./logic";
+import { sharePicture } from "./share";
 
 export function RecapScreen() {
   const told = useRecapStory();
@@ -49,6 +53,8 @@ function Story({ story }: { story: RecapStory }) {
   const html = useMemo(() => withStory(page, story), [story]);
   const [state, setState] = useState<"opening" | "shown" | "failed">("opening");
   const [attempt, setAttempt] = useState(0);
+  /** The picture couldn't be drawn or shared: said on the page until closed or the next try works. */
+  const [problem, setProblem] = useState(false);
 
   // A page that never says it is ready (a web view too old for it, one the phone shut down) isn't waited on for ever.
   // biome-ignore lint/correctness/useExhaustiveDependencies: counted again from each new attempt
@@ -64,8 +70,14 @@ function Story({ story }: { story: RecapStory }) {
       if (action.do === "show") setState("shown");
       else if (action.do === "fail") setState("failed");
       else if (action.do === "close") nav.back();
+      else if (action.do === "share") {
+        setProblem(false);
+        // Leaving the share sheet without choosing isn't a failure: only a picture that couldn't be drawn, written or handed over.
+        if (!action.picture) setProblem(true);
+        else void sharePicture(action.picture, story.facts.term, t("mobile.recap.shareTitle")).catch(() => setProblem(true));
+      }
     },
-    [nav],
+    [nav, story, t],
   );
 
   if (state === "failed")
@@ -133,6 +145,11 @@ function Story({ story }: { story: RecapStory }) {
           contentInsetAdjustmentBehavior="never"
           style={{ flex: 1, backgroundColor: RECAP_COLORS.around, opacity: state === "shown" ? 1 : 0 }}
         />
+        {problem && (
+          <View style={{ position: "absolute", top: 0, right: 0, left: 0 }}>
+            <ErrorBanner text={t("mobile.recap.shareFailed")} onClose={() => setProblem(false)} />
+          </View>
+        )}
         {state === "opening" && <Opening chapters={story.facts.chapters.length} label={t("mobile.recap.opening")} />}
       </View>
     </View>

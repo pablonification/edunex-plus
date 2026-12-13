@@ -61,8 +61,8 @@ export async function buildRecapPage() {
     `script-src 'sha256-${hash}'`,
     // The page sets its colors and sizes on its own elements.
     "style-src 'unsafe-inline'",
-    // Its pictures are in the document (data:), and the picture to share is drawn from one made here (blob:).
-    "img-src data: blob:",
+    // Its pictures are in the document, and so is the drawing the picture to share is made from.
+    "img-src data:",
     "base-uri 'none'",
     "form-action 'none'",
   ].join("; ");

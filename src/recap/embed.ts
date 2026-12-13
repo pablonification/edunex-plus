@@ -4,6 +4,7 @@
 import { readStory, STORY_ID } from "./document";
 import type { PageMessage } from "./messages";
 import { mountRecap } from "./page";
+import { recapPicture } from "./picture";
 
 export interface RecapTransport {
   send(message: PageMessage): void;
@@ -16,10 +17,23 @@ export function embedRecap(doc: Document, root: HTMLElement, transport: RecapTra
     transport.send({ type: "failed" });
     return null;
   }
+  // The picture takes a moment to draw: a second press meanwhile isn't a second share.
+  let drawing = false;
+  const withPicture = (send: (picture: string | null) => void) => {
+    if (drawing) return;
+    drawing = true;
+    recapPicture(root)
+      .catch(() => null)
+      .then((picture) => {
+        drawing = false;
+        send(picture);
+      });
+  };
   const remove = mountRecap(root, story, {
     close: () => transport.send({ type: "close" }),
-    share: (chapter) => transport.send({ type: "share", chapter }),
-    savePicture: () => transport.send({ type: "save" }),
+    // Every chapter shares the one picture, the last chapter's poster, as the Student set it there.
+    share: (chapter) => withPicture((picture) => transport.send({ type: "share", chapter, picture })),
+    savePicture: () => withPicture((picture) => transport.send({ type: "save", picture })),
   });
   transport.send({ type: "ready" });
   return remove;

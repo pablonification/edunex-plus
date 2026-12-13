@@ -9,6 +9,7 @@ import "./dev.css";
 import { RECAP_CHAPTERS, RECAP_TYPES, type RecapChapter, type RecapType } from "../../core/recap";
 import { esc } from "../dom";
 import { openRecap } from "../page";
+import { recapPicture } from "../picture";
 import type { RecapHost } from "../story";
 import { planOf } from "./bench";
 import { EDGE_STUDENTS, STUDENTS, storyOf } from "./students";
@@ -50,11 +51,17 @@ function paintPanel(here: RecapChapter) {
       .join("");
 }
 
+/** `&host`: a stand-in host. Share and save open the picture the page draws (./picture.ts) in a new tab. */
+const showPicture = () =>
+  void recapPicture(document.getElementById("recap") as HTMLElement).then(
+    async (picture) => window.open(URL.createObjectURL(await (await fetch(picture)).blob())),
+    (error) => console.error("Kilas couldn't draw its picture", error),
+  );
 const host: RecapHost | undefined = params.has("host")
   ? {
       close: () => console.info("Kilas asked its host to close"),
-      share: (chapter) => console.info(`Kilas asked its host to share ${chapter}`),
-      savePicture: () => console.info("Kilas asked its host to save the picture"),
+      share: showPicture,
+      savePicture: showPicture,
     }
   : undefined;
 const player = openRecap(document.getElementById("recap") as HTMLElement, story, host, {

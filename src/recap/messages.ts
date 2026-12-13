@@ -10,10 +10,20 @@ export type PageMessage =
   | { type: "failed" }
   /** The Student pressed the close button. */
   | { type: "close" }
-  /** "Share this story" on a chapter, or "Share" on the last one. */
-  | { type: "share"; chapter: RecapChapter }
-  /** "Save image" on the last chapter. */
-  | { type: "save" };
+  /**
+   * "Share this story" on a chapter, or "Share" on the last one, with the picture to share (./picture.ts): a PNG as a
+   * `data:image/png;base64,` address, or null when the page couldn't draw it.
+   */
+  | { type: "share"; chapter: RecapChapter; picture: string | null }
+  /** "Save image" on the last chapter, with the same picture. */
+  | { type: "save"; picture: string | null };
+
+/** A PNG as the page hands it over, and nothing else: the header, then base64. At most about 12 MB of picture. */
+const PNG = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/;
+const PICTURE_LIMIT = 16_000_000;
+export const isPicture = (value: unknown): value is string => typeof value === "string" && value.length <= PICTURE_LIMIT && PNG.test(value);
+/** The picture's bytes as base64, for a host to write to a file. */
+export const pictureBase64 = (picture: string): string => picture.slice(picture.indexOf(",") + 1);
 
 export const writePageMessage = (message: PageMessage): string => JSON.stringify(message);
 
@@ -27,16 +37,19 @@ export function readPageMessage(raw: unknown): PageMessage | null {
     return null;
   }
   if (typeof data !== "object" || data === null) return null;
-  const { type, chapter } = data as { type?: unknown; chapter?: unknown };
+  const { type, chapter, picture: sent } = data as { type?: unknown; chapter?: unknown; picture?: unknown };
+  // Anything that isn't a PNG is no picture.
+  const picture = isPicture(sent) ? sent : null;
   switch (type) {
     case "ready":
     case "failed":
     case "close":
-    case "save":
       return { type };
+    case "save":
+      return { type, picture };
     case "share": {
       const known = RECAP_CHAPTERS.find((id) => id === chapter);
-      return known ? { type, chapter: known } : null;
+      return known ? { type, chapter: known, picture } : null;
     }
     default:
       return null;

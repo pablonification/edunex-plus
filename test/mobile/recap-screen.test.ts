@@ -4,9 +4,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { RECAP_BASE, recapAction, recapMayLoad } from "../../mobile/src/screens/recap/logic";
+import { pictureFileName, RECAP_BASE, recapAction, recapMayLoad } from "../../mobile/src/screens/recap/logic";
 import { RECAP_CHAPTERS } from "../../src/core/recap";
-import { writePageMessage } from "../../src/recap/messages";
+import { isPicture, pictureBase64, writePageMessage } from "../../src/recap/messages";
 
 const read = (file: string) => readFileSync(path.resolve(import.meta.dirname, "../../mobile", file), "utf8");
 
@@ -45,6 +45,50 @@ describe("what the page says, and what the screen does", () => {
 
   it("knows every chapter the page can share from", () => {
     for (const chapter of RECAP_CHAPTERS) expect(recapAction(JSON.stringify({ type: "share", chapter })).do).not.toBe("nothing");
+  });
+});
+
+describe("the picture the page hands over", () => {
+  // The smallest PNG there is (one clear pixel), as the page would send it.
+  const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+
+  it("reaches the screen with Share and with Save image, as the PNG it is", () => {
+    expect(recapAction(writePageMessage({ type: "share", chapter: "share", picture: PNG }))).toEqual({ do: "share", picture: PNG });
+    expect(recapAction(writePageMessage({ type: "save", picture: PNG }))).toEqual({ do: "share", picture: PNG });
+    expect(Buffer.from(pictureBase64(PNG), "base64").subarray(1, 4).toString()).toBe("PNG");
+  });
+
+  it("is no picture when the page couldn't draw it, or sent anything that isn't a PNG", () => {
+    expect(recapAction(writePageMessage({ type: "save", picture: null }))).toEqual({ do: "share", picture: null });
+    for (const picture of [
+      "data:image/svg+xml;base64,PHN2Zz48c2NyaXB0PmFsZXJ0KDEpPC9zY3JpcHQ+PC9zdmc+",
+      "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",
+      "data:image/png;base64,../../files/session.json",
+      "data:image/png;base64,",
+      "https://example.com/kilas.png",
+      "file:///data/data/app/files/session.json",
+      `data:image/png;base64,${"A".repeat(16_000_000)}`,
+      { uri: "x" },
+      7,
+    ]) {
+      expect(isPicture(picture)).toBe(false);
+      expect(recapAction(JSON.stringify({ type: "save", picture }))).toEqual({ do: "share", picture: null });
+    }
+  });
+
+  it("is written under a name that says the Term and nothing of the Student, and never leaves its folder", () => {
+    expect(pictureFileName("2026-1")).toBe("kilas-2026-1.png");
+    expect(pictureFileName("../../files/session")).toBe("kilas--files-session.png");
+    expect(pictureFileName("")).toBe("kilas-semester.png");
+  });
+
+  it("goes out through the share sheet only: no gallery library and no access to the Student's photos", () => {
+    const share = read("src/screens/recap/share.ts");
+    expect(share).toContain('mimeType: "image/png"');
+    expect(share).toContain("Sharing.shareAsync(");
+    expect(`${share}${read("package.json")}${read("app.config.ts")}`).not.toMatch(/expo-media-library|WRITE_EXTERNAL_STORAGE|NSPhotoLibrary/);
+    // A picture that couldn't be drawn or shared is said on the page, never in a snackbar.
+    expect(read("src/screens/recap/recap-screen.tsx")).toContain('<ErrorBanner text={t("mobile.recap.shareFailed")}');
   });
 });
 

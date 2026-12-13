@@ -15,6 +15,8 @@ import type { RecapStory } from "../../src/recap/story";
 
 let page: string;
 beforeAll(() => {
+  // The pretend browser has no canvas: asked for one, the page gets none (and draws no picture).
+  HTMLCanvasElement.prototype.getContext = () => null;
   // Built as `npm run recap:page` builds it, in a process of its own: the bundler doesn't run inside a pretend browser.
   const script = "import { buildRecapPage } from './mobile/scripts/recap-page.mjs'; process.stdout.write(await buildRecapPage());";
   page = execFileSync(process.execPath, ["--input-type=module", "-e", script], {
@@ -80,7 +82,7 @@ describe("the document", () => {
       "default-src 'none'",
       `script-src 'sha256-${createHash("sha256").update(script).digest("base64")}'`,
       "style-src 'unsafe-inline'",
-      "img-src data: blob:",
+      "img-src data:",
       "base-uri 'none'",
       "form-action 'none'",
     ]);
@@ -131,7 +133,7 @@ describe("the story goes in as data", () => {
 });
 
 describe("what the page asks of its host", () => {
-  it("close and share go out as messages", () => {
+  it("close and share go out as messages", async () => {
     document.body.innerHTML = `<div id="recap"></div><script type="application/json" id="${STORY_ID}"></script>`;
     (document.getElementById(STORY_ID) as HTMLElement).textContent = storyJson(raka());
     const said: PageMessage[] = [];
@@ -139,7 +141,14 @@ describe("what the page asks of its host", () => {
     document.querySelector<HTMLElement>("[data-act=close]")?.click();
     document.querySelector<HTMLElement>(".shareb")?.click();
     document.querySelector<HTMLElement>(".slide[data-id=share] [data-act=save]")?.click();
-    expect(said).toEqual([{ type: "ready" }, { type: "close" }, { type: "share", chapter: "cover" }, { type: "save" }]);
+    // The picture is drawn first, a moment's work, and one at a time: the second press, made meanwhile, is dropped.
+    expect(said).toEqual([{ type: "ready" }, { type: "close" }]);
+    await new Promise((done) => setTimeout(done, 0));
+    // No canvas in a pretend browser: the page says it has no picture, and the host is still told.
+    expect(said).toEqual([{ type: "ready" }, { type: "close" }, { type: "share", chapter: "cover", picture: null }]);
+    document.querySelector<HTMLElement>(".slide[data-id=share] [data-act=save]")?.click();
+    await new Promise((done) => setTimeout(done, 0));
+    expect(said.at(-1)).toEqual({ type: "save", picture: null });
     remove?.();
     expect(document.getElementById("recap")?.childElementCount).toBe(0);
   });
@@ -149,8 +158,8 @@ describe("what the page asks of its host", () => {
       { type: "ready" },
       { type: "failed" },
       { type: "close" },
-      { type: "save" },
-      ...RECAP_CHAPTERS.map((chapter) => ({ type: "share", chapter })),
+      { type: "save", picture: null },
+      ...RECAP_CHAPTERS.map((chapter) => ({ type: "share", chapter, picture: null })),
     ] as PageMessage[])
       expect(readPageMessage(writePageMessage(message))).toEqual(message);
     expect(readPageMessage(JSON.stringify({ type: "close", url: "https://example.com", extra: 1 }))).toEqual({ type: "close" });
