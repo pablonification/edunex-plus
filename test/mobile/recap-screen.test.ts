@@ -163,6 +163,13 @@ describe("the screen's web view", () => {
     expect(card).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
   });
 
+  it("gives the web view its list settings as lists: Android crashes the app on a bare word", () => {
+    // The library wraps a bare word into a list on the iPhone only; on Android it reaches native code as written.
+    expect(screen).toContain('dataDetectorTypes={["none"]}');
+    expect(screen).not.toMatch(/dataDetectorTypes="/);
+    expect(screen).toContain('originWhitelist={["*"]}');
+  });
+
   it("takes the IPK out of the story it keeps once grades are hidden", () => {
     expect(screen).toContain("if (hidden && first.current) first.current = withoutGrades(first.current);");
   });

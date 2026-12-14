@@ -153,7 +153,9 @@ function Story({ story }: { story: RecapStory }) {
           mixedContentMode="never"
           allowsLinkPreview={false}
           allowsBackForwardNavigationGestures={false}
-          dataDetectorTypes="none"
+          // A list, never the bare word: Android hands this prop to native code as it is, and a string where a list
+          // is expected takes the whole app down the moment the screen opens (mobile/flows/kilas.yaml caught it).
+          dataDetectorTypes={["none"]}
           // The card is drawn to a fixed size and scaled by the page: the phone's font size, zoom and scrolling stay out.
           textZoom={100}
           setBuiltInZoomControls={false}
