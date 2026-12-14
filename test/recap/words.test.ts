@@ -104,8 +104,8 @@ describe("no line claims more than the numbers say", () => {
     expect(say.close.tease(9, 0, 0, 9)).toBe("9 tasks, all on time.");
     expect(say.close.tease(9, 0, 4, 9)).toBe("9 tasks went in on time.");
     expect(say.close.tease(1, 0, 0, 3)).toBe("1 task went in on time.");
-    expect(say.close.tease(9, 3, 0, 12)).toBe("9 of your 12 tasks went in on time.");
-    // "Your 12 tasks" would leave out the ones never handed in.
+    // Never "your 12 tasks": that would leave out one never handed in, a group's, or one not due yet.
+    expect(say.close.tease(9, 3, 0, 12)).toBe("9 of the 12 tasks you handed in went in on time.");
     expect(say.close.tease(9, 3, 4, 12)).toBe("9 of the 12 tasks you handed in went in on time.");
     // An answer that can't be on time or late (no deadline, or no time from Edunex) is handed in all the same:
     // "9 of the 12 you handed in" would be short of the 15 the Tasks chapter counted.

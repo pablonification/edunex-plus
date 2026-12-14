@@ -152,7 +152,7 @@ describe("each chapter tells its own number", () => {
     expect(chapter("habit")?.querySelectorAll(".swarm .d")).toHaveLength(31);
     expect(chapter("habit")?.querySelectorAll(".swarm .d.late")).toHaveLength(5);
     expect(chapter("habit")?.querySelectorAll(".swarm .d.hot")).toHaveLength(1);
-    expect(text("close", ".tease h3")).toBe("26 of your 31 tasks went in on time.");
+    expect(text("close", ".tease h3")).toBe("26 of the 31 tasks you handed in went in on time.");
     expect(texts("close", ".stamp span")).toEqual(["16", "59", "48"]);
     expect(text("close", ".badge")).toBe("12 seconds left");
     expect(text("attendance", ".pad > .n")).toBe("Most present in TI3002: 12 of 14 sessions.");
@@ -394,6 +394,16 @@ describe("what the Student can do on the page", () => {
     expect(text("cover", ".k")).toBe("Hi, Raka. Here’s your semester, summed up from Edunex.");
     open({ ...bare, ipk: 3.42 });
     expect(text("cover", ".k")).toBe("Hi, Raka. Here’s your semester, summed up from Edunex and SIX.");
+  });
+
+  it("names Edunex on the cover for its Tasks, even when none was the Student's own to hand in", () => {
+    const story = storyOf(student("raka"));
+    const none = { ...story.facts, handedIn: 0, deadlines: { ...story.facts.deadlines, missed: 0 } };
+    open({ ...story, facts: { ...none, chapters: ["cover"] } });
+    expect(story.facts.months.some((m) => m.count > 0)).toBe(true);
+    expect(text("cover", ".k")).toBe("Hi, Raka. Here’s your semester, summed up from Edunex and SIX.");
+    open({ ...story, facts: { ...none, chapters: ["cover"], months: [] } });
+    expect(text("cover", ".k")).toBe("Hi, Raka. Here’s your semester, summed up from SIX.");
   });
 
   it("leaves the type card in its pose under the pointer when the page is still", () => {

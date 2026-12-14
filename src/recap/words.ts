@@ -193,14 +193,15 @@ export const say = {
 
   close: {
     /**
-     * "All on time", and "of your N tasks", only when those are all of them. `handedIn` also counts answers that can't
-     * be on time or late (a Task with no deadline, an answer with no time): with any of those, only the two counts are said.
+     * "All on time", and "N of the M you handed in", only when those are all of them. `handedIn` also counts answers that
+     * can't be on time or late (a Task with no deadline, an answer with no time): with any of those, only the two counts
+     * are said. Never "your M tasks": a Task not handed in (a group's, one not due yet) is the Student's too.
      */
     tease(onTime: number, late: number, missed: number, handedIn: number): string {
       const every = onTime + late === handedIn;
       if (!late) return every && !missed ? `${count(onTime, "task")}, all on time.` : `${count(onTime, "task")} went in on time.`;
       if (!every) return `${count(onTime, "task")} went in on time, ${late} late.`;
-      return `${onTime} of ${missed ? `the ${handedIn} tasks you handed in` : `your ${handedIn} tasks`} went in on time.`;
+      return `${onTime} of the ${handedIn} tasks you handed in went in on time.`;
     },
     teaseSub: (lead: number, late: number) =>
       lead >= HOUR ? "Even the closest one was safe." : late ? "And this one nearly joined the late ones…" : "But one was really close…",
