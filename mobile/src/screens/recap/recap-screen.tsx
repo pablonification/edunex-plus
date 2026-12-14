@@ -17,7 +17,9 @@ import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type Translate, useT } from "../../../../src/app/i18n";
 import { useRecapStory } from "../../../../src/app/recap";
-import type { RecapStoryResult } from "../../../../src/core/recap-story";
+import { useSettings } from "../../../../src/app/store";
+import { gradesHidden } from "../../../../src/core/hide-grades";
+import { type RecapStoryResult, withoutGrades } from "../../../../src/core/recap-story";
 import { withStory } from "../../../../src/recap/document";
 import type { RecapStory } from "../../../../src/recap/story";
 import { useNav } from "../../nav";
@@ -37,9 +39,12 @@ import { forgetPicture, sharePicture } from "./share";
 
 export function RecapScreen() {
   const told = useRecapStory();
+  const hidden = gradesHidden(useSettings());
   // The story as it was when the screen opened: what the app reads meanwhile doesn't start it over under the Student.
+  // Unless grades are hidden meanwhile (the screen stays under one opened over it): the story then goes on without the grade in it.
   const first = useRef<RecapStory | null>(null);
   if (!first.current && told.kind === "story") first.current = told.story;
+  if (hidden && first.current) first.current = withoutGrades(first.current);
   const story = first.current;
   usePerfDrawn(true);
   return story ? <Story story={story} /> : <NoStory why={told.kind === "none" ? told.why : "not-synced"} />;

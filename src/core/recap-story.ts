@@ -114,6 +114,9 @@ export function firstTaskAt(tasks: readonly Pick<Task, "postedAt" | "opensAt" | 
   return times.length ? Math.min(...times) : null;
 }
 
+/** A story a screen already shows, once grades are hidden: the same story without its IPK (itself when it has none). */
+export const withoutGrades = (story: RecapStory): RecapStory => (story.ipk === null ? story : { ...story, ipk: null });
+
 /** What goes into the calculator, from the same sources: apart so a test can read it. Null while the Term or its courses aren't known. */
 export function recapInput(sources: RecapSources): RecapInput | null {
   const { term, courses } = sources;

@@ -187,6 +187,20 @@ describe("hidden grades", () => {
     await screen!.click(row()!);
     expect(page()?.querySelector(".slide[data-id=share]")?.innerHTML ?? "").not.toMatch(/IPK/);
   });
+
+  it("the story on screen loses its IPK when grades are hidden, even once the app has no story to tell any more", async () => {
+    // No Task this Term: the story is SIX's alone (attendance, SKS, the IPK), and goes with SIX.
+    const world = new PretendWorld({ now: IN_SEASON });
+    for (const id of world.edunex.tasks.keys()) world.edunex.tasks.set(id, []);
+    screen = await openApp({ world, signedIn: true, six: true });
+    await screen.apply({ type: "navigate", route: { screen: "recap" } });
+    await screen.engineDoes(() => screen!.engine.signOut("six"));
+    // The story the screen opened with stays, as it was.
+    expect(page()?.querySelector(".slide[data-id=share]")?.innerHTML ?? "").toMatch(/IPK/);
+    await screen.engineDoes(() => screen!.engine.updateSettings({ hideGrades: true }));
+    expect(page()).not.toBeNull();
+    expect(page()?.querySelector(".slide[data-id=share]")?.innerHTML ?? "").not.toMatch(/IPK/);
+  });
 });
 
 describe("with no story to tell", () => {

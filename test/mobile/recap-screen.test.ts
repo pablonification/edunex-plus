@@ -163,6 +163,10 @@ describe("the screen's web view", () => {
     expect(card).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
   });
 
+  it("takes the IPK out of the story it keeps once grades are hidden", () => {
+    expect(screen).toContain("if (hidden && first.current) first.current = withoutGrades(first.current);");
+  });
+
   it("is a route on the stack, opened from Beranda's card", () => {
     expect(read("app/recap.tsx")).toContain("RecapScreen");
     expect(read("src/screens/home/kilas.tsx")).toContain('router.push("/recap")');

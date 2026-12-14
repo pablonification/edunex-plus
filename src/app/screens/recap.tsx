@@ -11,14 +11,15 @@
 // both go through the main process (src/desktop/handlers/recap.ts), and a toast says what happened.
 // While there is no story (nothing read yet, a Term with too little in it) the screen says so on the app's own page.
 import { useLayoutEffect, useRef } from "react";
-import type { RecapStoryResult } from "../../core/recap-story";
+import { gradesHidden } from "../../core/hide-grades";
+import { type RecapStoryResult, withoutGrades } from "../../core/recap-story";
 import { mountRecap, type RecapStory, recapPicture } from "../../recap";
 import { errorKey } from "../bridge";
 import { type Translate, useT } from "../i18n";
 import { useNav } from "../nav";
 import { useRecapStory } from "../recap";
 import { useRefresh } from "../shell/source-status";
-import { useBridge } from "../store";
+import { useBridge, useSettings } from "../store";
 import { Button } from "../ui/controls";
 import { EmptyState } from "../ui/display";
 import { Icons } from "../ui/icons";
@@ -28,11 +29,13 @@ import { toast } from "../ui/overlays";
 
 export function RecapScreen() {
   const told = useRecapStory();
+  const hidden = gradesHidden(useSettings());
   // The story as it was when the screen opened: what the app reads meanwhile doesn't start it over under the
   // Student. Unless they hide their grades while it shows (Settings opens over it): the story with an IPK in it
-  // gives way at once to the one without.
+  // gives way at once to the one without, or loses its IPK where the app has no story to tell any more.
   const first = useRef<RecapStory | null>(null);
   if (told.kind === "story" && (!first.current || (first.current.ipk !== null && told.story.ipk === null))) first.current = told.story;
+  if (hidden && first.current) first.current = withoutGrades(first.current);
   const story = first.current;
   return story ? <Story story={story} /> : <NoStory why={told.kind === "none" ? told.why : "not-synced"} />;
 }
