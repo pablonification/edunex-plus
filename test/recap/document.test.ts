@@ -5,11 +5,11 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import path from "node:path";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { RECAP_CHAPTERS } from "../../src/core/recap";
 import { STUDENTS, storyOf } from "../../src/recap/dev/students";
 import { readStory, STORY_ID, STORY_SLOT, storyJson, withStory } from "../../src/recap/document";
-import { embedRecap, pageCanShow } from "../../src/recap/embed";
+import { embedRecap, pageCanShow, REDRAW_AT } from "../../src/recap/embed";
 import { type PageMessage, readPageMessage, writePageMessage } from "../../src/recap/messages";
 import type { RecapStory } from "../../src/recap/story";
 
@@ -153,6 +153,37 @@ describe("what the page asks of its host", () => {
     expect(said.at(-1)).toEqual({ type: "save", picture: null });
     remove?.();
     expect(document.getElementById("recap")?.childElementCount).toBe(0);
+  });
+
+  it("draws itself again a few times as it opens, unseen, and leaves the stage as it was", () => {
+    vi.useFakeTimers();
+    try {
+      document.body.innerHTML = `<div id="recap"></div><script type="application/json" id="${STORY_ID}"></script>`;
+      (document.getElementById(STORY_ID) as HTMLElement).textContent = storyJson(raka());
+      const remove = embedRecap(document, document.getElementById("recap") as HTMLElement, { send: () => {} });
+      const stage = document.querySelector<HTMLElement>(".stage") as HTMLElement;
+      // Each one changes what is drawn, by too little to see: an Android web view with the phone's animations off
+      // shows nothing of the page until something on it is drawn again.
+      const seen = REDRAW_AT.map((ms, i) => {
+        vi.advanceTimersByTime(ms - (REDRAW_AT[i - 1] ?? 0));
+        return stage.style.opacity;
+      });
+      expect(seen).toEqual(["0.999", "", "0.999", "", "0.999", ""]);
+      expect(REDRAW_AT.length % 2).toBe(0);
+      remove?.();
+
+      // Taken away while still opening: nothing is left running, and the stage isn't left changed.
+      (document.getElementById(STORY_ID) as HTMLElement).textContent = storyJson(raka());
+      const again = embedRecap(document, document.getElementById("recap") as HTMLElement, { send: () => {} });
+      const second = document.querySelector<HTMLElement>(".stage") as HTMLElement;
+      vi.advanceTimersByTime(REDRAW_AT[0]);
+      expect(second.style.opacity).toBe("0.999");
+      again?.();
+      expect(second.style.opacity).toBe("");
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("a host reads only messages a page may send", () => {

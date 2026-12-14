@@ -19,6 +19,33 @@ export function pageCanShow(css: Pick<typeof CSS, "supports"> | undefined): bool
   }
 }
 
+/**
+ * When the page is drawn again in its first seconds (ms after it opened): an even count, so the last one leaves the
+ * stage as it was.
+ */
+export const REDRAW_AT = [100, 300, 600, 1000, 2000, 4000];
+
+/**
+ * Draws the page again a few times as it opens. An Android web view can leave a page's first picture off the screen;
+ * with the phone's animations off nothing on the page changes afterwards, so the Student would look at an empty
+ * screen until they touched it (the cover's picture in mobile/flows/kilas.yaml caught it on CI's emulator, whose
+ * animations are off). Any new drawing brings the page up. This one can't be seen: the stage goes a thousandth
+ * see-through, then back. Returns what stops it.
+ */
+function redrawWhileOpening(root: HTMLElement, win: Pick<Window, "setTimeout" | "clearTimeout">): () => void {
+  const stage = root.querySelector<HTMLElement>(".stage");
+  if (!stage) return () => {};
+  const timers = REDRAW_AT.map((ms, i) =>
+    win.setTimeout(() => {
+      stage.style.opacity = i % 2 ? "" : "0.999";
+    }, ms),
+  );
+  return () => {
+    for (const id of timers) win.clearTimeout(id);
+    stage.style.opacity = "";
+  };
+}
+
 export interface RecapTransport {
   send(message: PageMessage): void;
 }
@@ -49,5 +76,9 @@ export function embedRecap(doc: Document, root: HTMLElement, transport: RecapTra
     savePicture: () => withPicture((picture) => transport.send({ type: "save", picture })),
   });
   transport.send({ type: "ready" });
-  return remove;
+  const stopRedraw = doc.defaultView ? redrawWhileOpening(root, doc.defaultView) : () => {};
+  return () => {
+    stopRedraw();
+    remove();
+  };
 }
