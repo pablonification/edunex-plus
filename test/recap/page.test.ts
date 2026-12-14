@@ -369,6 +369,31 @@ describe("what the Student can do on the page", () => {
     vi.advanceTimersByTime(200);
     for (let i = 0; i < 4; i++) wheel(5);
     expect(opened.current()).toBe("cover");
+    // A pinch (a scroll with Ctrl held) and a sideways swipe turn nothing.
+    vi.advanceTimersByTime(200);
+    for (let i = 0; i < 10; i++) root.dispatchEvent(new WheelEvent("wheel", { deltaY: 5, ctrlKey: true, bubbles: true }));
+    for (let i = 0; i < 10; i++) root.dispatchEvent(new WheelEvent("wheel", { deltaY: 5, deltaX: 30, bubbles: true }));
+    expect(opened.current()).toBe("cover");
+  });
+
+  it("takes a chapter that left the card out of reach at once: its buttons can't be tabbed to while it slides away", () => {
+    const opened = open(storyOf(student("raka")));
+    expect(chapter("cover")?.hasAttribute("inert")).toBe(false);
+    opened.go("tasks");
+    expect(chapter("cover")?.hasAttribute("inert")).toBe(true);
+    expect(chapter("tasks")?.hasAttribute("inert")).toBe(false);
+    opened.go("cover");
+    expect(chapter("cover")?.hasAttribute("inert")).toBe(false);
+    expect(chapter("tasks")?.hasAttribute("inert")).toBe(true);
+  });
+
+  it("names SIX on the cover when only its IPK is in the story", () => {
+    const story = storyOf(student("raka"));
+    const bare = { ...story, facts: { ...story.facts, sks: { ...story.facts.sks, known: false }, attendance: { ...story.facts.attendance, rows: [] } } };
+    open({ ...bare, ipk: null });
+    expect(text("cover", ".k")).toBe("Hi, Raka. Here’s your semester, summed up from Edunex.");
+    open({ ...bare, ipk: 3.42 });
+    expect(text("cover", ".k")).toBe("Hi, Raka. Here’s your semester, summed up from Edunex and SIX.");
   });
 
   it("leaves the type card in its pose under the pointer when the page is still", () => {

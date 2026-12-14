@@ -262,6 +262,17 @@ describe("the story from what the app keeps", () => {
     expect(input?.courses.map((c) => c.code)).toEqual(["IF2110", "IF2120"]);
   });
 
+  it("names a course taken again as this Term's page does, not the earlier Term's", () => {
+    const fromEdunex = (code: string, courseId: number, name: string) => termCourse(code, courseId, { name, sks: null, attendance: null, inSix: false });
+    const told = recapStory(
+      sources({
+        courses: [fromEdunex("IF2120", 7, "Nama lama"), fromEdunex("IF2110", 11, "Kuliah IF2110"), fromEdunex("IF2120", 12, "Nama sekarang")],
+        record: undefined,
+      }),
+    );
+    expect(told.kind === "story" && told.story.courses.map((c) => c.name)).toEqual(["Kuliah IF2110", "Nama sekarang"]);
+  });
+
   it("doesn't call the SKS the Term's whole load while SIX's course list may be missing a course", () => {
     const whole = recapStory(sources());
     expect(whole.kind === "story" && whole.story.facts.sks.known).toBe(true);

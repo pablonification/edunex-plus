@@ -104,8 +104,9 @@ export const say = {
   },
 
   cover: {
-    /** `six`: whether anything in the story came from SIX (a Student signed in to Edunex only has none of it). */
-    hello: (name: string, six: boolean) => `${name.trim() ? `Hi, ${name.trim()}. ` : ""}Here’s your semester, summed up from Edunex${six ? " and SIX" : ""}.`,
+    /** Names only where the story came from: `edunex` for its Tasks, `six` for its attendance or SKS. */
+    hello: (name: string, edunex: boolean, six: boolean) =>
+      `${name.trim() ? `Hi, ${name.trim()}. ` : ""}Here’s your semester, summed up from ${edunex && six ? "Edunex and SIX" : six ? "SIX" : "Edunex"}.`,
   },
 
   tasks: {
@@ -191,15 +192,15 @@ export const say = {
   },
 
   close: {
-    /** "All on time", and "of your N tasks", only when those are all of them: none never handed in, none without a time. */
-    tease(onTime: number, late: number, missed: number, untimed: number): string {
-      if (!late) return missed + untimed ? `${onTime} ${word(onTime, "task")} went in on time.` : `${onTime} tasks, all on time.`;
-      const of = untimed
-        ? `the ${onTime + late} tasks you handed in with a time`
-        : missed
-          ? `the ${onTime + late} tasks you handed in`
-          : `your ${onTime + late} tasks`;
-      return `${onTime} of ${of} went in on time.`;
+    /**
+     * "All on time", and "of your N tasks", only when those are all of them. `handedIn` also counts answers that can't
+     * be on time or late (a Task with no deadline, an answer with no time): with any of those, only the two counts are said.
+     */
+    tease(onTime: number, late: number, missed: number, handedIn: number): string {
+      const every = onTime + late === handedIn;
+      if (!late) return every && !missed ? `${count(onTime, "task")}, all on time.` : `${count(onTime, "task")} went in on time.`;
+      if (!every) return `${count(onTime, "task")} went in on time, ${late} late.`;
+      return `${onTime} of ${missed ? `the ${handedIn} tasks you handed in` : `your ${handedIn} tasks`} went in on time.`;
     },
     teaseSub: (lead: number, late: number) =>
       lead >= HOUR ? "Even the closest one was safe." : late ? "And this one nearly joined the late ones…" : "But one was really close…",

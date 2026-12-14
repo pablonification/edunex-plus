@@ -174,6 +174,8 @@ export function openRecap(root: HTMLElement, story: RecapStory, host: RecapHost 
     chapters.forEach((chapter, j) => {
       chapter.el.classList.toggle("active", j === cur);
       chapter.el.classList.toggle("past", j < cur);
+      // A chapter that left the card is out of reach at once, though it is still drawn while it slides away.
+      chapter.el.toggleAttribute("inert", j !== cur);
     });
     if (before)
       later(() => {
@@ -267,6 +269,8 @@ export function openRecap(root: HTMLElement, story: RecapStory, host: RecapHost 
   let wheelSum = 0;
   let wheelTimer = 0;
   const onWheel = (event: WheelEvent) => {
+    // A pinch (it arrives as a scroll with Ctrl held) and a sideways swipe are not a step in the story.
+    if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
     win.clearTimeout(wheelTimer);
     wheelTimer = later(() => {
       wheelLock = false;

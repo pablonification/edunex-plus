@@ -101,13 +101,16 @@ describe("no line claims more than the numbers say", () => {
     ({ byHour, byPart, part, clearPart: true, peak: 23, clearPeak: true }) as unknown as Recap["hours"];
 
   it('says "all on time" only when every Task was: none late, none missed, none without a time', () => {
-    expect(say.close.tease(9, 0, 0, 0)).toBe("9 tasks, all on time.");
-    expect(say.close.tease(9, 0, 4, 0)).toBe("9 tasks went in on time.");
-    expect(say.close.tease(1, 0, 0, 2)).toBe("1 task went in on time.");
-    expect(say.close.tease(9, 3, 0, 0)).toBe("9 of your 12 tasks went in on time.");
-    // "Your 12 tasks" would leave out the ones never handed in, or handed in at a time Edunex didn't give.
-    expect(say.close.tease(9, 3, 4, 0)).toBe("9 of the 12 tasks you handed in went in on time.");
-    expect(say.close.tease(9, 3, 4, 2)).toBe("9 of the 12 tasks you handed in with a time went in on time.");
+    expect(say.close.tease(9, 0, 0, 9)).toBe("9 tasks, all on time.");
+    expect(say.close.tease(9, 0, 4, 9)).toBe("9 tasks went in on time.");
+    expect(say.close.tease(1, 0, 0, 3)).toBe("1 task went in on time.");
+    expect(say.close.tease(9, 3, 0, 12)).toBe("9 of your 12 tasks went in on time.");
+    // "Your 12 tasks" would leave out the ones never handed in.
+    expect(say.close.tease(9, 3, 4, 12)).toBe("9 of the 12 tasks you handed in went in on time.");
+    // An answer that can't be on time or late (no deadline, or no time from Edunex) is handed in all the same:
+    // "9 of the 12 you handed in" would be short of the 15 the Tasks chapter counted.
+    expect(say.close.tease(9, 3, 4, 15)).toBe("9 tasks went in on time, 3 late.");
+    expect(say.close.tease(7, 2, 1, 12)).toBe("7 tasks went in on time, 2 late.");
   });
 
   it('calls the night type "always across the line" only then too', () => {
@@ -122,10 +125,11 @@ describe("no line claims more than the numbers say", () => {
   });
 
   it("greets by name, and without one says no empty name", () => {
-    expect(say.cover.hello("Dimas", true)).toBe("Hi, Dimas. Here’s your semester, summed up from Edunex and SIX.");
-    expect(say.cover.hello("  ", true)).toBe("Here’s your semester, summed up from Edunex and SIX.");
-    // Signed in to Edunex only: nothing in the story is SIX's.
-    expect(say.cover.hello("Dimas", false)).toBe("Hi, Dimas. Here’s your semester, summed up from Edunex.");
+    expect(say.cover.hello("Dimas", true, true)).toBe("Hi, Dimas. Here’s your semester, summed up from Edunex and SIX.");
+    expect(say.cover.hello("  ", true, true)).toBe("Here’s your semester, summed up from Edunex and SIX.");
+    // Signed in to Edunex only: nothing in the story is SIX's. And the other way round.
+    expect(say.cover.hello("Dimas", true, false)).toBe("Hi, Dimas. Here’s your semester, summed up from Edunex.");
+    expect(say.cover.hello("Dimas", false, true)).toBe("Hi, Dimas. Here’s your semester, summed up from SIX.");
   });
 
   it('says "most were early" of all the dots, and names the closest one, not the one on the far right', () => {

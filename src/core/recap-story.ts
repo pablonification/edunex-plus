@@ -117,13 +117,19 @@ export function firstTaskAt(tasks: readonly Pick<Task, "postedAt" | "opensAt" | 
 /** A story a screen already shows, once grades are hidden: the same story without its IPK (itself when it has none). */
 export const withoutGrades = (story: RecapStory): RecapStory => (story.ipk === null ? story : { ...story, ipk: null });
 
-/** What goes into the calculator, from the same sources: apart so a test can read it. Null while the Term or its courses aren't known. */
-export function recapInput(sources: RecapSources): RecapInput | null {
+/** The Term's courses, once each. Its own first: an earlier Term's page of a course taken again never stands in for this Term's. */
+function ownCourses(sources: RecapSources): NonNullable<RecapSources["courses"]> | null {
   const { term, courses } = sources;
   if (!term || !courses) return null;
   const pages = termPages(term, sources.edunex);
-  // This Term's first, then once each: an earlier Term's page of a course taken again never stands in for this Term's.
-  const mine = courses.filter((c) => c.inSix || !c.edunex || pages.has(c.edunex.courseId)).filter((c, i, all) => all.findIndex((o) => o.code === c.code) === i);
+  return courses.filter((c) => c.inSix || !c.edunex || pages.has(c.edunex.courseId)).filter((c, i, all) => all.findIndex((o) => o.code === c.code) === i);
+}
+
+/** What goes into the calculator, from the same sources: apart so a test can read it. Null while the Term or its courses aren't known. */
+export function recapInput(sources: RecapSources): RecapInput | null {
+  const { term } = sources;
+  const mine = ownCourses(sources);
+  if (!term || !mine) return null;
   const sks = recapSks(sources.record, term);
   return {
     term,
@@ -140,7 +146,8 @@ export function recapInput(sources: RecapSources): RecapInput | null {
 export function recapStory(sources: RecapSources): RecapStoryResult {
   if (!sources.signedIn) return { kind: "none", why: "signed-out" };
   const input = recapInput(sources);
-  if (!input || !sources.courses) return { kind: "none", why: "not-synced" };
+  const mine = ownCourses(sources);
+  if (!input || !mine) return { kind: "none", why: "not-synced" };
   const facts = recap(input);
   if (!recapTells(facts)) return { kind: "none", why: "nothing" };
   const ipk = sources.record?.transcript?.ipk;
@@ -150,7 +157,8 @@ export function recapStory(sources: RecapSources): RecapStoryResult {
       name: sources.name ?? "",
       facts,
       courses: input.courses.map(({ code }) => {
-        const course = sources.courses?.find((c) => c.code === code);
+        // The same row the numbers came from: its name and colour, not an earlier Term's page of the same code.
+        const course = mine.find((c) => c.code === code);
         const hue = COURSE_PALETTE.find((color) => color.id === course?.colorId)?.hue;
         const materials = sources.materials?.[code]?.length;
         return { code, name: course?.name ?? code, ...(materials === undefined ? {} : { materials }), ...(hue === undefined ? {} : { hue }) };
