@@ -37,6 +37,10 @@ appId: io.github.pablonification.edunexplus.demo
 - extendedWaitUntil:
     visible: "Start.*"
     timeout: 60000
+# The button is there a moment before the app shows the page, and the cover then rises into place: the picture waits
+# for that. (The cover's strip of tiles never stops moving, so this wait ends on its time, not on stillness.)
+- waitForAnimationToEnd:
+    timeout: 5000
 - takeScreenshot: kilas-02-cover
 
 # Its own button moves on; a chapter that asks first answers by itself after a moment, and then offers sharing.
