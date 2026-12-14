@@ -11,13 +11,16 @@ const fromEdunex = ({ facts }: View) => facts.handedIn + facts.deadlines.missed 
 /** The badges counted from what SIX gave: attendance and SKS. */
 const SIX_BADGES: ReadonlySet<string> = new Set(["neverMissed", "firstSks", "graduationSks", "sksMark"]);
 
-/** Whether anything the story tells is SIX's: attendance, SKS (its chapter, its figure on the card, a badge), or the IPK. */
+/**
+ * Whether anything the story shows is SIX's: attendance (told from ten sessions counted), SKS (its chapter, or its
+ * figure on the card), the IPK, or a badge counted from SIX's (badges show only in their own chapter).
+ */
 const fromSix = ({ facts, story }: View) =>
   facts.sks.known ||
   facts.chapters.includes("sks") ||
-  facts.attendance.rows.length > 0 ||
+  facts.attendance.held >= 10 ||
   story.ipk !== null ||
-  facts.badges.some((badge) => SIX_BADGES.has(badge.kind));
+  (facts.chapters.includes("badges") && facts.badges.some((badge) => SIX_BADGES.has(badge.kind)));
 
 export function cover(v: View): Chapter {
   const tone: Tone = { a: "#fff", a2: "#b05aff", m1: "#2f6feb", m2: "#b05aff" };

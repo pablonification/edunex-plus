@@ -393,7 +393,7 @@ describe("what the Student can do on the page", () => {
       chapters: ["cover"] as typeof story.facts.chapters,
       badges: [],
       sks: { ...story.facts.sks, known: false },
-      attendance: { ...story.facts.attendance, rows: [] },
+      attendance: { ...story.facts.attendance, rows: [], held: 0 },
     };
     const bare = { ...story, facts: { ...story.facts, ...none } };
     open({ ...bare, ipk: null });
@@ -402,17 +402,30 @@ describe("what the Student can do on the page", () => {
     expect(text("cover", ".k")).toBe("Hi, Raka. Here’s your semester, summed up from Edunex and SIX.");
   });
 
-  it("names SIX on the cover when only a badge counted from its SKS is in the story", () => {
+  it("names SIX on the cover when only a badge counted from its SKS is shown, and not for one the story leaves out", () => {
     const story = storyOf(student("raka"));
     const facts = {
       ...story.facts,
-      chapters: ["cover"] as typeof story.facts.chapters,
+      chapters: ["cover", "badges"] as typeof story.facts.chapters,
       sks: { ...story.facts.sks, known: false },
-      attendance: { ...story.facts.attendance, rows: [] },
+      attendance: { ...story.facts.attendance, rows: [], held: 0 },
     };
-    open({ ...story, ipk: null, facts: { ...facts, badges: [{ kind: "allOnTime", count: 9 }] } });
+    const onTime = { kind: "allOnTime", count: 9 } as const;
+    open({ ...story, ipk: null, facts: { ...facts, badges: [onTime, { kind: "closeCall", leadMs: 38_000 }] } });
     expect(text("cover", ".k")).toBe("Hi, Raka. Here’s your semester, summed up from Edunex.");
-    open({ ...story, ipk: null, facts: { ...facts, badges: [{ kind: "firstSks", sks: 8 }] } });
+    open({ ...story, ipk: null, facts: { ...facts, badges: [onTime, { kind: "firstSks", sks: 8 }] } });
+    expect(text("cover", ".k")).toBe("Hi, Raka. Here’s your semester, summed up from Edunex and SIX.");
+    // One badge alone gets no chapter, so nothing of SIX's is on any screen.
+    open({ ...story, ipk: null, facts: { ...facts, chapters: ["cover"], badges: [{ kind: "firstSks", sks: 8 }] } });
+    expect(text("cover", ".k")).toBe("Hi, Raka. Here’s your semester, summed up from Edunex.");
+  });
+
+  it("doesn't name SIX on the cover for attendance too thin to be told", () => {
+    const story = storyOf(student("raka"));
+    const facts = { ...story.facts, chapters: ["cover"] as typeof story.facts.chapters, badges: [], sks: { ...story.facts.sks, known: false } };
+    open({ ...story, ipk: null, facts: { ...facts, attendance: { ...story.facts.attendance, held: 9 } } });
+    expect(text("cover", ".k")).toBe("Hi, Raka. Here’s your semester, summed up from Edunex.");
+    open({ ...story, ipk: null, facts: { ...facts, attendance: { ...story.facts.attendance, held: 10 } } });
     expect(text("cover", ".k")).toBe("Hi, Raka. Here’s your semester, summed up from Edunex and SIX.");
   });
 
