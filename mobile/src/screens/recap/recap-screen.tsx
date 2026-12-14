@@ -167,7 +167,8 @@ function Story({ story }: { story: RecapStory }) {
           showsHorizontalScrollIndicator={false}
           automaticallyAdjustContentInsets={false}
           contentInsetAdjustmentBehavior="never"
-          style={{ flex: 1, backgroundColor: RECAP_COLORS.around, opacity: state === "shown" ? 1 : 0 }}
+          // Drawn from the start, under the cover below, and never faded in.
+          style={{ flex: 1, backgroundColor: RECAP_COLORS.around }}
         />
         {problem && (
           <View style={{ position: "absolute", top: 0, right: 0, left: 0 }}>
