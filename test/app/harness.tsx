@@ -24,6 +24,7 @@ import { signInToBoth } from "../../src/desktop/signin-both";
 import { AppLog } from "../../src/engine/app-log";
 import { createEngine, type Engine } from "../../src/engine/engine";
 import { EngineError, isEngineError } from "../../src/engine/errors";
+import { pictureFileName } from "../../src/recap/messages";
 import { PRETEND_TOKEN } from "../pretend/edunex";
 // The PDF viewer and pdf.js load on first use; here they're loaded already (below), so opening a PDF settles within a click.
 import "../../src/app/ui/pdf-viewer";
@@ -169,6 +170,9 @@ export async function openApp(options: Options = {}) {
   /** PDFs the Student filled in and saved a copy of, in order (their content as text). */
   const savedCopies: { name: string; text: string }[] = [];
   let saveDialogCloses = false;
+  let pictureFails = false;
+  /** Kilas's pictures as the window handed them to the main process: saved (under the name the main process builds) or copied. */
+  const recapPictures: { how: "saved" | "copied"; file?: string; picture: string }[] = [];
   /** What the Student put on the clipboard, in order. */
   const copied: string[] = [];
   /** Files downloaded so far: main opens the copy it downloaded before instead of downloading again. */
@@ -334,6 +338,22 @@ export async function openApp(options: Options = {}) {
       savedCopies.push({ name, text: new TextDecoder().decode(bytes) });
       return { file: name };
     },
+    // Kilas's picture: the save dialog as above (kept name, or closed once), and the clipboard.
+    "recap.savePicture": async ({ term, picture }: { term: string; picture: string }) => {
+      if (pictureFails) throw new Error("The picture could not be written");
+      if (saveDialogCloses) {
+        saveDialogCloses = false;
+        return { file: null };
+      }
+      const file = pictureFileName(term);
+      recapPictures.push({ how: "saved", file, picture });
+      return { file };
+    },
+    "recap.copyPicture": async ({ picture }: { picture: string }) => {
+      if (pictureFails) throw new Error("The clipboard took no picture");
+      recapPictures.push({ how: "copied", picture });
+      return {};
+    },
     "course.saveOffline": async ({ code, pick }: { code: string; pick: boolean }) => {
       const value = <T,>(name: string) => engine.snapshot().datasets.find((d) => d.name === name)?.value as T | undefined;
       const course = value<{ code: string; name: string; edunex: { courseId: number } }[]>("edunex.courses")?.find((c) => c.code === code);
@@ -498,6 +518,7 @@ export async function openApp(options: Options = {}) {
     calls,
     exported,
     savedCopies,
+    recapPictures,
     ntfy,
     copied,
     openedPages,
@@ -556,6 +577,10 @@ export async function openApp(options: Options = {}) {
     /** The next save dialog is closed without saving. */
     closeSaveDialog(): void {
       saveDialogCloses = true;
+    },
+    /** From now on the main process can neither save nor copy Kilas's picture (a full disk, a clipboard that refuses). */
+    breakPictures(): void {
+      pictureFails = true;
     },
     /** The next apps to open a file take their time starting, until the function this returns is called. */
     holdOpening(): () => void {

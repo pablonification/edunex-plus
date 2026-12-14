@@ -388,8 +388,12 @@ none takes the quick one. The first run keeps its own timings.
   and `animate-grow-in`, in `welcome.tsx`), and `arrival.ts`, `scene.ts` and
   `ascii-light.ts` to the first run.
 - No decoration: no glow, spotlight, tilt or parallax, and nothing loops except
-  loading placeholders, spinners and live dots. The welcome screen is the one
-  exception: its light (`ascii-light.ts`) glows and moves, there alone. The
+  loading placeholders, spinners and live dots. There are two exceptions. The
+  welcome screen: its light (`ascii-light.ts`) glows and moves, there alone.
+  And Kilas, the semester recap (`screens/recap.tsx`): it is a story told once
+  a Term, a page of its own (`src/recap`, ADR 0019) with its own look, dark in
+  either theme, that glows, tilts and moves inside its one element; none of
+  that look leaves it, and its screen is marked `data-loop` like any loop. The
   guide's dimming around the part it explains (`.guide-lit`) isn't decoration:
   it points, still, in the scrim's own color. A loop (`data-loop`, with
   `ref={pauseUnseen}` from `ui/motion/visible.ts`) rests while it is

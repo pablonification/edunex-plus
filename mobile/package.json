@@ -52,17 +52,19 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "esbuild": "0.28.2",
     "patch-package": "8.0.1",
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "start": "npm run licences -- --if-missing && expo start --dev-client",
-    "start:demo": "npm run demo:fixtures && npm run licences -- --if-missing && EXPO_PUBLIC_DEMO=1 expo start --dev-client",
-    "android": "expo run:android",
+    "start": "npm run recap:page && npm run licences -- --if-missing && expo start --dev-client",
+    "start:demo": "npm run demo:fixtures && npm run recap:page && npm run licences -- --if-missing && EXPO_PUBLIC_DEMO=1 expo start --dev-client",
+    "android": "npm run recap:page && expo run:android",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "doctor": "expo-doctor",
     "demo:fixtures": "node scripts/demo-fixtures.mjs",
+    "recap:page": "node scripts/recap-page.mjs",
     "licences": "node scripts/third-party-notices.mjs",
     "postinstall": "patch-package"
   },

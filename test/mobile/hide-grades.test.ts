@@ -112,6 +112,14 @@ describe("on the screens", () => {
     expect(read(file)).toMatch(/useGradesHidden|useGradeWords/);
   });
 
+  it("Kilas is handed no IPK while grades are hidden: its story is made without one, so the page has none to show or share", () => {
+    // The story's hook is shared with the desktop (src/app/recap.ts), so it asks the rule itself, not the phone's hook.
+    const hook = readFileSync(path.resolve(import.meta.dirname, "../../src/app/recap.ts"), "utf8");
+    expect(hook).toMatch(/gradesHidden: gradesHidden\(useSettings\(\)\)|hidden = gradesHidden\(useSettings\(\)\)/);
+    expect(read("src/screens/recap/recap-screen.tsx")).toContain("useRecapStory()");
+    expect(read("src/screens/recap/recap-screen.tsx")).not.toMatch(/ipk/i);
+  });
+
   it("Profil's card and Nilai's big number: dots in the number's place while hidden, the number only when shown, the eye beside it", () => {
     for (const file of ["src/screens/academic/academic-screen.tsx", "src/screens/grades/grades-screen.tsx"]) {
       const source = read(file);

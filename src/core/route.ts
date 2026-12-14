@@ -14,5 +14,7 @@ export const Route = z.discriminatedUnion("screen", [
   z.object({ screen: z.literal("presence") }),
   z.object({ screen: z.literal("grades") }),
   z.object({ screen: z.literal("plan"), tab: z.string().optional() }),
+  // Kilas, the semester recap: behind Beranda's card in the last weeks of a Term.
+  z.object({ screen: z.literal("recap") }),
 ]);
 export type Route = z.infer<typeof Route>;

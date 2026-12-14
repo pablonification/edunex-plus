@@ -66,6 +66,11 @@ versioned docs, `https://docs.expo.dev/versions/v58.0.0/`, or the package's own 
 GitHub Actions run, and `npm run start` (or `npm run start:demo`) in `mobile/`. Switching
 between demo and real needs `--clear`.
 
+Kilas (`/recap`) is the page in `src/recap`, carried as one file (`src/recap/page.generated.js`, not
+committed). `npm run start` builds it, and so does `npm run recap:page` after a change to the page. Without
+a phone: `node mobile/qa/recap-document.mjs` and `node mobile/qa/recap-picture.mjs` at the root open it
+in headless Chrome and leave pictures in `.scratch/recap-phone/` (`docs/adr/0019`).
+
 QA on a real Student's account: `EXPO_PUBLIC_R3_GUARD=1 npm run start -- --clear`. Then only reads and
 sign-in reach Edunex, SIX and Microsoft (`src/host/guard.ts`, `[guard] blocked …` on the log), the log
 says `[session] edunex=… six=…`, and a debug build takes

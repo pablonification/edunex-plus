@@ -17,6 +17,8 @@ const SAME_IN_BOTH = new Set(
     "iPhone",
     "Android",
     "Menu",
+    // the semester recap's own name (CONTEXT.md)
+    "Kilas",
     // ITB's terms
     "KRS",
     "UKT",

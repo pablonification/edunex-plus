@@ -23,6 +23,7 @@ import { space } from "../../ui/theme";
 import { BannerShape, NowBanner } from "./banner";
 import { NotifyCard } from "./first-run";
 import { HomeGrid } from "./grid";
+import { KilasCard } from "./kilas";
 import { Later, LaterShape } from "./later";
 import { cardKey } from "./parts";
 import { type Problems, problems } from "./problems";
@@ -109,6 +110,8 @@ function Answers({ context, courses: list }: { context: HomeContext; courses: re
         <LaterShape />
       ) : (
         <Part at={1}>
+          {/* Kilas, in the last weeks of a Term only: under the services, over the rest of the day. */}
+          <KilasCard />
           <Below context={context} card={card} found={found} courses={courses} hasClass={hasClass} />
         </Part>
       )}

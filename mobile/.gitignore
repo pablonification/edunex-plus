@@ -48,5 +48,8 @@ yarn-error.*
 /src/demo/recorded.js
 /flows/data/
 
+# Kilas's page as one document (npm run recap:page)
+/src/recap/page.generated.js
+
 # The open-source licences the app bundles (npm run licences)
 /licences.json

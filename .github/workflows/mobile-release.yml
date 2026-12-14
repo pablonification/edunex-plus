@@ -78,6 +78,9 @@ jobs:
       - name: Make the demo's data
         # As mobile.yml's builds do: Metro resolves the demo's files even in the real app, which leaves them out.
         run: npm run --if-present demo:fixtures
+      - name: Make Kilas's page
+        # The semester recap as one document the app carries (src/recap → src/recap/page.generated.js).
+        run: npm run recap:page
       - name: List the open-source licences
         run: npm run licences
       - name: Generate the Android project
@@ -155,6 +158,9 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Make the demo's data
         run: npm run --if-present demo:fixtures
+      - name: Make Kilas's page
+        # The semester recap as one document the app carries (src/recap → src/recap/page.generated.js).
+        run: npm run recap:page
       - name: List the open-source licences
         run: npm run licences
       - name: Generate the iOS project

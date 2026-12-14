@@ -35,6 +35,8 @@ export function hrefOf(route: Route): string {
       return "/grades";
     case "plan":
       return `/plan/${encodeURIComponent(route.tab ?? "planner")}`;
+    case "recap":
+      return "/recap";
   }
 }
 

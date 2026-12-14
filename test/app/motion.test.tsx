@@ -400,7 +400,15 @@ describe("loops", () => {
     const loops = container.querySelectorAll("[data-loop]");
     expect(loops).toHaveLength(2);
     // The rule that pauses them, for a hidden window and for one off-screen.
-    expect(css).toMatch(/html\[data-hidden\] \[data-loop\][^{]*\{\s*animation-play-state: paused;/);
+    // It wins over whatever started a loop, and reaches the shapes drawn before and after an element: Kilas's
+    // own styles are more specific than these, and its coins and pack shine from ::before and ::after.
+    const pause =
+      css
+        .match(/([^{}]*)\{\s*animation-play-state: paused !important;\s*\}/)?.[1]
+        .split("*/")
+        .pop() ?? "";
+    for (const where of ["[data-loop][data-offscreen]", "html[data-hidden] [data-loop]"])
+      for (const what of ["", " *", "::before", "::after", " *::before", " *::after"]) expect(pause.split(",").map((s) => s.trim())).toContain(where + what);
     expect(css).toMatch(/\[data-loop\]\[data-offscreen\],/);
 
     Object.defineProperty(document, "hidden", { configurable: true, value: true });
