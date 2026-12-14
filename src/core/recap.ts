@@ -45,6 +45,8 @@ export interface RecapInput {
   now: number;
   /** This Term's courses as SIX lists them. */
   courses: readonly Pick<SixCourse, "code" | "sks" | "attendance">[];
+  /** SIX's list may be missing a course (a row it couldn't read): `courses` isn't known to be the whole Term. */
+  coursesIncomplete?: boolean;
   /** This Term's Tasks with the Student's answers. */
   tasks: readonly Pick<Task, "courseCode" | "title" | "dueAt" | "answer" | "group">[];
   /** SKS passed before this Term, and what graduation needs (Curriculum); null where SIX gives none. */
@@ -122,7 +124,7 @@ export interface Recap {
   sks: {
     /** SKS taken this Term, as far as SIX gives each course's. */
     now: number;
-    /** Whether `now` is the Term's whole load: every course's SKS could be read, and there is some. False without SIX. */
+    /** Whether `now` is the Term's whole load: every course's SKS could be read, the list isn't missing one, and there is some. False without SIX. */
     known: boolean;
     /** What this Term adds to the SKS passed; null when a course's SKS can't be read and the caller gave no count. */
     added: number | null;
@@ -269,7 +271,7 @@ export function recap(input: RecapInput): Recap {
 
   // An SKS SIX writes in a way the app can't read is no SKS: nothing is added up on a guess.
   const now = input.courses.reduce((sum, c) => sum + (c.sks ?? 0), 0);
-  const everySksKnown = input.courses.every((c) => c.sks !== null);
+  const everySksKnown = !input.coursesIncomplete && input.courses.every((c) => c.sks !== null);
   const { sksPassed: passed, graduationSks: target } = input;
   const added = input.sksNew ?? (everySksKnown ? now : null);
   const after = passed === null || added === null ? null : passed + added;

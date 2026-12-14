@@ -608,4 +608,10 @@ describe("which chapters a Student gets", () => {
     expect(recap(student({ courses, sksPassed: 0, graduationSks: null })).chapters).not.toContain("sks");
     expect(recap(student({ courses, sksPassed: 0, graduationSks: 144 })).chapters).toContain("sks");
   });
+
+  it("leaves SKS out, and calls no sum the Term's load, while SIX's course list may be missing a course", () => {
+    const facts = recap(student({ courses: [course("II3160", 3, 14, 14)], coursesIncomplete: true, sksPassed: 0, graduationSks: 144 }));
+    expect(facts.chapters).not.toContain("sks");
+    expect(facts.sks).toMatchObject({ now: 3, known: false, added: null });
+  });
 });

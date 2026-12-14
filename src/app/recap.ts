@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { gradesHidden } from "../core/hide-grades";
 import { recapInSeason } from "../core/recap-season";
 import { firstTaskAt, type RecapStoryResult, recapStory, termTasks } from "../core/recap-story";
+import { sixListIncomplete } from "../core/term-courses";
 import { useTerm, useTermCourses } from "./courses";
 import { useNow } from "./i18n";
 import { firstName } from "./names";
@@ -19,6 +20,7 @@ const HOUR = 3_600_000;
 export function useRecapStory(): RecapStoryResult {
   const term = useTerm();
   const courses = useTermCourses();
+  const coursesIncomplete = sixListIncomplete(useDataset("six.skipped"));
   const edunex = useDataset("edunex.courses");
   const tasks = useDataset("edunex.tasks");
   const materials = useDataset("edunex.materials");
@@ -36,6 +38,7 @@ export function useRecapStory(): RecapStoryResult {
         signedIn,
         term,
         courses,
+        coursesIncomplete,
         edunex,
         tasks,
         materials,
@@ -43,7 +46,7 @@ export function useRecapStory(): RecapStoryResult {
         name: full ? firstName(full) : undefined,
         gradesHidden: hidden,
       }),
-    [hour, signedIn, term, courses, edunex, tasks, materials, record, full, hidden],
+    [hour, signedIn, term, courses, coursesIncomplete, edunex, tasks, materials, record, full, hidden],
   );
 }
 

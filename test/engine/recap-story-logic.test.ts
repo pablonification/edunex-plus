@@ -150,6 +150,15 @@ describe("the SKS before the Term and what it adds", () => {
     expect(recapSks(undefined)).toEqual({ passed: null, added: null, target: null });
   });
 
+  it("gives no figure when a course of the Term has an SKS nobody could read: the sum would be short by it", () => {
+    const record = recordOf(
+      transcript({ ...EARLIER, [TERM]: [row("IF2110", 3, null), row("IF2120", 3, null, { sks: null }), row("KU2071", 2, null)] }),
+      progress(36, earlierRows),
+    );
+    expect(record.thisTerm.map((c) => c.code)).toEqual(["IF2110", "KU2071"]);
+    expect(recapSks(record)).toEqual({ passed: null, added: null, target: null });
+  });
+
   it("gives no figure for another Term than the story's, or before the Term's courses are read", () => {
     const record = recordOf(transcript({ ...EARLIER, [TERM]: [row("IF2110", 3, null)] }), progress(36, earlierRows));
     expect(recapSks(record, TERM)).toEqual({ passed: 36, added: 3, target: null });
@@ -245,6 +254,19 @@ describe("the story from what the app keeps", () => {
       { code: "IF2120", sks: null, attendance: null },
     ]);
     expect(input).toMatchObject({ sksPassed: null, sksNew: null, graduationSks: null });
+  });
+
+  it("keeps this Term's page of a course taken again, wherever the earlier Term's sits in the list", () => {
+    const fromEdunex = (code: string, courseId: number) => termCourse(code, courseId, { sks: null, attendance: null, inSix: false });
+    const input = recapInput(sources({ courses: [fromEdunex("IF2120", 7), fromEdunex("IF2110", 11), fromEdunex("IF2120", 12)], record: undefined }));
+    expect(input?.courses.map((c) => c.code)).toEqual(["IF2110", "IF2120"]);
+  });
+
+  it("doesn't call the SKS the Term's whole load while SIX's course list may be missing a course", () => {
+    const whole = recapStory(sources());
+    expect(whole.kind === "story" && whole.story.facts.sks.known).toBe(true);
+    const partial = recapStory(sources({ coursesIncomplete: true }));
+    expect(partial.kind === "story" && partial.story.facts.sks).toMatchObject({ now: 8, known: false });
   });
 
   it("carries no IPK while grades are hidden, or when SIX has none", () => {

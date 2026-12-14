@@ -24,7 +24,8 @@ export interface RecapSeasonInput {
  * lecture day) until the next Term's first lecture day at the latest (`term` is SIX's current Term, so the way in
  * goes as soon as SIX moves on to the next one); without that day, for sixteen weeks after the last lecture.
  * Where the calendar has no last lecture day for the Term: once the Term is twelve weeks old, counted from its first
- * lecture day, else from its first Task. With none of these, not yet. Whether there is anything to tell is another
+ * lecture day, else from its first Task, and until the same end (the next Term's first lecture day, else sixteen
+ * weeks on). With none of these, not yet. Whether there is anything to tell is another
  * question (src/core/recap-story.ts `recapTells`): the way in asks both.
  */
 export function recapInSeason({ term, calendar, now, firstTaskAt }: RecapSeasonInput): boolean {
@@ -39,5 +40,8 @@ export function recapInSeason({ term, calendar, now, firstTaskAt }: RecapSeasonI
   }
   const firstLecture = events.find((e) => e.kind === "lecture-start" && e.term === term);
   const began = firstLecture ? wibDayStart(firstLecture.firstDay) : (firstTaskAt ?? null);
-  return began !== null && now >= began + OLD_ENOUGH && now < began + OLD_ENOUGH + LONGEST_BREAK;
+  if (began === null) return false;
+  const nextStart = events.find((e) => e.kind === "lecture-start" && e.term === nextTerm(term));
+  const closes = nextStart ? wibDayStart(nextStart.firstDay) : began + OLD_ENOUGH + LONGEST_BREAK;
+  return now >= began + OLD_ENOUGH && now < closes;
 }

@@ -17,6 +17,8 @@ export interface RecapSources {
   term: string | undefined;
   /** The Term's courses as the Student sees them (`termCourses`), each with its color's name when it has one. */
   courses: readonly (Pick<TermCourseBase, "code" | "name" | "sks" | "attendance" | "edunex" | "inSix"> & { colorId?: PaletteId })[] | undefined;
+  /** SIX's list of the Term's courses may be missing one (`sixListIncomplete`): their SKS aren't the Term's whole load. */
+  coursesIncomplete?: boolean;
   /** Edunex's courses ("edunex.courses"): which Term each Edunex course page belongs to. */
   edunex: readonly Course[] | undefined;
   /** "edunex.tasks". */
@@ -56,7 +58,7 @@ const passes = (grade: string | null): boolean => isLetterGrade(grade) && grade 
  * counts is read from the page the figure came from (its graduation progress; without it the figure is the app's own
  * sum of the transcript, so from the transcript). A failed course adds none. Null where the saved data can't tell: no
  * passed figure, no Term, a record that is of another Term than the story (`storyTerm`) or has none of the Term's
- * courses yet (its "passed" may already count them), or a course the transcript shows passed this Term that the
+ * courses yet (its "passed" may already count them), a course of the Term whose SKS can't be read, or a course the transcript shows passed this Term that the
  * progress page doesn't list.
  */
 export function recapSks(
@@ -71,6 +73,12 @@ export function recapSks(
   const passedEarlier = new Set(
     (record.transcript?.terms ?? []).filter((t) => t.term !== term).flatMap((t) => t.courses.filter((c) => passes(c.grade)).map((c) => c.code)),
   );
+  // A course of the Term the record left out (its SKS can't be read): what the Term adds would be short by it.
+  const counted = new Set(record.thisTerm.map((c) => c.code));
+  const leftOut = (record.transcript?.terms.find((t) => t.term === term)?.courses ?? []).some(
+    (c) => !counted.has(c.code) && record.unread.some((u) => u.code === c.code) && !passedEarlier.has(c.code) && !record.exempt.has(c.code),
+  );
+  if (leftOut) return { passed: null, added: null, target };
   const rows = record.progress ? record.progress.stages.flatMap((stage) => stage.semesters.flatMap((s) => s.courses)) : null;
   // Already in SIX's passed figure, and still to come.
   let landed = 0;
@@ -78,8 +86,8 @@ export function recapSks(
   for (const course of record.thisTerm) {
     if (passedEarlier.has(course.code) || record.exempt.has(course.code)) continue;
     const row = rows?.find((r) => r.code === course.code);
-    const counted = rows ? row?.term === term && row.status === "graded" && passes(row.grade) : passes(course.grade);
-    if (counted) landed += course.sks;
+    const inFigure = rows ? row?.term === term && row.status === "graded" && passes(row.grade) : passes(course.grade);
+    if (inFigure) landed += course.sks;
     // Passed on the transcript, on a progress page that doesn't list the course: in SIX's figure or not, nobody can say.
     else if (rows && !row && passes(course.grade)) return { passed: null, added: null, target };
     else if (course.grade !== "E" && !(row?.term === term && row.status === "graded" && row.grade === "E")) coming += course.sks;
@@ -111,12 +119,14 @@ export function recapInput(sources: RecapSources): RecapInput | null {
   const { term, courses } = sources;
   if (!term || !courses) return null;
   const pages = termPages(term, sources.edunex);
-  const mine = courses.filter((c, i) => (c.inSix || !c.edunex || pages.has(c.edunex.courseId)) && courses.findIndex((o) => o.code === c.code) === i);
+  // This Term's first, then once each: an earlier Term's page of a course taken again never stands in for this Term's.
+  const mine = courses.filter((c) => c.inSix || !c.edunex || pages.has(c.edunex.courseId)).filter((c, i, all) => all.findIndex((o) => o.code === c.code) === i);
   const sks = recapSks(sources.record, term);
   return {
     term,
     now: sources.now,
     courses: mine.map((c) => ({ code: c.code, sks: c.sks, attendance: c.attendance })),
+    ...(sources.coursesIncomplete ? { coursesIncomplete: true } : {}),
     tasks: termTasks(sources),
     sksPassed: sks.passed,
     graduationSks: sks.target,

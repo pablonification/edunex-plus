@@ -60,6 +60,13 @@ describe("without the Term's last lecture day", () => {
     expect(open("2026-11-16T00:00", { calendar: started })).toBe(true);
   });
 
+  it("goes when the next Term's lectures begin, as it does by the calendar's last lecture day", () => {
+    const started = calendar(event("lecture-start", "2026-1", "2026-08-24"), event("lecture-start", "2026-2", "2027-01-18"));
+    expect(open("2027-01-17T23:59", { calendar: started })).toBe(true);
+    expect(open("2027-01-18T00:00", { calendar: started })).toBe(false);
+    expect(open("2027-02-01T09:00", { calendar: started })).toBe(false);
+  });
+
   it("with no calendar, counts from the Term's first Task", () => {
     const firstTaskAt = at("2026-08-31T08:00");
     expect(open("2026-11-23T07:59", { calendar: undefined, firstTaskAt })).toBe(false);
