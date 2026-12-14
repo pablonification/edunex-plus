@@ -23,10 +23,10 @@ export function forgetPicture(term: string): void {
   }
 }
 
-/** A file no picture was written to yet. */
+/** A file no picture was written to yet: named by the moment, and by the next one while that name is taken. */
 function newFile(term: string): File {
-  for (;;) {
-    const own = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+  for (let at = Date.now(); ; at++) {
+    const own = at.toString(36).slice(-6).padStart(6, "0");
     const file = new File(Paths.cache, pictureExportName(term, own));
     if (!file.exists) return file;
   }
