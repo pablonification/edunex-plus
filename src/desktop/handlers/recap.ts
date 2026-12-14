@@ -25,20 +25,38 @@ export function pngBytes(picture: string): Buffer {
 /** A file name that ends in ".png", whatever the Student typed. */
 export const pngName = (name: string) => (/\.png$/i.test(name) ? name : `${name}.png`);
 
+/** Writes to `file`, or to the first free "name (2).png", "name (3).png"… beside it: never over a file already there. Gives back where. */
+async function writeBeside(file: string, bytes: Buffer): Promise<string> {
+  const { dir, name, ext } = path.parse(file);
+  for (let n = 1; ; n++) {
+    const free = n === 1 ? file : path.join(dir, `${name} (${n})${ext}`);
+    try {
+      await fs.writeFile(free, bytes, { flag: "wx" });
+      return free;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    }
+  }
+}
+
 export const recapHandlers: HandlerGroup<"recap.savePicture" | "recap.copyPicture"> = (context) => ({
   "recap.savePicture": async ({ term, picture }) => {
     const bytes = pngBytes(picture);
     const window = context.window();
     if (!window) throw new EngineError("Failed", "The window is closed");
-    // The dialog asks before it replaces a file that's already there, by the name it was given: a name typed
-    // without ".png" gets it added afterwards, and that rare name is not asked about again.
+    // The dialog asks before it replaces a file that's already there, by the name it was given (on Linux only when
+    // told to). A name typed without ".png" gets it added afterwards: the dialog never asked about that name, so a
+    // file already there is kept and the picture is saved beside it ("name (2).png").
     const chosen = await dialog.showSaveDialog(window, {
       defaultPath: path.join(app.getPath("downloads"), pictureFileName(term)),
       filters: [{ name: "PNG", extensions: ["png"] }],
+      properties: ["showOverwriteConfirmation"],
     });
     if (chosen.canceled || !chosen.filePath) return { file: null };
-    const file = pngName(chosen.filePath);
-    await fs.writeFile(file, bytes);
+    const named = pngName(chosen.filePath);
+    let file = named;
+    if (named === chosen.filePath) await fs.writeFile(named, bytes);
+    else file = await writeBeside(named, bytes);
     return { file: path.basename(file) };
   },
   "recap.copyPicture": async ({ picture }) => {

@@ -12,13 +12,15 @@ const system = vi.hoisted(() => ({
   downloads: "",
   choose: null as ((offered: string) => string | null) | null,
   offered: [] as string[],
+  properties: [] as (string[] | undefined)[],
   clipboard: [] as { types: string[]; blob: Blob }[],
 }));
 vi.mock("electron", () => ({
   app: { getPath: () => system.downloads, isPackaged: true },
   dialog: {
-    showSaveDialog: async (_window: unknown, options: { defaultPath: string }) => {
+    showSaveDialog: async (_window: unknown, options: { defaultPath: string; properties?: string[] }) => {
       system.offered.push(options.defaultPath);
+      system.properties.push(options.properties);
       const filePath = system.choose?.(options.defaultPath) ?? null;
       return filePath ? { canceled: false, filePath } : { canceled: true, filePath: undefined };
     },
@@ -53,6 +55,7 @@ const rejected = async (run: () => unknown) =>
 beforeEach(async () => {
   system.downloads = await fs.mkdtemp(path.join(os.tmpdir(), "edunex-kilas-"));
   system.offered = [];
+  system.properties = [];
   system.clipboard = [];
   system.choose = (offered) => offered;
 });
@@ -135,6 +138,22 @@ describe("Save image", () => {
     system.choose = () => path.join(system.downloads, "semesterku");
     expect(await handlers()["recap.savePicture"]({ term: "2026-1", picture: PICTURE })).toEqual({ file: "semesterku.png" });
     expect(await fs.readdir(system.downloads)).toEqual(["semesterku.png"]);
+  });
+
+  it("never replaces a file the dialog didn't ask about: a name that only became one already there by its added .png", async () => {
+    await fs.writeFile(path.join(system.downloads, "semesterku.png"), "the Student's own picture");
+    system.choose = () => path.join(system.downloads, "semesterku");
+    expect(await handlers()["recap.savePicture"]({ term: "2026-1", picture: PICTURE })).toEqual({ file: "semesterku (2).png" });
+    expect(await handlers()["recap.savePicture"]({ term: "2026-1", picture: PICTURE })).toEqual({ file: "semesterku (3).png" });
+    expect(await fs.readFile(path.join(system.downloads, "semesterku.png"), "utf8")).toBe("the Student's own picture");
+    expect((await fs.readFile(path.join(system.downloads, "semesterku (2).png"))).equals(bytes)).toBe(true);
+  });
+
+  it("replaces a file whose name the dialog itself asked about, and asks on Linux too", async () => {
+    await fs.writeFile(path.join(system.downloads, "kilas-2026-1.png"), "last week's");
+    expect(await handlers()["recap.savePicture"]({ term: "2026-1", picture: PICTURE })).toEqual({ file: "kilas-2026-1.png" });
+    expect((await fs.readFile(path.join(system.downloads, "kilas-2026-1.png"))).equals(bytes)).toBe(true);
+    expect(system.properties).toEqual([["showOverwriteConfirmation"]]);
   });
 
   it("says it failed when the file can't be written where the Student chose", async () => {
