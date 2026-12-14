@@ -30,8 +30,10 @@ describe("counts read right for one and for many", () => {
     expect(gapLines(HOUR + 13 * MINUTE)).toEqual(["1 hour", "13 min"]);
     expect(gapLines(MINUTE)).toEqual(["1", "minute"]);
     expect(gapLines(57 * MINUTE)).toEqual(["57", "minutes"]);
-    // Under a minute still reads as one.
-    expect(gapLines(20_000)).toEqual(["1", "minute"]);
+    expect(gapLines(MINUTE + 59_000)).toEqual(["1", "minute"]);
+    // Under a minute says so: it is never rounded up to a minute that wasn't there.
+    expect(gapLines(20_000)).toEqual(["Under a", "minute"]);
+    expect(gapLines(0)).toEqual(["Under a", "minute"]);
   });
 
   it("says what was left on the closest call", () => {
@@ -41,7 +43,10 @@ describe("counts read right for one and for many", () => {
     expect(say.close.left(22 * MINUTE)).toBe("minutes left");
     expect(say.close.left(2 * HOUR)).toBe("hours left");
     expect(say.close.note(HOUR + 37 * MINUTE)).toBe("Even your closest call had over 1 hour to spare.");
-    expect(say.close.note(5 * HOUR)).toBe("Even your closest call had over 5 hours to spare.");
+    // "Over" only when it was over: five hours to the second is five hours.
+    expect(say.close.note(5 * HOUR)).toBe("Even your closest call had 5 hours to spare.");
+    expect(say.close.note(HOUR)).toBe("Even your closest call had 1 hour to spare.");
+    expect(say.close.note(5 * HOUR + 1_000)).toBe("Even your closest call had over 5 hours to spare.");
   });
 
   it("says 1 course on the type card", () => {

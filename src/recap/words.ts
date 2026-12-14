@@ -26,14 +26,17 @@ const PART_RANGE = DAY_PARTS.map(([from, to]) => [clock(from, 0), clock(to, 0)] 
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-/** "2 days / 13 hours", "2 hours / 14 min", "47 / minutes": the usual gap before a deadline, as two poster lines. */
+/**
+ * "2 days / 13 hours", "2 hours / 14 min", "47 / minutes": the usual gap before a deadline, as two poster lines.
+ * Less than a minute is "Under a / minute": never a whole minute that wasn't there.
+ */
 export function gapLines(ms: number): [string, string] {
   const d = Math.floor(ms / DAY);
   const h = Math.floor((ms % DAY) / HOUR);
   const m = Math.floor((ms % HOUR) / MINUTE);
   if (d >= 1) return h ? [count(d, "day"), count(h, "hour")] : [String(d), word(d, "day")];
   if (h >= 1) return m ? [count(h, "hour"), `${m} min`] : [String(h), word(h, "hour")];
-  return [String(Math.max(1, m)), m > 1 ? "minutes" : "minute"];
+  return m < 1 ? ["Under a", "minute"] : [String(m), word(m, "minute")];
 }
 
 const TYPE_NAME: Record<RecapType, string> = {
@@ -210,7 +213,7 @@ export const say = {
         ? "It made it. You can breathe now."
         : lead < HOUR
           ? "Still made it. Close, but made it."
-          : `Even your closest call had over ${count(Math.floor(lead / HOUR), "hour")} to spare.`,
+          : `Even your closest call had ${lead % HOUR ? "over " : ""}${count(Math.floor(lead / HOUR), "hour")} to spare.`,
   },
 
   attendance: {

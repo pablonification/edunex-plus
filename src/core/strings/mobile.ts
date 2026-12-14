@@ -577,8 +577,8 @@ export const mobileStrings = {
   "mobile.recap.opening": { id: "Membuka Kilas", en: "Opening Kilas" },
   "mobile.recap.nothing": { id: "Belum ada yang bisa diceritakan", en: "Nothing to tell yet" },
   "mobile.recap.nothingBody": {
-    id: "Kilas muncul setelah semester ini punya cukup Tugas dan Kehadiran.",
-    en: "Kilas shows up once this semester has enough Tasks and attendance.",
+    id: "Kilas muncul setelah semester ini punya cukup Tugas atau Kehadiran.",
+    en: "Kilas shows up once this semester has enough Tasks or attendance.",
   },
   "mobile.recap.notSynced": { id: "Data semester ini belum terbaca", en: "This semester isn't read yet" },
   "mobile.recap.notSyncedBody": {

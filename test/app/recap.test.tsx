@@ -214,6 +214,6 @@ describe("with no story to tell", () => {
     expect(page()).toBeNull();
     expect(title()).toBe("Kilas");
     expect(screen.text()).toContain("Belum ada yang bisa diceritakan");
-    expect(screen.text()).toContain("Kilas muncul setelah semester ini punya cukup Tugas dan Kehadiran.");
+    expect(screen.text()).toContain("Kilas muncul setelah semester ini punya cukup Tugas atau Kehadiran.");
   });
 });
