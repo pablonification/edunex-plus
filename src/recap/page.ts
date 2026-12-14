@@ -261,16 +261,24 @@ export function openRecap(root: HTMLElement, story: RecapStory, host: RecapHost 
   const onCancel = () => {
     down = null;
   };
+  // One scroll is one step. A trackpad sends it as many small moves, so they are added up until they amount to a
+  // step; a mouse that counts in lines or pages is read in pixels. After a step, the rest of that scroll is spent.
   let wheelLock = false;
+  let wheelSum = 0;
   let wheelTimer = 0;
   const onWheel = (event: WheelEvent) => {
     win.clearTimeout(wheelTimer);
     wheelTimer = later(() => {
       wheelLock = false;
+      wheelSum = 0;
     }, 180);
-    if (wheelLock || Math.abs(event.deltaY) < 24) return;
+    if (wheelLock) return;
+    wheelSum += event.deltaY * (event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? root.clientHeight || 712 : 1);
+    if (Math.abs(wheelSum) < 24) return;
     wheelLock = true;
-    (event.deltaY > 0 ? advance : back)();
+    const on = wheelSum > 0;
+    wheelSum = 0;
+    (on ? advance : back)();
   };
   // The keys are the page's while the keyboard is in it, or nowhere in particular. Inside a window with more than
   // the page in it (a search box, a dialog open over the story), a key pressed there is that part's own.
@@ -315,7 +323,8 @@ export function openRecap(root: HTMLElement, story: RecapStory, host: RecapHost 
     card?.tilt?.style.setProperty("--my", y.toFixed(3));
   };
   const onMove = (event: PointerEvent) => {
-    if (!card?.tilt || chapters[cur] !== card) return;
+    // Still pictures and reduced motion: the card keeps its pose.
+    if (calm || !card?.tilt || chapters[cur] !== card) return;
     const box = card.tilt.getBoundingClientRect();
     lean(Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)), Math.max(0, Math.min(1, (event.clientY - box.top) / box.height)));
     lastMove = win.performance.now();

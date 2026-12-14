@@ -284,6 +284,34 @@ describe("the bricks of the task chart", () => {
   });
 });
 
+describe("a very tall column of Tasks", () => {
+  /** A made-up Student with `count` Tasks, all for one course. */
+  const oneColumn = (count: number): RecapStory => {
+    const story = storyOf(student("raka"));
+    return { ...story, facts: { ...story.facts, handedIn: count, perCourse: [{ code: story.facts.perCourse[0].code, count }] } };
+  };
+  const stack = () => {
+    const eq = chapter("tasks")?.querySelector<HTMLElement>(".eq");
+    const px = (name: string) => Number.parseFloat(eq?.style.getPropertyValue(name) ?? "");
+    const bricks = eq?.querySelectorAll("u").length ?? 0;
+    return { bricks, brick: px("--bh"), gap: px("--gap"), tall: bricks * px("--bh") + (bricks - 1) * px("--gap") };
+  };
+
+  it("fits the chart's room with a brick per Task: a hundred of them, a pixel each", () => {
+    open(oneColumn(100));
+    expect(stack()).toEqual({ bricks: 100, brick: 1, gap: 1, tall: 199 });
+    expect(texts("tasks", ".eq .cn")).toEqual(["100"]);
+  });
+
+  it("draws only the bricks that fit past that, under the exact number", () => {
+    open(oneColumn(300));
+    expect(stack().bricks).toBeLessThan(300);
+    expect(stack().tall).toBeLessThanOrEqual(250);
+    expect(texts("tasks", ".eq .cn")).toEqual(["300"]);
+    expect(text("tasks", ".big")).toBe("300");
+  });
+});
+
 describe("attendance draws a mark per Class session", () => {
   it("fills the ones attended and leaves the rest hollow", () => {
     const story = storyOf(student("bima"));
@@ -317,6 +345,40 @@ describe("what the Student can do on the page", () => {
     expect(opened.current()).toBe("top");
     key("ArrowUp");
     expect(opened.current()).toBe("tasks");
+  });
+
+  it("turns one chapter for one scroll, however the scroll is counted", () => {
+    vi.useFakeTimers();
+    const opened = open(storyOf(student("raka")));
+    const wheel = (deltaY: number, deltaMode = 0) => root.dispatchEvent(new WheelEvent("wheel", { deltaY, deltaMode, bubbles: true }));
+    // A trackpad: many small moves, none a step by itself, are one step together.
+    for (let i = 0; i < 4; i++) wheel(5);
+    expect(opened.current()).toBe("cover");
+    wheel(5);
+    expect(opened.current()).toBe("tasks");
+    // The rest of the same scroll turns nothing more.
+    for (let i = 0; i < 20; i++) wheel(5);
+    expect(opened.current()).toBe("tasks");
+    // After a pause, a mouse that counts in lines: one line back is a step.
+    vi.advanceTimersByTime(200);
+    wheel(-1, 1);
+    expect(opened.current()).toBe("cover");
+    // Small moves from one scroll aren't carried into the next.
+    vi.advanceTimersByTime(200);
+    for (let i = 0; i < 4; i++) wheel(5);
+    vi.advanceTimersByTime(200);
+    for (let i = 0; i < 4; i++) wheel(5);
+    expect(opened.current()).toBe("cover");
+  });
+
+  it("leaves the type card in its pose under the pointer when the page is still", () => {
+    const opened = open(storyOf(student("raka")));
+    opened.go("type");
+    const tilt = chapter("type")?.querySelector<HTMLElement>(".tilt");
+    const pose = tilt?.style.getPropertyValue("--mx");
+    expect(pose).toBe("0.720");
+    root.querySelector(".stage")?.dispatchEvent(new MouseEvent("pointermove", { clientX: 10, clientY: 10, bubbles: true }));
+    expect(tilt?.style.getPropertyValue("--mx")).toBe(pose);
   });
 
   it("shows the answer by itself once the teaser has had its time", () => {
@@ -471,6 +533,17 @@ describe("inside another page", () => {
     expect(rule("\\*,\\s+\\*::before,\\s+\\*::after")).toContain("box-sizing: border-box;");
     const cover = rule("\\.cover-t", readFileSync(path.resolve(import.meta.dirname, "../../src/recap/chapters/chapters.css"), "utf8"));
     for (const line of ["font-size: 32px;", "font-weight: 700;"]) expect(cover).toContain(line);
+  });
+
+  it("keeps what can't be seen out of the keyboard's way: an answer behind its teaser, and the foot faded with it", () => {
+    const css = readFileSync(path.resolve(import.meta.dirname, "../../src/recap/page.css"), "utf8");
+    const rule = (selector: string) => css.match(new RegExp(`\\n {2}${selector} \\{([^}]*)\\}`))?.[1] ?? "";
+    expect(rule("\\.body")).toContain("visibility: hidden;");
+    // Shown at once with the answer: only the opacity fades.
+    expect(rule("\\.body")).toContain("transition: opacity 0.35s ease;");
+    expect(rule("\\.slide\\.go \\.body")).toContain("visibility: visible;");
+    expect(rule("\\.stage\\.teasing \\.foot")).toContain("visibility: hidden;");
+    expect(rule("\\.foot")).not.toContain("visibility");
   });
 
   it("sways the type card only while that card is the chapter on show", () => {

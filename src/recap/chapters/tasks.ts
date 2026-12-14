@@ -1,5 +1,6 @@
 // 1 · tasks handed in: words top left, the number bottom right, its noun standing up beside it.
-// One brick per Task, a column per course. The bricks grow when there are few, so the chart never looks empty.
+// One brick per Task, a column per course. The bricks grow when there are few, so the chart never looks empty, and
+// shrink when there are many, so the tallest column always fits.
 import { esc, fill, find, html, slide, type Tone } from "../dom";
 import type { View } from "../view";
 import { say } from "../words";
@@ -36,8 +37,15 @@ export function tasks(v: View): Chapter {
     // The room the bricks get: less on a short phone, where the card itself is shorter.
     const room = 250 - short / 2;
     const max = Math.max(...columns.map((c) => c.count));
-    const gap = max > 20 ? 2 : max > 8 ? 4 : 6;
-    const height = Math.max(2, Math.min(56, Math.floor((room - (max - 1) * gap) / max)));
+    let gap = max > 20 ? 2 : max > 8 ? 4 : 6;
+    let height = Math.min(56, Math.floor((room - (max - 1) * gap) / max));
+    // A column too tall for bricks of two with gaps of two: the gap goes down to one, then the brick too.
+    if (height < 2) {
+      gap = 1;
+      height = Math.max(1, Math.floor((room - (max - 1)) / max));
+    }
+    // And past what even those can stack in the room, a column draws the bricks that fit: the number over it stays the count.
+    const most = Math.floor((room + gap) / (height + gap));
     const width = Math.min(110, Math.floor((348 - (columns.length - 1) * 8) / columns.length));
     eq.style.setProperty("--bw", `${width}px`);
     eq.style.setProperty("--bh", `${height}px`);
@@ -46,7 +54,7 @@ export function tasks(v: View): Chapter {
       eq,
       columns
         .map((c, i) => {
-          const bricks = Array.from({ length: c.count }, (_, j) => `<u style="--j:${i * 2 + j}"></u>`).join("");
+          const bricks = Array.from({ length: Math.min(c.count, most) }, (_, j) => `<u style="--j:${i * 2 + j}"></u>`).join("");
           return `<div class="c" style="--col:${c.color}">${bricks}<b class="cn rise" style="--i:${i + 4}">${c.count}</b><em>${esc(c.label)}</em></div>`;
         })
         .join(""),

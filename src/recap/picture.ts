@@ -219,6 +219,15 @@ function draw(poster: HTMLElement, win: Window): PosterDrawing {
   return { svg, bitmaps };
 }
 
+/** A bitmap of the poster's, once the browser has it: one still on its way is waited for, one that can't be shown is a failure. */
+const arrived = (image: HTMLImageElement) =>
+  new Promise<void>((resolve, reject) => {
+    const failed = () => reject(new Error("recap: a picture on the poster didn't load"));
+    if (image.complete) return image.naturalWidth ? resolve() : failed();
+    image.addEventListener("load", () => resolve(), { once: true });
+    image.addEventListener("error", failed, { once: true });
+  });
+
 /** The poster as a PNG, 1080 by 1920: a `data:image/png;base64,` address. Rejects when the page can't draw it. */
 export async function recapPicture(root: HTMLElement): Promise<string> {
   const drawing = posterDrawing(root);
@@ -231,6 +240,8 @@ export async function recapPicture(root: HTMLElement): Promise<string> {
   });
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(drawing.svg)}`;
   await loaded;
+  // The picture is never handed out as done with a part of the poster missing.
+  await Promise.all(drawing.bitmaps.map((bitmap) => arrived(bitmap.image)));
   const canvas = doc.createElement("canvas");
   canvas.width = PICTURE_WIDTH;
   canvas.height = PICTURE_HEIGHT;
@@ -239,7 +250,6 @@ export async function recapPicture(root: HTMLElement): Promise<string> {
   pen.drawImage(image, 0, 0, PICTURE_WIDTH, PICTURE_HEIGHT);
   const scale = PICTURE_WIDTH / UNITS;
   for (const bitmap of drawing.bitmaps) {
-    if (!bitmap.image.complete || !bitmap.image.naturalWidth) continue;
     // As the page shows it (`object-fit: contain`): whole, centered in its box.
     const fit = Math.min(bitmap.width / bitmap.image.naturalWidth, bitmap.height / bitmap.image.naturalHeight);
     const [w, h] = [bitmap.image.naturalWidth * fit, bitmap.image.naturalHeight * fit];

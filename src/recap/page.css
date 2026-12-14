@@ -311,6 +311,8 @@
     position: absolute;
     inset: 0;
     opacity: 0;
+    /* Not there for the keyboard either while the teaser is up: its buttons take no focus. Shown at once; the fade is the opacity's. */
+    visibility: hidden;
     pointer-events: none;
     transition: opacity 0.35s ease;
     --ink: var(--a);
@@ -328,6 +330,7 @@
   }
   .slide.go .body {
     opacity: 1;
+    visibility: visible;
     pointer-events: auto;
   }
   .pad {
@@ -533,7 +536,13 @@
   }
   .stage.teasing .foot {
     opacity: 0;
+    /* Gone for the keyboard too, once it has faded; back at once with the answer. */
+    visibility: hidden;
     pointer-events: none;
+    transition:
+      color 0.4s ease,
+      opacity 0.3s ease,
+      visibility 0s 0.3s;
   }
   .stage.last .foot {
     display: none;

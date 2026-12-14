@@ -2,10 +2,10 @@
 // The picture Kilas shares (src/recap/picture.ts), as far as a pretend browser can tell: what the poster is drawn
 // from. It is shapes and text only, names nothing outside itself, carries a lecturer's words as text, and leaves out
 // what the Student switched off. That it looks like the poster is proven in a real browser (mobile/qa/recap-picture.mjs).
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { STUDENTS, storyOf } from "../../src/recap/dev/students";
 import { mountRecap } from "../../src/recap/page";
-import { drawable, PICTURE_HEIGHT, PICTURE_WIDTH, posterDrawing } from "../../src/recap/picture";
+import { drawable, PICTURE_HEIGHT, PICTURE_WIDTH, posterDrawing, recapPicture } from "../../src/recap/picture";
 import type { RecapStory } from "../../src/recap/story";
 
 beforeAll(() => {
@@ -17,6 +17,7 @@ beforeAll(() => {
 });
 afterEach(() => {
   document.body.innerHTML = "";
+  vi.restoreAllMocks();
 });
 
 function drawn(story: RecapStory, press: string[] = []): string {
@@ -70,6 +71,65 @@ describe("the picture's drawing", () => {
     const before = poster?.getAttribute("style");
     posterDrawing(root);
     expect(poster?.getAttribute("style")).toBe(before);
+  });
+});
+
+describe("the picture as a PNG", () => {
+  /** The page with a stand-in canvas and a drawing that loads at once; the partner's logo on the poster is still on its way. */
+  function studio() {
+    const root = document.body.appendChild(document.createElement("div"));
+    mountRecap(root, raka());
+    const logo = root.querySelector<HTMLImageElement>(".slide[data-id=share] .gs img");
+    if (!logo) throw new Error("no partner logo on the poster");
+    const state = { complete: false, size: 0 };
+    Object.defineProperty(logo, "complete", { get: () => state.complete });
+    for (const side of ["naturalWidth", "naturalHeight"]) Object.defineProperty(logo, side, { get: () => state.size });
+    const painted: unknown[] = [];
+    const real = document.createElement.bind(document);
+    vi.spyOn(document, "createElement").mockImplementation(((tag: string) => {
+      if (tag === "canvas") {
+        const pen = { drawImage: (image: unknown) => painted.push(image), measureText: () => ({ width: 5 }) };
+        return { getContext: () => pen, toDataURL: () => "data:image/png;base64,AAAA" };
+      }
+      if (tag !== "img") return real(tag);
+      const drawing = {
+        onload: null as (() => void) | null,
+        set src(_address: string) {
+          queueMicrotask(() => drawing.onload?.());
+        },
+      };
+      return drawing;
+    }) as typeof document.createElement);
+    const arrive = (size: number, event: "load" | "error") => {
+      state.complete = true;
+      state.size = size;
+      logo.dispatchEvent(new Event(event));
+    };
+    return { root, logo, painted, arrive };
+  }
+  const soon = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+  it("waits for the partner's logo, and is drawn with it", async () => {
+    const { root, logo, painted, arrive } = studio();
+    let done = false;
+    const picture = recapPicture(root).then((png) => {
+      done = true;
+      return png;
+    });
+    await soon();
+    // Not handed out without it.
+    expect(done).toBe(false);
+    arrive(64, "load");
+    expect(await picture).toMatch(/^data:image\/png;base64,/);
+    expect(painted).toContain(logo);
+  });
+
+  it("fails, like any picture that couldn't be drawn, when the logo can't be shown", async () => {
+    const { root, arrive } = studio();
+    const picture = recapPicture(root);
+    await soon();
+    arrive(0, "error");
+    await expect(picture).rejects.toThrow(/didn't load/);
   });
 });
 
