@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { pictureFileName, RECAP_BASE, recapAction, recapMayLoad } from "../../mobile/src/screens/recap/logic";
+import { isPictureExport, pictureExportName, pictureFileName, RECAP_BASE, recapAction, recapMayLoad } from "../../mobile/src/screens/recap/logic";
 import { RECAP_CHAPTERS } from "../../src/core/recap";
 import { isPicture, pictureBase64, writePageMessage } from "../../src/recap/messages";
 
@@ -80,6 +80,30 @@ describe("the picture the page hands over", () => {
     expect(pictureFileName("2026-1")).toBe("kilas-2026-1.png");
     expect(pictureFileName("../../files/session")).toBe("kilas--files-session.png");
     expect(pictureFileName("")).toBe("kilas-semester.png");
+  });
+
+  it("is a file of its own each time, so a picture already handed to another app is never written over", () => {
+    expect(pictureExportName("2026-1", "k3x9qa")).toBe("kilas-2026-1-k3x9qa.png");
+    expect(pictureExportName("2026-1", "b7m2zd")).not.toBe(pictureExportName("2026-1", "k3x9qa"));
+    const share = read("src/screens/recap/share.ts");
+    // Written only to a name no file has yet, and never to the Term's bare name.
+    expect(share).toContain("if (!file.exists) return file;");
+    expect(share).toContain("const file = newFile(term);");
+    expect(share).not.toContain("pictureFileName");
+  });
+
+  it("forgets every earlier picture of the Term when Kilas opens, and no other file", () => {
+    for (const name of ["kilas-2026-1-k3x9qa.png", "kilas-2026-1-000000.png", "kilas-2026-1.png"]) expect(isPictureExport(name, "2026-1"), name).toBe(true);
+    for (const name of [
+      "kilas-2026-2-k3x9qa.png",
+      "kilas-2026-10-k3x9qa.png",
+      "kilas-2026-1-k3x9qa.png.bak",
+      "kilas-2026-1-K3X9QA.png",
+      "session.json",
+      "kilas-2026-1-k3x9qa",
+    ])
+      expect(isPictureExport(name, "2026-1"), name).toBe(false);
+    expect(read("src/screens/recap/share.ts")).toContain("isPictureExport(file.name, term)");
   });
 
   it("goes out through the share sheet only: no gallery library and no access to the Student's photos", () => {
