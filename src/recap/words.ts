@@ -101,7 +101,8 @@ export const say = {
   },
 
   cover: {
-    hello: (name: string) => `${name.trim() ? `Hi, ${name.trim()}. ` : ""}Here’s your semester, summed up from Edunex and SIX.`,
+    /** `six`: whether anything in the story came from SIX (a Student signed in to Edunex only has none of it). */
+    hello: (name: string, six: boolean) => `${name.trim() ? `Hi, ${name.trim()}. ` : ""}Here’s your semester, summed up from Edunex${six ? " and SIX" : ""}.`,
   },
 
   tasks: {
@@ -152,14 +153,15 @@ export const say = {
     hour: "1 hour",
     day: "1 day",
     /** Under the dots: what they are, and where most of them sit. */
-    note(median: number, closestLead: number, late: number): string {
+    note(median: number, closestLead: number, late: number, mostEarly: boolean): string {
+      // "Most" is said of all the dots, the late ones too: `mostEarly` is whether over half of them were two days early.
       const base =
-        median >= 48 * HOUR
+        median >= 48 * HOUR && mostEarly
           ? "One dot, one task. Most were done well before the line."
-          : median >= 6 * HOUR
+          : median >= 6 * HOUR && !late
             ? "One dot, one task. Not too early, not too close."
             : closestLead < 10 * MINUTE
-              ? "One dot, one task. The one on the far right nearly touched the line."
+              ? "One dot, one task. The closest one nearly touched the line."
               : "One dot, one task. The further right, the closer the call.";
       return late ? `${base} ${late} of them crossed it.` : base;
     },
@@ -186,13 +188,16 @@ export const say = {
   },
 
   close: {
-    /** "All on time" only when it was all of them: `rest` counts the Tasks never handed in and the answers without a time. */
-    tease: (onTime: number, late: number, rest: number) =>
-      late
-        ? `${onTime} of your ${onTime + late} tasks went in on time.`
-        : rest
-          ? `${onTime} ${word(onTime, "task")} went in on time.`
-          : `${onTime} tasks, all on time.`,
+    /** "All on time", and "of your N tasks", only when those are all of them: none never handed in, none without a time. */
+    tease(onTime: number, late: number, missed: number, untimed: number): string {
+      if (!late) return missed + untimed ? `${onTime} ${word(onTime, "task")} went in on time.` : `${onTime} tasks, all on time.`;
+      const of = untimed
+        ? `the ${onTime + late} tasks you handed in with a time`
+        : missed
+          ? `the ${onTime + late} tasks you handed in`
+          : `your ${onTime + late} tasks`;
+      return `${onTime} of ${of} went in on time.`;
+    },
     teaseSub: (lead: number, late: number) =>
       lead >= HOUR ? "Even the closest one was safe." : late ? "And this one nearly joined the late ones…" : "But one was really close…",
     lead: "Your closest call went in at",
@@ -310,5 +315,7 @@ export const say = {
     /** What can go on the picture: the name of its switch, and the caption under its figure. */
     pick: { type: "Type", tasks: "Tasks", sks: "SKS", attendance: "Attendance", ipk: "IPK" },
     caption: { tasks: "tasks handed in", sks: "SKS this semester", attendance: "attendance", ipk: "IPK" },
+    /** Under the count of Tasks: "1 task handed in". */
+    tasksCaption: (n: number) => `${word(n, "task")} handed in`,
   },
 } as const;

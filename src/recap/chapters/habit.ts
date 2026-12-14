@@ -85,7 +85,7 @@ export function habit(v: View): Chapter {
         <span class="x ol rise" style="--i:7" data-fit="350" data-max="112">${second}</span>
         <p class="x tail rise" style="--i:8">${say.habit.tail}</p>
       </div>
-      <p class="n rise" style="--i:9">${say.habit.note(v.median, v.lead, v.facts.deadlines.late)}</p>
+      <p class="n rise" style="--i:9">${say.habit.note(v.median, v.lead, v.facts.deadlines.late, v.onTimeLeads.filter((lead) => lead >= 48 * HOUR).length * 2 > v.withDue)}</p>
     </div></div>`,
   );
   const box = find(el, ".swarm");

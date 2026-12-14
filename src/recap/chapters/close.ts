@@ -36,7 +36,7 @@ export function close(v: View, closest: RecapHandIn): Chapter {
     "close",
     tone,
     `${FLOOD}
-    ${tease(say.close.tease(onTime, late, missed + untimed), say.close.teaseSub(lead, late))}
+    ${tease(say.close.tease(onTime, late, missed, untimed), say.close.teaseSub(lead, late))}
     <div class="body"><div class="pad">
       <p class="k rise">${say.close.lead}</p>
       <div class="stamp">

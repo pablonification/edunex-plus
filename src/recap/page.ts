@@ -6,7 +6,7 @@ import "./chapters/chapters.css";
 import type { RecapChapter } from "../core/recap";
 import { DEFS, LOGO } from "./art";
 import { type Chapter, chaptersOf } from "./chapters";
-import { esc, fill, find } from "./dom";
+import { esc, fill, find, make } from "./dom";
 import type { RecapHost, RecapStory } from "./story";
 import { viewOf } from "./view";
 import { say } from "./words";
@@ -95,7 +95,7 @@ export function openRecap(root: HTMLElement, story: RecapStory, host: RecapHost 
   const teaseMs = (tease: HTMLElement) => Number(tease.dataset.ms ?? 3200);
   for (const tease of root.querySelectorAll<HTMLElement>(".tease")) {
     tease.style.setProperty("--ms", `${teaseMs(tease)}ms`);
-    tease.insertAdjacentHTML("beforeend", '<i class="tl"><b></b></i>');
+    tease.append(make('<i class="tl"><b></b></i>'));
   }
   fill(find(root, ".bars"), chapters.map(() => "<i><b></b></i>").join(""));
   const fills = [...root.querySelectorAll<HTMLElement>(".bars b")];

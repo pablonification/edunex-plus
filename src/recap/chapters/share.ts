@@ -32,7 +32,7 @@ export function share(v: View): Chapter {
     .filter((part) => part.id !== "type")
     .map(
       (part) =>
-        `<div data-part="${part.id}"${hidden(part.on)}><b class="x">${esc(part.value ?? "")}</b><span>${say.share.caption[part.id as Exclude<Part, "type">]}</span></div>`,
+        `<div data-part="${part.id}"${hidden(part.on)}><b class="x">${esc(part.value ?? "")}</b><span>${part.id === "tasks" ? say.share.tasksCaption(v.facts.handedIn) : say.share.caption[part.id as Exclude<Part, "type">]}</span></div>`,
     )
     .join("");
   const el = slide(

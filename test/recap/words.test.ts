@@ -96,10 +96,13 @@ describe("no line claims more than the numbers say", () => {
     ({ byHour, byPart, part, clearPart: true, peak: 23, clearPeak: true }) as unknown as Recap["hours"];
 
   it('says "all on time" only when every Task was: none late, none missed, none without a time', () => {
-    expect(say.close.tease(9, 0, 0)).toBe("9 tasks, all on time.");
-    expect(say.close.tease(9, 0, 4)).toBe("9 tasks went in on time.");
-    expect(say.close.tease(1, 0, 2)).toBe("1 task went in on time.");
-    expect(say.close.tease(9, 3, 4)).toBe("9 of your 12 tasks went in on time.");
+    expect(say.close.tease(9, 0, 0, 0)).toBe("9 tasks, all on time.");
+    expect(say.close.tease(9, 0, 4, 0)).toBe("9 tasks went in on time.");
+    expect(say.close.tease(1, 0, 0, 2)).toBe("1 task went in on time.");
+    expect(say.close.tease(9, 3, 0, 0)).toBe("9 of your 12 tasks went in on time.");
+    // "Your 12 tasks" would leave out the ones never handed in, or handed in at a time Edunex didn't give.
+    expect(say.close.tease(9, 3, 4, 0)).toBe("9 of the 12 tasks you handed in went in on time.");
+    expect(say.close.tease(9, 3, 4, 2)).toBe("9 of the 12 tasks you handed in with a time went in on time.");
   });
 
   it('calls the night type "always across the line" only then too', () => {
@@ -114,7 +117,22 @@ describe("no line claims more than the numbers say", () => {
   });
 
   it("greets by name, and without one says no empty name", () => {
-    expect(say.cover.hello("Dimas")).toBe("Hi, Dimas. Here’s your semester, summed up from Edunex and SIX.");
-    expect(say.cover.hello("  ")).toBe("Here’s your semester, summed up from Edunex and SIX.");
+    expect(say.cover.hello("Dimas", true)).toBe("Hi, Dimas. Here’s your semester, summed up from Edunex and SIX.");
+    expect(say.cover.hello("  ", true)).toBe("Here’s your semester, summed up from Edunex and SIX.");
+    // Signed in to Edunex only: nothing in the story is SIX's.
+    expect(say.cover.hello("Dimas", false)).toBe("Hi, Dimas. Here’s your semester, summed up from Edunex.");
+  });
+
+  it('says "most were early" of all the dots, and names the closest one, not the one on the far right', () => {
+    const HOURS = 60 * 60_000;
+    expect(say.habit.note(72 * HOURS, 30 * HOURS, 0, true)).toBe("One dot, one task. Most were done well before the line.");
+    // Five on time (three of them days early) and four late: three of nine isn't most.
+    expect(say.habit.note(72 * HOURS, 30 * HOURS, 4, false)).toBe("One dot, one task. The further right, the closer the call. 4 of them crossed it.");
+    expect(say.habit.note(2 * HOURS, 5 * 60_000, 2, false)).toBe("One dot, one task. The closest one nearly touched the line. 2 of them crossed it.");
+  });
+
+  it("says 1 task handed in under the picture's count", () => {
+    expect(say.share.tasksCaption(1)).toBe("task handed in");
+    expect(say.share.tasksCaption(5)).toBe("tasks handed in");
   });
 });

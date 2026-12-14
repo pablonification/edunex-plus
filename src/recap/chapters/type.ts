@@ -12,8 +12,13 @@ export function traits(v: View): [value: string, label: string][] {
   const { hours, deadlines, attendance, handedIn } = facts;
   const t = say.type.trait;
   const all: [string, string][] = [];
-  if (handedIn >= 5) all.push(hours.clearPeak ? [clock(hours.peak, 0), t.hour] : [say.guess.part(hours.part), t.part]);
-  if (v.withDue >= 5 && deadlines.onTime / v.withDue >= 0.9) all.push([`${deadlines.onTime}/${v.withDue}`, t.onTime]);
+  // A go-to hour or part of the day only when one clearly stands out: never on a tie, or with too few answers timed.
+  if (handedIn >= 5 && hours.clearPeak) all.push([clock(hours.peak, 0), t.hour]);
+  else if (handedIn >= 5 && hours.clearPart) all.push([say.guess.part(hours.part), t.part]);
+  // "9/10 on time" counts every Task that had a deadline, the ones never handed in too; with an answer whose time
+  // isn't known the fraction can't be said.
+  const due = v.withDue + deadlines.missed;
+  if (deadlines.untimed === 0 && due >= 5 && deadlines.onTime / due >= 0.9) all.push([`${deadlines.onTime}/${due}`, t.onTime]);
   if (attendance.held >= 10 && (attendance.percent ?? 0) >= 85) all.push([`${attendance.percent}%`, t.attendance]);
   all.push([String(handedIn), t.tasks(handedIn)]);
   if (facts.sks.known) all.push([String(facts.sks.now), t.sks]);

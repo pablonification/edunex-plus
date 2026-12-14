@@ -147,7 +147,7 @@ describe("each chapter tells its own number", () => {
   it("Bima: last minute, some late", () => {
     open(storyOf(student("bima")));
     expect(text("habit", ".stack")).toBe("57 minutes before the deadline.");
-    expect(text("habit", ".pad > .n")).toBe("One dot, one task. The one on the far right nearly touched the line. 5 of them crossed it.");
+    expect(text("habit", ".pad > .n")).toBe("One dot, one task. The closest one nearly touched the line. 5 of them crossed it.");
     // A dot per answer with a deadline: the late ones hollow, past the line, and one that glows.
     expect(chapter("habit")?.querySelectorAll(".swarm .d")).toHaveLength(31);
     expect(chapter("habit")?.querySelectorAll(".swarm .d.late")).toHaveLength(5);
@@ -188,7 +188,8 @@ describe("each chapter tells its own number", () => {
     expect(text("sks", ".tease h3")).toBe("Graduation is in sight.");
     expect(texts("sks", ".lv .x")).toEqual(["4 to go", "+10 under way", "130 SKS passed"]);
     expect(text("type", ".pcard h2")).toBe("The Own-Pacer");
-    expect(texts("type", ".traits div")).toEqual(["Afternoonyour go-to", "6/6on time", "87%attendance"]);
+    // Six answers are too few to name a go-to part of the day.
+    expect(texts("type", ".traits div")).toEqual(["6/6on time", "87%attendance", "6tasks"]);
   });
 
   it("a closest call with hours left is written as hours and minutes", () => {
@@ -223,6 +224,34 @@ describe("a Student whose SKS isn't known whole (no SIX, or a course unread)", (
     const view = viewOf(storyOf(student("sari")));
     expect(shareParts(view).find((part) => part.id === "sks")?.value).toBe(String(view.facts.sks.now));
     expect(view.facts.sks.known).toBe(true);
+  });
+});
+
+describe("the type card's three facts", () => {
+  const withFacts = (change: (facts: RecapStory["facts"]) => Partial<RecapStory["facts"]>): RecapStory => {
+    const story = storyOf(student("raka"));
+    return { ...story, facts: { ...story.facts, ...change(story.facts) } };
+  };
+  const labels = (story: RecapStory) => traits(viewOf(story)).map(([value, label]) => `${value} ${label}`);
+
+  it("name a go-to hour or part of the day only when one stands out", () => {
+    const tied = withFacts((f) => ({ hours: { ...f.hours, clearPeak: false, clearPart: false } }));
+    expect(labels(tied).join(" | ")).not.toMatch(/go-to/);
+    const part = withFacts((f) => ({ hours: { ...f.hours, clearPeak: false, clearPart: true } }));
+    expect(labels(part)[0]).toMatch(/your go-to$/);
+    const hour = withFacts((f) => ({ hours: { ...f.hours, clearPeak: true } }));
+    expect(labels(hour)[0]).toMatch(/^\d\d:00 go-to hour$/);
+  });
+
+  it('count the Tasks never handed in under "on time", and say no fraction with an answer whose time isn\'t known', () => {
+    const clean = withFacts((f) => ({ deadlines: { ...f.deadlines, onTime: 20, late: 0, missed: 0, untimed: 0 } }));
+    expect(labels(clean)).toContain("20/20 on time");
+    const missed = withFacts((f) => ({ deadlines: { ...f.deadlines, onTime: 20, late: 0, missed: 1, untimed: 0 } }));
+    expect(labels(missed)).toContain("20/21 on time");
+    const manyMissed = withFacts((f) => ({ deadlines: { ...f.deadlines, onTime: 9, late: 0, missed: 4, untimed: 0 } }));
+    expect(labels(manyMissed).join(" | ")).not.toMatch(/on time/);
+    const untimed = withFacts((f) => ({ deadlines: { ...f.deadlines, onTime: 20, late: 0, missed: 0, untimed: 3 } }));
+    expect(labels(untimed).join(" | ")).not.toMatch(/on time/);
   });
 });
 
