@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T02:00:12.182Z",
+ "at": "2026-12-29T23:42:41.210Z",
  "repo": {
   "stars": 28,
   "forks": 3,
@@ -11,17 +11,17 @@
    "published": "2026-12-14T07:44:52Z",
    "prerelease": false,
    "downloads": {
-    "Edunex-Plus-0.1.0-alpha.43-android.apk": 137,
+    "Edunex-Plus-0.1.0-alpha.43-android.apk": 153,
     "Edunex-Plus-0.1.0-alpha.43-arm64-mac.app.chunks.json": 40,
     "Edunex-Plus-0.1.0-alpha.43-arm64-mac.app.chunks.pack": 37,
     "Edunex-Plus-0.1.0-alpha.43-arm64-mac.tar.xz": 4,
     "Edunex-Plus-0.1.0-alpha.43-arm64-mac.zip": 2,
     "Edunex-Plus-0.1.0-alpha.43-arm64.AppImage": 7,
     "Edunex-Plus-0.1.0-alpha.43-arm64.AppImage.chunks.json": 6,
-    "Edunex-Plus-0.1.0-alpha.43-arm64.dmg": 12,
-    "Edunex-Plus-0.1.0-alpha.43-arm64.exe": 12,
+    "Edunex-Plus-0.1.0-alpha.43-arm64.dmg": 14,
+    "Edunex-Plus-0.1.0-alpha.43-arm64.exe": 13,
     "Edunex-Plus-0.1.0-alpha.43-arm64.exe.chunks.json": 6,
-    "Edunex-Plus-0.1.0-alpha.43-iphone.ipa": 32,
+    "Edunex-Plus-0.1.0-alpha.43-iphone.ipa": 34,
     "Edunex-Plus-0.1.0-alpha.43-windows-arm64.zip": 4,
     "Edunex-Plus-0.1.0-alpha.43-x64-mac.app.chunks.json": 7,
     "Edunex-Plus-0.1.0-alpha.43-x64-mac.app.chunks.pack": 5,
@@ -30,16 +30,16 @@
     "Edunex-Plus-0.1.0-alpha.43-x64.dmg": 5,
     "Edunex-Plus-0.1.0-alpha.43-x86_64.AppImage": 20,
     "Edunex-Plus-0.1.0-alpha.43-x86_64.AppImage.chunks.json": 8,
-    "Edunex-Plus-Setup-0.1.0-alpha.43-windows-x64.zip": 47,
-    "Edunex-Plus-Setup-0.1.0-alpha.43.exe": 196,
-    "Edunex-Plus-Setup-0.1.0-alpha.43.exe.chunks.json": 191,
-    "edunex-plus_0.1.0-alpha.43_amd64.deb": 12,
+    "Edunex-Plus-Setup-0.1.0-alpha.43-windows-x64.zip": 53,
+    "Edunex-Plus-Setup-0.1.0-alpha.43.exe": 203,
+    "Edunex-Plus-Setup-0.1.0-alpha.43.exe.chunks.json": 196,
+    "edunex-plus_0.1.0-alpha.43_amd64.deb": 13,
     "edunex-plus_0.1.0-alpha.43_arm64.deb": 5,
     "latest-linux-arm64.yml": 4,
     "latest-linux.yml": 9,
     "latest-mac.yml": 40,
     "latest-win-arm64.yml": 4,
-    "latest.yml": 194,
+    "latest.yml": 199,
     "SHA256SUMS.txt": 4
    }
   },
@@ -48,7 +48,7 @@
    "published": "2026-12-03T20:38:37Z",
    "prerelease": false,
    "downloads": {
-    "Edunex-Plus-0.1.0-alpha.42-android.apk": 55,
+    "Edunex-Plus-0.1.0-alpha.42-android.apk": 56,
     "Edunex-Plus-0.1.0-alpha.42-arm64-mac.app.chunks.json": 45,
     "Edunex-Plus-0.1.0-alpha.42-arm64-mac.app.chunks.pack": 42,
     "Edunex-Plus-0.1.0-alpha.42-arm64-mac.tar.xz": 3,
@@ -179,15 +179,15 @@
     "Edunex-Plus-0.1.0-alpha.39-x86_64.AppImage": 9,
     "Edunex-Plus-0.1.0-alpha.39-x86_64.AppImage.chunks.json": 6,
     "Edunex-Plus-Setup-0.1.0-alpha.39-windows-x64.zip": 53,
-    "Edunex-Plus-Setup-0.1.0-alpha.39.exe": 326,
-    "Edunex-Plus-Setup-0.1.0-alpha.39.exe.chunks.json": 323,
+    "Edunex-Plus-Setup-0.1.0-alpha.39.exe": 327,
+    "Edunex-Plus-Setup-0.1.0-alpha.39.exe.chunks.json": 324,
     "edunex-plus_0.1.0-alpha.39_amd64.deb": 5,
     "edunex-plus_0.1.0-alpha.39_arm64.deb": 2,
     "latest-linux-arm64.yml": 1,
     "latest-linux.yml": 7,
     "latest-mac.yml": 49,
     "latest-win-arm64.yml": 2,
-    "latest.yml": 411,
+    "latest.yml": 412,
     "SHA256SUMS.txt": 1
    }
   },
@@ -1297,10 +1297,6 @@
  ],
  "traffic": {
   "views": {
-   "2026-12-14": {
-    "count": 81,
-    "uniques": 42
-   },
    "2026-12-15": {
     "count": 85,
     "uniques": 40
@@ -1352,13 +1348,13 @@
    "2026-12-27": {
     "count": 6,
     "uniques": 5
+   },
+   "2026-12-28": {
+    "count": 56,
+    "uniques": 26
    }
   },
   "clones": {
-   "2026-12-14": {
-    "count": 458,
-    "uniques": 61
-   },
    "2026-12-15": {
     "count": 136,
     "uniques": 43
@@ -1410,17 +1406,21 @@
    "2026-12-27": {
     "count": 84,
     "uniques": 40
+   },
+   "2026-12-28": {
+    "count": 16,
+    "uniques": 12
    }
   },
   "referrers": [
    {
     "referrer": "Google",
-    "count": 117,
-    "uniques": 92
+    "count": 98,
+    "uniques": 80
    },
    {
     "referrer": "t.co",
-    "count": 31,
+    "count": 32,
     "uniques": 24
    },
    {
@@ -1442,28 +1442,28 @@
   "paths": [
    {
     "path": "/pablonification/edunex-plus",
-    "count": 219,
-    "uniques": 139
+    "count": 201,
+    "uniques": 130
    },
    {
     "path": "/pablonification/edunex-plus/releases",
-    "count": 56,
-    "uniques": 30
+    "count": 57,
+    "uniques": 28
    },
    {
     "path": "/pablonification/edunex-plus/blob/main/docs/install.md",
-    "count": 52,
-    "uniques": 33
+    "count": 49,
+    "uniques": 32
    },
    {
     "path": "/pablonification/edunex-plus/releases/tag/v0.1.0-alpha.43",
-    "count": 16,
-    "uniques": 12
+    "count": 15,
+    "uniques": 11
    },
    {
     "path": "/pablonification/edunex-plus/pulls",
-    "count": 7,
-    "uniques": 6
+    "count": 8,
+    "uniques": 7
    },
    {
     "path": "/pablonification/edunex-plus/blob/main/SIX.md",
